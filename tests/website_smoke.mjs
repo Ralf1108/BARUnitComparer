@@ -460,7 +460,7 @@ try {
     check(links.length === 3 && links[0].endsWith(`/blob/${sha(newest)}/units/ArmBots/armpw.lua`) && links[1] === links[0] && links[2].endsWith(`/blob/${sha(old)}/units/ArmBots/armpw.lua`),
       'the picture links the Lua file of the unit on GitHub, at the commit of its game version', links.join(' '));
   }
-  // Vanilla: only the units of the plain game; the others are put aside (the badge counts them), + Scav is grey, the selection has only Armada and Cortex; off: all back
+  // Vanilla: only the units of the plain game; the others are put aside (the badge counts them), + Scav is grey, the selection has only Armada, Cortex and Legion; off: all back
   await page.goto(base + '#/compare/armpw,corak,leggob,armpwt4?view=graphic&scav=1');
   await page.waitForSelector('.c-head');
   {
@@ -471,23 +471,23 @@ try {
     const on = await look(), link = await hash();
     await page.click('[data-a="vanilla"]');
     const off = await look();
-    check(before[0] === 8 && on.join() === '2,2,true,Armada/Cortex' && /vanilla=1/.test(link) && off.join() === before.join(),
-      'Vanilla: only Pawn and Grunt, 2 put aside, + Scav grey, only Armada and Cortex to choose; off: all back', `${before} | ${on} | ${link} | ${off}`);
+    check(before[0] === 8 && on.join() === '3,1,true,Armada/Cortex/Legion' && /vanilla=1/.test(link) && off.join() === before.join(),
+      'Vanilla: only Pawn, Grunt and Goblin, the Epic Pawn put aside, + Scav grey, only Armada, Cortex and Legion to choose; off: all back', `${before} | ${on} | ${link} | ${off}`);
   }
-  // Vanilla in the catalog (next to Changed units only): Legion shown, on: Armada with fewer units and only Armada and Cortex; the button Compare takes it along
-  await page.goto(base + '#/catalog/leg/bots');
+  // Vanilla in the catalog (next to Changed units only): Scavengers shown, on: Armada with fewer units and only Armada, Cortex and Legion; the button Compare takes it along
+  await page.goto(base + '#/catalog/scv/bots');
   await page.waitForSelector('.card');
   {
     const look = () => page.evaluate(() => [location.hash, document.querySelectorAll('#units .card').length, [...document.querySelectorAll('.filt-fac a')].map(a => a.textContent.trim()).join('/')]);
     await page.click('.controls [data-a="vanilla"]');
-    await page.waitForFunction(() => location.hash === '#/catalog/arm/bots' && document.querySelectorAll('.filt-fac a').length === 2);   // the page of Armada is drawn
+    await page.waitForFunction(() => location.hash === '#/catalog/arm/bots' && document.querySelectorAll('.filt-fac a').length === 3);   // the page of Armada is drawn
     const on = await look();
     await page.click('.card >> nth=0');
     const link = await page.getAttribute('.tray a.go', 'href');
     await page.click('.controls [data-a="vanilla"]');
     const off = await look();
     await page.click('[data-a="clear"]');
-    check(on[2] === 'Armada/Cortex' && on[1] < off[1] && /vanilla=1/.test(link) && off[2].includes('Legion'), 'catalog: Vanilla shows only Armada and Cortex and fewer units, Compare takes it along',
+    check(on[2] === 'Armada/Cortex/Legion' && on[1] < off[1] && /vanilla=1/.test(link) && off[2].includes('Scavengers'), 'catalog: Vanilla shows only Armada, Cortex and Legion and fewer units, Compare takes it along',
       `${on} | ${link} | ${off}`);
   }
   // a narrow window used with the mouse: the columns do not snap into place (that is for a swipe), the bar stays where it is dragged to

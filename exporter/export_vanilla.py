@@ -2,8 +2,8 @@
 
     python exporter/export_vanilla.py [--out website/assets] [--cache cache/bar.git]
 
-Writes <out>/vanilla.json. Vanilla: what a player of Armada or Cortex can build in a game without extra options: the commanders (armcom, corcom) and every unit
-that is reached from them through the build lists (the commander builds a factory, the factory a constructor, ...). Not: Legion, Scavengers, Raptors, the Epic
+Writes <out>/vanilla.json. Vanilla: what a player of Armada, Cortex or Legion can build in a game without extra options: the commanders (armcom, corcom,
+legcom) and every unit that is reached from them through the build lists (the commander builds a factory, the factory a constructor, ...). Not: Scavengers, Raptors, the Epic
 and other experimental units that a mod option adds to the build lists (gamedata/alldefs_post.lua), units that nothing builds (test and helper units).
 
 The source is the clone of the game repository (git_history.py, cache/bar.git) at the commit of each game version: the `buildoptions` of the unit files
@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / 'shared'))
 import git_history  # noqa: E402
 from export_unitfiles import commit_of, units_per_version  # noqa: E402
 
-ROOTS = ['armcom', 'corcom']
+ROOTS = ['armcom', 'corcom', 'legcom']
 UNIT = re.compile(r'^\t([A-Za-z0-9_]+)\s*=\s*\{', re.M)   # a unit at the first level of the table a unit file returns
 
 

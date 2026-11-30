@@ -447,7 +447,7 @@ function renderCatalogUnits() {
   // under the name: the description; a unit without a name says so; two units with the same name also show their code names
   const descOf = n => isInternal(n) ? 'Internal unit (the game has no name for it)' : state.units[n].description;
   const codeOf = n => names[state.units[n].name] > 1 && !isInternal(n) ? `<small class="code">${esc(n)}</small>` : '';
-  if (!list.length) { box.innerHTML = `<p class="empty">${state.vanilla && !VANILLA_FACTIONS.includes(state.faction) ? 'Vanilla shows only Armada and Cortex.' : 'No units here.'}</p>`; return; }
+  if (!list.length) { box.innerHTML = `<p class="empty">${state.vanilla && !VANILLA_FACTIONS.includes(state.faction) ? 'Vanilla shows only Armada, Cortex and Legion.' : 'No units here.'}</p>`; return; }
   if (state.view === 'list') {
     box.innerHTML = `<div class="list"><div class="row head"><span>Tech</span><span></span><span></span><span>Name</span><span class="opt">Description</span><span class="num opt">Metal</span><span class="num opt">Energy</span><span class="num opt">Hitpoints</span><span class="num">DPS</span></div>${list.map(n => {
       const u = state.units[n];
@@ -593,13 +593,13 @@ function renderHelp() {
       ${item(`${ICONS.info} Hold or right-click`, 'a unit: shows all its values, its counterparts and its counters without adding it to the comparison (also in the unit selection of the compare).')}
       ${item('List / Grid', 'pictures in a grid, or a list with the most important values in columns.')}
       ${item('Changed units only', '(in the catalog and in the unit selection of the compare) lists only the units that changed in some game version.')}
-      ${item(`${ICONS.vanilla} Vanilla`, '(next to it) only the units of the plain game, Armada and Cortex; the same switch as in the compare.')}
+      ${item(`${ICONS.vanilla} Vanilla`, '(next to it) only the units of the plain game, Armada, Cortex and Legion; the same switch as in the compare.')}
       ${item('changed', '(a tag on a unit) a value of this unit changed in the game version shown.')}
       ${item('Ctrl+Z', 'takes back the last click (Ctrl+Y: repeats it).')}</ul>
     <h2>The compare</h2>
     <ul>${[
       ['Graphic / Table', '(at the top left) bars with pictures, or the same values as a compact table.'],
-      [`${ICONS.vanilla} Vanilla`, '(left of + Scav) only the units of the plain game: Armada and Cortex, as far as the commanders can build them (from the build lists in the game files). Legion, Scavengers, Raptors and the Epic and other extra units are put aside, also in the unit selection; the number on the button says how many. Press again to see them all.'],
+      [`${ICONS.vanilla} Vanilla`, '(left of + Scav) only the units of the plain game: Armada, Cortex and Legion, as far as the commanders can build them (from the build lists in the game files). Scavengers, Raptors and the Epic and other extra units are put aside, also in the unit selection; the number on the button says how many. Press again to see them all.'],
       ['+ Scav', 'shows the Scavenger copy of every unit next to it. Scavengers are the computer enemies; their units are a bit stronger.'],
       ['Undo / Redo', 'take back or repeat a change of the columns or of the game version (Ctrl+Z, Ctrl+Y; also in the catalog). The number on them: how many steps there are.'],
       ['Clear', '(right of Undo and Redo) starts again: removes all units and the Undo and Redo steps. It asks first.'],
@@ -712,7 +712,7 @@ function renderCompare() {
     ${toolbarHtml()}
     <div class="cmp-body"><div class="cmp-wrap"><div class="cmp-scroll">${columns.length
       ? (state.table ? tableHtml(columns, stats, max, reference) : `<div class="cmp-grid" style="--n:${columns.length}">${columns.map((c, i) => columnHtml(c, i, '', max, reference, stats)).join('')}</div>`)
-      : state.vanilla && state.columns.length ? `<div class="cmp-empty"><h3>No unit of the plain game</h3><p>The ${state.columns.length} unit${state.columns.length === 1 ? '' : 's'} of this comparison ${state.columns.length === 1 ? 'is' : 'are'} not in the plain game (Legion, Scavengers, Raptors or an extra unit): <b>Vanilla</b> puts ${state.columns.length === 1 ? 'it' : 'them'} aside. Press <b>Vanilla</b> again to see ${state.columns.length === 1 ? 'it' : 'them'}, or add units of Armada and Cortex.</p></div>`
+      : state.vanilla && state.columns.length ? `<div class="cmp-empty"><h3>No unit of the plain game</h3><p>The ${state.columns.length} unit${state.columns.length === 1 ? '' : 's'} of this comparison ${state.columns.length === 1 ? 'is' : 'are'} not in the plain game (Scavengers, Raptors or an extra unit): <b>Vanilla</b> puts ${state.columns.length === 1 ? 'it' : 'them'} aside. Press <b>Vanilla</b> again to see ${state.columns.length === 1 ? 'it' : 'them'}, or add units of Armada, Cortex and Legion.</p></div>`
       : emptyCompareHtml()}</div>
       <button class="more more-left" data-a="scroll-columns" data-v="-1" title="More columns to the left">&#8249;</button><button class="more more-right" data-a="scroll-columns" data-v="1" title="More columns to the right: scroll sideways">&#8250;</button></div>
       ${chooserHtml()}</div>
@@ -743,7 +743,7 @@ function toolbarHtml() {
     : `<button class="btn" data-a="view-table" title="${tip}" aria-pressed="false">${icon}<span class="lb">${label}</span></button>`;
   return `<div class="cmp-clear">
     ${group(view(false, ICONS.graphic, 'Graphic', 'Graphic view: pictures and bars'), view(true, ICONS.table, 'Table', 'Compact table: one row per value, one column per unit'))}
-    ${(hidden => group(btn('vanilla', ICONS.vanilla, 'Vanilla', `Vanilla: only the units of the plain game, Armada and Cortex, as the commanders can build them (no Legion, Scavengers, Raptors, no Epic and other extra units); also in the unit selection${hidden ? ` - ${hidden} unit${hidden === 1 ? ' is' : 's are'} put aside, press again to show ${hidden === 1 ? 'it' : 'them'}` : ''}. Press again to show all units.`, { on: state.vanilla, cls: 'tg' }).replace('<button class="btn', `<button ${hidden ? `data-n="${hidden}" ` : ''}class="btn${hidden ? ' n-steps' : ''}`),
+    ${(hidden => group(btn('vanilla', ICONS.vanilla, 'Vanilla', `Vanilla: only the units of the plain game, Armada, Cortex and Legion, as the commanders can build them (no Scavengers, Raptors, no Epic and other extra units); also in the unit selection${hidden ? ` - ${hidden} unit${hidden === 1 ? ' is' : 's are'} put aside, press again to show ${hidden === 1 ? 'it' : 'them'}` : ''}. Press again to show all units.`, { on: state.vanilla, cls: 'tg' }).replace('<button class="btn', `<button ${hidden ? `data-n="${hidden}" ` : ''}class="btn${hidden ? ' n-steps' : ''}`),
       btn('scav', ICONS.scav, '+ Scav', state.vanilla ? 'Scavengers: not with Vanilla (the Scavenger copies are not units of the plain game)' : 'Scavengers: show the Scavenger copy of every unit right next to it (stronger: about 10 % more cost, 25 % more hitpoints). Press again to take them out.', { on: state.scav && !state.vanilla, off: state.vanilla, cls: 'tg' })))(state.vanilla ? state.columns.filter(c => !vanillaOk(c.unit, c.version || state.versionDir)).length : 0)}
     ${(([undo, redo]) => group(undo, redo, btn('clear-all', ICONS.trash, 'Clear', 'Start again: remove all units and the Undo and Redo steps (asks first)', { off: !!any, cls: 'danger' })))([['undo', undoStack, ICONS.undo, 'Undo', 'Undo the last change of the columns (Ctrl+Z)'], ['redo', redoStack, ICONS.redo, 'Redo', 'Redo (Ctrl+Y)']].map(([a, stack, icon, label, tip]) =>
       // a badge with the number of steps that can be taken back (or repeated); none: no badge
@@ -1034,7 +1034,7 @@ function pickerHtml() {
 // Vanilla in the catalog, next to Changed units only: the same switch as in the toolbar of the compare (state.vanilla; the button Compare takes it along)
 function vanillaFilterButton() {
   if (!state.vanillaSteps) return '';
-  return `<button class="btn tg${state.vanilla ? ' on' : ''}" data-a="vanilla" aria-pressed="${state.vanilla}" title="Vanilla: only the units of the plain game, Armada and Cortex, as the commanders can build them (no Legion, Scavengers, Raptors, no Epic and other extra units); also in the compare. Press again to show all units.">${ICONS.vanilla}<span class="lb">Vanilla</span></button>`;
+  return `<button class="btn tg${state.vanilla ? ' on' : ''}" data-a="vanilla" aria-pressed="${state.vanilla}" title="Vanilla: only the units of the plain game, Armada, Cortex and Legion, as the commanders can build them (no Scavengers, Raptors, no Epic and other extra units); also in the compare. Press again to show all units.">${ICONS.vanilla}<span class="lb">Vanilla</span></button>`;
 }
 function versionsFilterButton(lead = false) {
   if (state.versions.length < 2) return '';
@@ -1094,7 +1094,7 @@ function sourcePicture(c, u) {
   return src ? `<a href="${esc(src)}" target="_blank" rel="noopener" title="Open ${esc(sourceName(src))}, the definition of this unit in the game (GitHub, this game version)">${pictureTag(c.unit, '', u)}</a>` : pictureTag(c.unit, '', u);
 }
 
-// Vanilla (the compare): only the units of the plain game, Armada and Cortex, what the commanders can build (vanilla.json: the list of the first version, then
+// Vanilla (the compare and the catalog): only the units of the plain game, Armada, Cortex and Legion, what the commanders can build (vanilla.json: the list of the first version, then
 // what each later version added or took away). Without the file every unit counts as vanilla
 const vanillaCache = {};
 function vanillaSet(dir = state.versionDir) {
@@ -1107,7 +1107,7 @@ function vanillaSet(dir = state.versionDir) {
 }
 const isVanilla = (unit, dir) => !state.vanillaSteps || vanillaSet(dir).has(unit);
 const vanillaOk = (unit, dir) => !state.vanilla || isVanilla(unit, dir);   // shown: Vanilla off, or a unit of the plain game
-const VANILLA_FACTIONS = ['arm', 'cor'];
+const VANILLA_FACTIONS = ['arm', 'cor', 'leg'];
 
 // the units that counter this one (a scavenger unit like its normal unit)
 const countersOf = unit => (state.counters[unit.replace(/_scav$/, '')] || []).filter(n => state.units[n] && vanillaOk(n));
