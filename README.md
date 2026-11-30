@@ -78,7 +78,7 @@ installed game ──► exporter ──► unit data (JSON) ──┐
 
 | File | What happens |
 |---|---|
-| `update game versions.bat` | finds the new game versions; each one that changed a unit value is downloaded, exported, rendered and compared with the version before |
+| `update game versions.bat` | finds the new game versions; each one that changed a unit value is downloaded, exported, rendered and compared with the version before. A daily check on GitHub opens an issue (an email) when there is a new one |
 | `export and render all units.bat` | makes what is missing for the installed game version: unit data and pictures |
 
 **Tests** (run by GitHub on every push, the site is published only if they pass): `python -m unittest discover -s tests` and `node tests/website_smoke.mjs` (needs `npm install` in `render_unit/`).

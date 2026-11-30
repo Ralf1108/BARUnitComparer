@@ -28,7 +28,7 @@ Everything lands per game version in `website/assets/<version>/data/` and `websi
 
 ## New game versions
 
-Double click `update game versions.bat` (`exporter/update_versions.py`). It goes through the game versions from 2026-01-01 (branch `stable`) that are newer than the last one looked at (`checkedUpTo`):
+GitHub tells you when there is something to do: a daily check opens an issue *new game version* (you get it by email; `.github/workflows/check-versions.yml`, see [docs/versions.md](docs/versions.md)). Then double click `update game versions.bat` (`exporter/update_versions.py`). It goes through the game versions from 2026-01-01 (branch `stable`) that are newer than the last one looked at (`checkedUpTo`):
 
 1. A version in which Git shows no change of the unit files is skipped (nothing is downloaded).
 2. Any other version is downloaded with the `pr-downloader` of the BAR installation and exported with the engine of its date (the engines come into `cache/`).

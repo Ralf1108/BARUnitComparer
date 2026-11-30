@@ -26,6 +26,8 @@ The decisions for the whole year from 2026-01-01 (another base, the engine of ea
 
 `update game versions.bat` starts `exporter/update_versions.py`. Options: `--list` only shows the versions, `--max N` takes only the first N, `--data` is passed to every tool.
 
+**A message when a new version comes:** the workflow `.github/workflows/check-versions.yml` looks once a day (05:17 UTC, or by hand: *Run workflow*) with `exporter/check_new_versions.py` whether the BAR server has a game version that changed unit files and is not on the website yet (the same plan as `--list`; no game needed, only the version list of the server and the clone of the game repository). Then it opens an issue with the label *new game version*, which GitHub sends to the owner by email; versions that come later are added as a comment (one more email), and once the data is pushed the next check closes the issue. GitHub switches a scheduled workflow off after 60 days without a commit in the repository (it says so by email; *Enable workflow* starts it again).
+
 1. **The table of engines** is brought up to date (`make_engine_table.py`: a new standard engine of the launcher is picked up).
 2. **The versions** are the ones of the server whose commit is on `stable` and dated 2026-01-01 or later (the clone `cache/bar.git`, `exporter/git_history.py`), and of these every one newer than `checkedUpTo` (`versions.json`), oldest first.
 3. **Prefilter with Git:** a version for which Git shows no change of the files that reach the values (`git_history.py`: `VALUE_PATHS`; a change of the look alone is no change, see below) is not downloaded or started: `checkedUpTo` moves on. `--no-prefilter` exports every version.

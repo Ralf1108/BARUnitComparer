@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 for folder in ('shared', 'exporter', 'render_unit'):
     sys.path.insert(0, str(ROOT / folder))
 import bar_common  # noqa: E402
-import export_counterparts, export_counters, update_versions  # noqa: E402
+import check_new_versions, export_counterparts, export_counters, update_versions  # noqa: E402
 import reduce_units  # noqa: E402
 
 try:
@@ -194,6 +194,33 @@ class Pages(unittest.TestCase):
         groups = export_counterparts.make_groups({'armpw': ['corak'], 'leggob': ['corak'], 'armllt': [], 'x': ['y'], 'z': []})
         self.assertEqual(sorted(groups), [['armpw', 'corak', 'leggob'], ['x', 'y']])   # units that name each other, and groups that share a unit, are one group; a unit alone is none
 
+
+
+class NewVersionIssue(unittest.TestCase):
+    """check_new_versions.report: the issue of the daily check, with a fake GitHub CLI (no network)."""
+    def run_report(self, found, open_issue):
+        calls = []
+        def fake(*args):
+            calls.append(args[:2])
+            if args[:2] == ('issue', 'list'):
+                return '[' + (f'{{"number": 7, "body": "{open_issue}"}}' if open_issue is not None else '') + ']'
+            return ''
+        real, check_new_versions.gh = check_new_versions.gh, fake
+        try:
+            check_new_versions.report(found, 'test-32051')
+        finally:
+            check_new_versions.gh = real
+        return [c for c in calls if c != ('issue', 'list')]
+
+    def test_issue(self):
+        new = [('test-32068-66c3953', '2026-11-25')]
+        self.assertEqual(self.run_report(new, None), [('label', 'create'), ('issue', 'create')])   # new versions, no issue: one is opened
+        self.assertEqual(self.run_report(new, '- `test-32068-66c3953`'), [])   # the same versions again: nothing (no second email)
+        more = new + [('test-32096-66fbac2', '2026-11-27')]
+        self.assertEqual(self.run_report(more, '- `test-32068-66c3953`'), [('issue', 'edit'), ('issue', 'comment')])   # one more: the text and a comment
+        self.assertEqual(self.run_report([], '- `test-32068-66c3953`'), [('issue', 'close')])   # all done: closed
+        self.assertEqual(self.run_report([], None), [])
+        self.assertIn('`test-32068-66c3953` (2026-11-25)', check_new_versions.body(new, 'test-32051'))
 
 if __name__ == '__main__':
     unittest.main()

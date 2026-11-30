@@ -1,0 +1,29 @@
+name: Check for new game versions
+
+# Once a day: is there a game version on the BAR server that changed unit values and is not on the website yet? Then an issue with the label
+# "new game version" is opened (GitHub sends the owner an email), or the open one gets a comment with the versions new since; when the website has them all,
+# the issue is closed. The data itself is made on a computer with the game: update game versions.bat (exporter/check_new_versions.py, docs/versions.md).
+on:
+  schedule:
+    - cron: '17 5 * * *'   # every day at 05:17 UTC (not at the full hour: then many scheduled workflows start and are delayed)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: check-versions
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # the version list of the BAR server and the clone of the game repository without file contents (about 35 MB): no game needed
+      - name: Look for new game versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 exporter/check_new_versions.py --github
