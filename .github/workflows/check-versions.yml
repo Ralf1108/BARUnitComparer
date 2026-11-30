@@ -5,7 +5,7 @@ name: Check for new game versions
 # the issue is closed. The data itself is made on a computer with the game: update game versions.bat (exporter/check_new_versions.py, docs/versions.md).
 on:
   schedule:
-    - cron: '17 5 * * *'   # every day at 05:17 UTC (not at the full hour: then many scheduled workflows start and are delayed)
+    - cron: '0 5 * * *'   # every day at 05:00 UTC: 6:00 in Germany in winter, 7:00 in summer (cron knows only UTC; at the full hour GitHub may start it some minutes later)
   workflow_dispatch:
 
 permissions:
