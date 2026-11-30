@@ -15,13 +15,12 @@ const CATEGORIES = [
   { id: 'defense', name: 'Defense', long: 'Defenses', icon: shape('M8 1l6 2v5c0 4-3 6-6 7-3-1-6-3-6-7V3z') },
   { id: 'buildings', name: 'Buildings', long: 'Buildings', icon: shape('M2 2h12v12H2z') },
 ];
-const clock = s => `${String(Math.floor(Math.round(s) / 60)).padStart(2, '0')}:${String(Math.round(s) % 60).padStart(2, '0')}`;
 const whole = v => String(Math.round(v));
 const ratio = v => v >= 100 ? whole(v) : v.toFixed(v >= 10 ? 1 : 2);   // a value per metal: small numbers with decimals
 const STATS = [
   { key: 'metal', label: 'Metal', fill: 'metal', show: whole, lower: true, tip: 'Metal cost: what the unit costs to build. Lower is better.' },
   { key: 'energy', label: 'Energy', fill: 'energy', show: whole, lower: true, tip: 'Energy cost: what the unit costs to build. Lower is better.' },
-  { key: 'buildTime', label: 'Build time', fill: 'time', show: clock, lower: true, tip: 'Build time in minutes:seconds with a build power of 100 (more or stronger builders are faster). Lower is better.' },
+  { key: 'buildTime', label: 'Build time', fill: 'time', show: whole, lower: true, tip: 'Build time as the game files have it (buildtime): the work it takes to build the unit. A builder with a build power of 100 needs this value / 100 seconds (Pawn: 1700, 17 seconds). Lower is better.' },
   { key: 'buildPower', label: 'Build power', fill: 'power', show: whole, tip: 'Build power: how fast the unit builds, repairs and reclaims.' },
   { key: 'energyMake', label: 'Energy income', fill: 'make', show: whole, tip: 'Energy the unit makes per second (its own upkeep taken off; wind and tidal generators as the game lists them).' },
   { key: 'hitpoints', label: 'Hitpoints', fill: 'hp', show: whole, tip: 'Hitpoints: how much damage the unit takes before it is destroyed.' },
@@ -152,6 +151,8 @@ const versionOf = dir => state.versions.find(v => v.dir === dir);
 const indexOf = dir => state.versions.findIndex(v => v.dir === dir);
 const versionBefore = dir => (state.versions[indexOf(dir) - 1] || {}).dir;
 function derive(u) {
+  // the build time as the game file has it (buildtime: 1700 for Pawn); the data hold it in seconds at a build power of 100 (17), the page shows the raw value
+  if (u.buildTime) u.buildTime = Math.round(u.buildTime * 100);
   u.hpPerMetal = u.metal && u.hitpoints ? u.hitpoints / u.metal : 0;
   u.dpsPerMetal = u.metal && u.dps ? u.dps / u.metal : 0;
   u.secondsPerShot = u.shotsPerSecond ? 1 / u.shotsPerSecond : 0;
@@ -1259,12 +1260,12 @@ function renderOverlay() {
   document.body.classList.toggle('modal', overlay.innerHTML !== '');
 }
 // Export: the units shown with their values as a file, CSV or Excel (.xlsx), laid out as the table: one row per value, one column per unit, the heads of the
-// columns in the first rows. Numbers as numbers (the build time in seconds), not as the text on the page; with a Ref the differences follow in a block below
+// columns in the first rows. Numbers as numbers (the build time raw, as on the page), not as the text on the page; with a Ref the differences follow in a block below
 function exportRows() {
   const columns = shown.length ? shown : displayColumns(), reference = columns.find(c => c.ref);
   const stats = STATS.filter(s => columns.some(c => s.key === 'weapons' ? unitOf(c).weapons.length : unitOf(c)[s.key]));
   const num = v => Math.round(v * 100) / 100;
-  const label = s => s.key === 'buildTime' ? 'Build time (s)' : s.label;
+  const label = s => s.label;
   const weaponOf = c => { const list = (unitsOf(c.version || state.versionDir)[c.unit] || {}).weaponList || [], on = list.find(w => w.id === c.weapon);
     return on ? weaponLabel(on, list) : list.length > 1 ? `All weapons (${list.length})` : list.length ? weaponLabel(list[0]) : 'No weapons'; };
   const rows = [['Unit', ...columns.map(c => unitOf(c).name)], ['Name', ...columns.map(c => c.unit)], ['Faction', ...columns.map(c => c.scavOf ? 'Scavengers' : factionName(c.faction))],
