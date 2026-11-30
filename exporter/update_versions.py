@@ -16,7 +16,8 @@ Started by "update game versions.bat".
      not start with them) are skipped, with the reason.
    (exporter/engines.json is brought up to date first: make_engine_table.py, from the history of the launcher.)
 3. The full export of a version (15 MB) is removed after the version is done (--keep-exports keeps it).
-4. After exported versions: counterparts.json and counters.json are refreshed from beyondallreason.info (export_counterparts.py, export_counters.py; --no-lists skips it).
+4. After exported versions: counterparts.json and counters.json are refreshed from beyondallreason.info (export_counterparts.py, export_counters.py; --no-lists skips it),
+   and unitfiles.json (where the Lua file of each unit is in the game's repository, export_unitfiles.py, from the clone).
 A folder that holds another chain (another base) is an error: use a new --out.
 --list: only show what is to be done. --max N: only the first N new versions.
 """
@@ -264,6 +265,9 @@ def main():
         drop_unused(out, version)
     if not a.no_lists and any(s[3] != 'none' for s in steps):   # a version was exported: the newest units may have new counterparts and counters
         refresh_lists(out)
+    if any(s[3] != 'none' for s in steps):   # a new version: where the Lua file of every unit is, at its commit (offline, from the clone)
+        if subprocess.run([sys.executable, str(ROOT / 'exporter' / 'export_unitfiles.py'), '--out', str(out), '--cache', str(repo)]).returncode != 0:
+            print('WARNING: export_unitfiles.py failed; run it again later.')
     print('done: ' + ', '.join(f'{v["version"]} ({v.get("changed", "base")})' for v in json.loads(listing.read_text(encoding='utf-8'))['versions']))
 
 

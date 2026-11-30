@@ -198,6 +198,20 @@ class Assets(unittest.TestCase):
         unknown = {u for t, by in counters.items() for u in [t, *by]} - newest
         self.assertEqual(unknown, set(), 'counters.json names units the newest version does not know')
 
+    def test_unitfiles(self):
+        """unitfiles.json (exporter/export_unitfiles.py): every unit of the newest version has its Lua file (a Scavenger copy: the one of its unit), the folders are
+        below units/ with their upper and lower case, a move names known versions."""
+        files = json.loads((ASSETS / 'unitfiles.json').read_text(encoding='utf-8'))
+        self.assertTrue(files['repo'].startswith('https://github.com/'))
+        known = files['units']
+        missing = sorted(n for n in bar_common.newest_units(ASSETS) if n not in known and n.removesuffix('_scav') not in known)
+        self.assertEqual(missing, [], 'units without a Lua file in unitfiles.json')
+        self.assertTrue(all(d == 'units' or d.startswith('units/') for d in files['dirs']))
+        self.assertTrue(any(d != d.lower() for d in files['dirs']), 'the folders lost their upper case (GitHub needs it)')
+        dirs = {v['dir'] for v in self.versions}
+        for unit, moves in files['moved'].items():
+            self.assertTrue(all(v in dirs for v, _ in moves), f'{unit}: a move names an unknown version')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -35,7 +35,7 @@ The decisions for the whole year from 2026-01-01 (another base, the engine of ea
    - then `export_and_render_all_units.ps1 -Game <it> -Engine <engine> -Yes`: export, diff, the pictures that changed.
 5. **A change of the engine:** if the engine differs from the one of the version before, that version is exported again with the new engine (`cache/control/`) and the diff is made against that export. Units that differ only because of the engine are named in `engineOnly` of the version.
 6. **The full export** of every version is removed after it is done (`--keep-exports` keeps it).
-7. **At the end**, after exported versions, `counterparts.json` and `counters.json` are refreshed from beyondallreason.info (`export_counterparts.py`, `export_counters.py`; only for `website/assets`; `--no-lists` skips it, a failure is a warning).
+7. **At the end**, after exported versions, `counterparts.json` and `counters.json` are refreshed from beyondallreason.info (`export_counterparts.py`, `export_counters.py`; only for `website/assets`; `--no-lists` skips it, a failure is a warning). Then `unitfiles.json` (`export_unitfiles.py`: where the Lua file of every unit is, at the commit of every game version, from the clone `cache/bar.git`; offline).
 
 A run that stops can be started again. A folder with another base is refused (use a new `--out`). The first run takes hours (about 230 exports).
 

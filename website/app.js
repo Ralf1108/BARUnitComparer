@@ -104,6 +104,7 @@ ICONS.star = svgIcon('M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1
 ICONS.trash = svgIcon('M2.5 4.5h11M6.3 4.5V2.8h3.4v1.7M4 4.5l.7 9h6.6l.7-9');             // a bin: remove all units
 ICONS.share = svgIcon('M8 10V2M5 4.5l3-3 3 3M3.5 8v5.5h9V8');                            // an arrow out of a box: share the link
 ICONS.export = svgIcon('M8 2v8M5 7l3 3 3-3M2.5 11v2.5h11V11');                           // an arrow down into a tray: export the values as a file
+ICONS.code = svgIcon('M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5');                       // angle brackets: the source (the Lua file of a unit on GitHub)
 const toolButton = (kind, action, tip, on, enabled) => `<button class="tool ${kind}${on ? ' active' : ''}" data-a="${action}" title="${tip}" aria-label="${tip}" aria-pressed="${!!on}" ${enabled ? '' : 'disabled'}>${ICONS[kind]}</button>`;
 const isNarrow = () => window.innerWidth <= 900;
 const isPhone = () => window.innerWidth <= 600;   // a phone: the tools of a column are in a menu, the toolbar is one line
@@ -235,6 +236,7 @@ async function start() {
     state.counterpartOf = eq;
   } catch { state.counterpartOf = {}; }
   try { state.counters = (await loadJson('counters.json')).counters; } catch { state.counters = {}; }   // unit -> the units that counter it (exporter/export_counters.py)
+  try { state.unitFiles = await loadJson('unitfiles.json'); } catch { state.unitFiles = null; }   // unit -> its Lua file in the game's repository (exporter/export_unitfiles.py)
   window.addEventListener('hashchange', route);
   route();
 }
@@ -597,6 +599,7 @@ function renderHelp() {
       ['&#9734; Save', 'saves the selection as a favorite (in your browser), with + Scav and the Ref. Under Favorites a click loads it; the middle mouse button or Ctrl+click opens it in a new tab.'],
       [`${ICONS.share} Share`, 'copies the link of the comparison, to send it to someone (on a phone: opens the share menu).'],
       [`${ICONS.export} Export`, 'saves the units shown with their values as a file, CSV or Excel (.xlsx): one row per value, one column per unit, numbers as numbers (with a Ref also the differences to it), to work with them in a spreadsheet.'],
+      ['The picture', 'of a unit opens its definition in the game (the Lua file on GitHub, in the game version of the column), with all its values. Also in the unit card.'],
       [`${ICONS.ref} Ref`, 'the block of a column: the balance, <b>±</b> and <b>%</b>. <b>±</b> makes a unit the reference: the values of all other units turn green (better) or red (worse); equal values are greyed out, so you see at once where they differ. The other units show the difference to the reference instead of the value: <b>+</b> more, <b>&minus;</b> less, ±0 equal (green or red says whether that is better or worse: 86 metal more is +86 in red); the value itself stands small at the other end of the bar. The values of the reference itself are yellow. The column stays where it is; scrolled to the left edge, it stays in view as a narrow strip of its values.'],
       [`${ICONS.ref} Ref %`, 'the same, but the differences are in percent of the value of the reference: 86 metal more than 54 is +159%. Press the other half to switch between ± and %; the lit one pressed again switches the reference off. The balance itself takes the mode chosen last (at first ±), or switches the reference off.'],
       [`${ICONS.counterparts} Counterparts`, 'adds the units of the other factions that do the same job (also under the picture: a click adds one).'],
@@ -958,7 +961,7 @@ const refButton = c => `<span class="ref-grp${c.ref ? ' on' : ''}" role="group" 
 function tableHtml(columns, stats, max, reference) {
   const head = c => {
     const u = unitOf(c);
-    return `<th class="f-${c.faction}${c.ref ? ' is-ref ref-col' : ''}" data-col="${c.id}"><div class="t-pic">${pictureTag(c.unit, '', u)}</div><div class="t-fac">${c.scavOf ? 'Scavengers' : factionName(c.faction)}</div><div class="t-name">${esc(u.name)} <span class="tier t${u.tech}">T${u.tech}</span></div><div class="t-desc">${esc(u.description)}</div>${columnVersion(c)}${weaponSelect(c)}<div class="c-tools">${columnTools(c)}</div></th>`;
+    return `<th class="f-${c.faction}${c.ref ? ' is-ref ref-col' : ''}" data-col="${c.id}"><div class="t-pic">${sourcePicture(c, u)}</div><div class="t-fac">${c.scavOf ? 'Scavengers' : factionName(c.faction)}</div><div class="t-name">${esc(u.name)} <span class="tier t${u.tech}">T${u.tech}</span></div><div class="t-desc">${esc(u.description)}</div>${columnVersion(c)}${weaponSelect(c)}<div class="c-tools">${columnTools(c)}</div></th>`;
   };
   const cell = (s, c) => {
     const u = unitOf(c), changed = cellChanged(c, s) ? ' changed' : '';
@@ -1057,6 +1060,25 @@ function counterpartsButton(c) {
   return toolButton('counterparts', 'add-counterparts', tip, on, on || missing);
 }
 
+// the Lua file of a unit on GitHub, at the commit of a game version (the last part of its name: test-31891-0460365): the definition with the values of that version.
+// A Scavenger copy has no file of its own (the game makes it from the unit): the file of its unit. '' if not known.
+function sourceLink(unit, dir = state.versionDir) {
+  const f = state.unitFiles, v = state.versions.find(x => x.dir === dir);
+  if (!f || !v) return '';
+  const at = [unit, unit.replace(/_scav$/, '')].find(n => f.units[n] !== undefined);
+  if (!at) return '';
+  let place = f.units[at];
+  for (const [from, p] of (f.moved[at] || [])) if (indexOf(from) <= indexOf(dir)) place = p;   // a unit whose file moved: its place in that version
+  const [d, file] = Array.isArray(place) ? place : [place, at + '.lua'];
+  return `${f.repo}/blob/${v.version.split('-').pop()}/${(f.dirs[d] + '/' + file).split('/').map(encodeURIComponent).join('/')}`;
+}
+const sourceName = url => decodeURIComponent(url.split('/').pop());
+// the picture of a column (graphic and table view): a link to that file, in the game version of the column
+function sourcePicture(c, u) {
+  const v = state.versions[verOf(c)], src = v && sourceLink(c.unit, v.dir);
+  return src ? `<a href="${esc(src)}" target="_blank" rel="noopener" title="Open ${esc(sourceName(src))}, the definition of this unit in the game (GitHub, this game version)">${pictureTag(c.unit, '', u)}</a>` : pictureTag(c.unit, '', u);
+}
+
 // the units that counter this one (a scavenger unit like its normal unit)
 const countersOf = unit => (state.counters[unit.replace(/_scav$/, '')] || []).filter(n => state.units[n]);
 
@@ -1070,7 +1092,7 @@ function counterpartsOf(unit) {
 
 function unitHtml(c, u) {
   const eq = c.scavOf ? [] : counterpartsOf(c.unit);
-  return `<div class="c-pic">${pictureTag(c.unit, '', u)}</div>
+  return `<div class="c-pic">${sourcePicture(c, u)}</div>
     <div class="c-name">${esc(u.name)}</div>
     <div class="c-desc">${esc(u.description)}<span class="tier t${u.tech}">T${u.tech}</span></div>
     ${eq.length ? `<div class="c-eq"><button class="c-eq-all" data-a="add-counterparts" title="Add all counterparts of this unit as columns (the ones that are not in the comparison yet)">Counterparts:</button> ${eq.map(n => `<button class="f-${state.units[n].faction}" data-a="add-unit" data-v="${esc(n)}" title="Add a column with this unit (${factionName(state.units[n].faction)})">${esc(state.units[n].name)}</button>`).join('')}</div>` : ''}`;
@@ -1342,6 +1364,7 @@ function detailHtml(n) {
     <button class="d-close" data-a="overlay-close" title="Close" aria-label="Close">&#10005;</button>
     <div class="d-head">${pictureTag(n, 'd-pic', u)}<div><div class="d-fac">${factionName(u.faction)} <span class="tier t${u.tech}">T${u.tech}</span></div><h3>${esc(u.name)}</h3><p>${esc(u.description)}</p></div></div>
     <div class="d-rows">${rows}</div>
+    ${(src => src ? `<a class="d-src" href="${esc(src)}" target="_blank" rel="noopener" title="The definition of this unit in the game, this game version">${ICONS.code} ${esc(sourceName(src))} on GitHub</a>` : '')(sourceLink(n))}
     ${parts.length ? `<div class="d-more"><span>Counterparts</span>${chips(parts)}</div>` : ''}${counters.length ? `<div class="d-more"><span>Countered by</span>${chips(counters)}</div>` : ''}
     <div class="d-actions"><button class="btn go" data-a="detail-toggle" ${state.units[n] ? '' : 'disabled'}>${on ? 'Take out of the comparison' : 'Add to the comparison'}</button><button class="btn" data-a="overlay-close">Close</button></div></div>`;
 }

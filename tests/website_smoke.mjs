@@ -446,6 +446,20 @@ try {
     const steady = range > 60 && seen.every(([at, w], i) => Math.abs(at - i * 30) < 2 && w === seen[0][1]);
     check(steady && await page.locator('.cmp-scroll.scrolled').count() === 1, `table with a Ref, scrolled step by step: the width and the position stay (${width} px)`, `range ${range}: ${seen.slice(0, 6).join(' / ')}`);
   }
+  // the picture of a column opens the Lua file of the unit on GitHub, at the commit of the game version of the column; a Scavenger copy: the file of its unit
+  await page.setViewportSize({ width: 1400, height: 900 });
+  {
+    const old = await page.evaluate(() => state.versions[0].dir);
+    await page.goto(base + `#/compare/armpw,armpw_scav,armpw@${old}?view=graphic`);
+    await page.waitForSelector('.c-head');
+    const links = await page.evaluate(() => [...document.querySelectorAll('.c-pic a')].map(a => a.getAttribute('href')));
+    await page.click('[data-a="view-table"]');
+    const tableLinks = await page.evaluate(() => [...document.querySelectorAll('.t-pic a')].map(a => a.getAttribute('href')));
+    check(tableLinks.join() === links.join(), 'the table view: the pictures link the same files', tableLinks.join(' '));
+    const sha = v => v.split('-').pop(), newest = await page.evaluate(() => state.versions[state.versions.length - 1].dir);
+    check(links.length === 3 && links[0].endsWith(`/blob/${sha(newest)}/units/ArmBots/armpw.lua`) && links[1] === links[0] && links[2].endsWith(`/blob/${sha(old)}/units/ArmBots/armpw.lua`),
+      'the picture links the Lua file of the unit on GitHub, at the commit of its game version', links.join(' '));
+  }
   // a narrow window used with the mouse: the columns do not snap into place (that is for a swipe), the bar stays where it is dragged to
   await page.setViewportSize({ width: 800, height: 800 });
   await page.goto(base + '#/compare/armpw,corak,leggob,armflea,armllt?view=graphic&ref=armpw');
