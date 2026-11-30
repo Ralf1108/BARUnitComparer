@@ -45,7 +45,7 @@ const app = document.getElementById('app');
 const state = {
   units: {}, counterpart: {}, versions: [], version: '', versionDir: '', baseDir: '', diffs: {}, merged: {}, versionsMode: false,
   changes: { faction: 'all', category: '', tiers: new Set(), key: '', search: '', scav: false }, page: 'catalog', faction: 'arm', category: 'bots', search: '', tiers: new Set(),
-  view: load('view', 'grid'), showNames: load('showNames', 'yes') === 'yes',
+  view: load('view', 'grid'),
   columns: [], scav: false, vanilla: false, refPct: load('refMode', 'abs') === 'pct', table: load('table', 'no') === 'yes', pick: { faction: 'arm', category: 'bots', search: '', tiers: new Set(), weapon: '' }, pickOpen: load('pickOpen', 'yes') === 'yes',
 };
 let nextColumn = 1;
@@ -238,8 +238,8 @@ async function start() {
     state.counterpartOf = eq;
   } catch { state.counterpartOf = {}; }
   try { state.counters = (await loadJson('counters.json')).counters; } catch { state.counters = {}; }   // unit -> the units that counter it (exporter/export_counters.py)
-  try { state.unitFiles = await loadJson('unitfiles.json'); } catch { state.unitFiles = null; }
-  try { state.vanillaSteps = (await loadJson('vanilla.json')).versions; } catch { state.vanillaSteps = null; }   // the units of the plain game (exporter/export_vanilla.py)   // unit -> its Lua file in the game's repository (exporter/export_unitfiles.py)
+  try { state.unitFiles = await loadJson('unitfiles.json'); } catch { state.unitFiles = null; }   // unit -> its Lua file in the game's repository (exporter/export_unitfiles.py)
+  try { state.vanillaSteps = (await loadJson('vanilla.json')).versions; } catch { state.vanillaSteps = null; }   // the units of the plain game (exporter/export_vanilla.py)
   window.addEventListener('hashchange', route);
   route();
 }
@@ -413,6 +413,7 @@ function catalogUnits() {
     const u = state.units[n];
     if (u.faction !== state.faction || (state.tiers.size && !state.tiers.has(u.tech))) return false;
     if (state.versionsMode && !hasVersions(n)) return false;   // the button Versions: only units with at least 2 versions
+    if (!vanillaOk(n)) return false;   // Vanilla: only the units of the plain game
     return search ? matchUnit(n, u, search) : u.category === state.category;
   }).sort((a, b) => isInternal(a) - isInternal(b) || byTech(state.units[a], state.units[b]));
 }
@@ -426,13 +427,12 @@ function renderCatalog() {
   document.title = `${factionName(f)} ${cat.name} - BAR Unit Comparer`;
   app.innerHTML = `<div class="f-${f}">
     <div class="title"><b>${factionName(f)}</b><h1>${cat.name}</h1></div>
-    ${filterHtml({ faction: f, category: state.category, tiers: state.tiers, factions: FACTIONS, cats: CATEGORIES.filter(c => c.id === state.category || hasUnits(f, c.id)), tier: 'tier',
+    ${filterHtml({ faction: f, category: state.category, tiers: state.tiers, factions: state.vanilla ? FACTIONS.filter(x => VANILLA_FACTIONS.includes(x.id)) : FACTIONS, cats: CATEGORIES.filter(c => c.id === state.category || hasUnits(f, c.id, state.vanilla)), tier: 'tier',
       href: (kind, v) => kind === 'faction' ? `#/catalog/${v}/${state.category}` : `#/catalog/${f}/${v}` })}
     ${load('intro', 'yes') === 'yes' ? `<p class="intro"><span><b>New here?</b> Click the units you want to compare, then press <b>Compare</b> at the bottom of the page. Hold a unit (or right-click it) to see its values.${state.versions.length > 1 ? '<br>What a patch changed: <a href="#/changes">Changes</a>' : ''}<br><a href="#/help">How it works</a></span><button data-a="intro-close" title="Hide this line" aria-label="Hide this line">&#10005;</button></p>` : ''}
     <div class="controls">
       <span class="seg"><button data-a="view" data-v="list" class="${state.view === 'list' ? 'active' : ''}"><svg viewBox="0 0 26 20"><path d="M0 1h5v4H0zM8 1h18v4H8zM0 8h5v4H0zM8 8h18v4H8zM0 15h5v4H0zM8 15h18v4H8z"/></svg>List</button><button data-a="view" data-v="grid" class="${state.view === 'grid' ? 'active' : ''}"><svg viewBox="0 0 26 20"><path d="M0 1h5v4H0zM7 1h5v4H7zM14 1h5v4h-5zM21 1h5v4h-5zM0 8h5v4H0zM7 8h5v4H7zM14 8h5v4h-5zM21 8h5v4h-5zM0 15h5v4H0zM7 15h5v4H7zM14 15h5v4h-5zM21 15h5v4h-5z"/></svg>Grid</button></span>
-      <label class="toggle"><input type="checkbox" data-change="names" ${state.showNames ? 'checked' : ''}><i></i>Show names</label>
-      ${versionsFilterButton()}
+      ${versionsFilterButton()}${vanillaFilterButton()}
       <input class="search ${isCodeSearch(state.search) ? 'code' : ''}" data-input="catalog-search" placeholder="Search unit, or &lt;codename&gt;" value="${esc(state.search)}">
     </div>
     <div id="units"></div></div>`;
@@ -447,7 +447,7 @@ function renderCatalogUnits() {
   // under the name: the description; a unit without a name says so; two units with the same name also show their code names
   const descOf = n => isInternal(n) ? 'Internal unit (the game has no name for it)' : state.units[n].description;
   const codeOf = n => names[state.units[n].name] > 1 && !isInternal(n) ? `<small class="code">${esc(n)}</small>` : '';
-  if (!list.length) { box.innerHTML = '<p class="empty">No units here.</p>'; return; }
+  if (!list.length) { box.innerHTML = `<p class="empty">${state.vanilla && !VANILLA_FACTIONS.includes(state.faction) ? 'Vanilla shows only Armada and Cortex.' : 'No units here.'}</p>`; return; }
   if (state.view === 'list') {
     box.innerHTML = `<div class="list"><div class="row head"><span>Tech</span><span></span><span></span><span>Name</span><span class="opt">Description</span><span class="num opt">Metal</span><span class="num opt">Energy</span><span class="num opt">Hitpoints</span><span class="num">DPS</span></div>${list.map(n => {
       const u = state.units[n];
@@ -456,7 +456,7 @@ function renderCatalogUnits() {
     }).join('')}</div>`;
     return;
   }
-  box.innerHTML = `<div class="grid ${state.showNames ? '' : 'hide-names'}">${list.map(n => {
+  box.innerHTML = `<div class="grid">${list.map(n => {
     const u = state.units[n], on = chosen.has(n);
     return `<div class="card ${on ? 'selected' : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(on)} title="${esc(u.name)}: ${on ? 'in the comparison, press to take it out' : 'add to the comparison'}"><span class="tier t${u.tech}">T${u.tech}</span>${iconTag(u)}${on ? '<span class="check">&#10003;</span>' : ''}${pictureTag(n)}
       ${changedTag(n)}<div class="name">${esc(u.name)}</div><div class="desc">${esc(descOf(n))}${codeOf(n)}</div></div>`;
@@ -592,8 +592,8 @@ function renderHelp() {
     <ul>${item('Click a unit', 'marks it for the comparison (again: takes it out). The marked units are shown in a bar at the bottom, with the button <b>Compare</b>.')}
       ${item(`${ICONS.info} Hold or right-click`, 'a unit: shows all its values, its counterparts and its counters without adding it to the comparison (also in the unit selection of the compare).')}
       ${item('List / Grid', 'pictures in a grid, or a list with the most important values in columns.')}
-      ${item('Show names', 'the names under the pictures of the grid; off, the grid shows the pictures only (the name is in the tooltip).')}
       ${item('Changed units only', '(in the catalog and in the unit selection of the compare) lists only the units that changed in some game version.')}
+      ${item(`${ICONS.vanilla} Vanilla`, '(next to it) only the units of the plain game, Armada and Cortex; the same switch as in the compare.')}
       ${item('changed', '(a tag on a unit) a value of this unit changed in the game version shown.')}
       ${item('Ctrl+Z', 'takes back the last click (Ctrl+Y: repeats it).')}</ul>
     <h2>The compare</h2>
@@ -1031,6 +1031,11 @@ function pickerHtml() {
 }
 
 // the button Versions at the top: only the units with at least 2 versions are listed (the catalog and the unit selection of the compare)
+// Vanilla in the catalog, next to Changed units only: the same switch as in the toolbar of the compare (state.vanilla; the button Compare takes it along)
+function vanillaFilterButton() {
+  if (!state.vanillaSteps) return '';
+  return `<button class="btn tg${state.vanilla ? ' on' : ''}" data-a="vanilla" aria-pressed="${state.vanilla}" title="Vanilla: only the units of the plain game, Armada and Cortex, as the commanders can build them (no Legion, Scavengers, Raptors, no Epic and other extra units); also in the compare. Press again to show all units.">${ICONS.vanilla}<span class="lb">Vanilla</span></button>`;
+}
 function versionsFilterButton(lead = false) {
   if (state.versions.length < 2) return '';
   return `${lead ? ' ' : ''}<button class="btn tg${state.versionsMode ? ' on' : ''}" data-a="versions" aria-pressed="${state.versionsMode}" title="Only show the units that changed in some game version (they have at least 2 versions). Press again to show all units. The icon Versions of a unit adds its other versions as columns.">${ICONS.filter}<span class="lb">Changed units only</span></button>`;
@@ -1523,7 +1528,8 @@ const actions = {
   vanilla() {
     state.vanilla = !state.vanilla;
     if (state.vanilla && !VANILLA_FACTIONS.includes(state.pick.faction)) { state.pick.faction = 'arm'; state.pick.category = 'bots'; }
-    keepAddress(); renderCompare();
+    if (state.page === 'catalog' && state.vanilla && !VANILLA_FACTIONS.includes(state.faction)) { location.hash = `#/catalog/arm/${state.category}`; return; }   // the address change shows the page
+    keepAddress(); render();
   },
   'col-counters'(v, el) {
     const c = columnOf(el);
@@ -1671,7 +1677,6 @@ document.addEventListener('change', async e => {
   }
   if (kind === 'chg-scav') { state.changes.scav = e.target.checked; document.getElementById('chg-body').innerHTML = changesListHtml(); }
   if (kind === 'chg-key') { state.changes.key = e.target.value; document.getElementById('chg-body').innerHTML = changesListHtml(); }
-  if (kind === 'names') { state.showNames = e.target.checked; save('showNames', state.showNames ? 'yes' : 'no'); renderCatalogUnits(); }
   if (kind === 'version') {
     remember();
     selectVersion(e.target.value);

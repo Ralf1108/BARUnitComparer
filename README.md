@@ -10,7 +10,7 @@ Look up and compare the units of [Beyond All Reason](https://www.beyondallreason
 
 ### Catalog
 
-Pick a faction, a tech level and a kind of unit, click the units you want, press **Compare**. The search finds units of all factions; **Changed units only** lists just the units that some patch changed.
+Pick a faction, a tech level and a kind of unit, click the units you want, press **Compare**. The search finds units of all factions; **Changed units only** lists just the units that some patch changed, **Vanilla** only the units of the plain game (Armada and Cortex, no Epic units).
 
 [![The catalog: the bots of Armada](docs/catalog.png)](https://ralf1108.github.io/BARUnitComparer/)
 

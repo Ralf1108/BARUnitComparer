@@ -474,6 +474,22 @@ try {
     check(before[0] === 8 && on.join() === '2,2,true,Armada/Cortex' && /vanilla=1/.test(link) && off.join() === before.join(),
       'Vanilla: only Pawn and Grunt, 2 put aside, + Scav grey, only Armada and Cortex to choose; off: all back', `${before} | ${on} | ${link} | ${off}`);
   }
+  // Vanilla in the catalog (next to Changed units only): Legion shown, on: Armada with fewer units and only Armada and Cortex; the button Compare takes it along
+  await page.goto(base + '#/catalog/leg/bots');
+  await page.waitForSelector('.card');
+  {
+    const look = () => page.evaluate(() => [location.hash, document.querySelectorAll('#units .card').length, [...document.querySelectorAll('.filt-fac a')].map(a => a.textContent.trim()).join('/')]);
+    await page.click('.controls [data-a="vanilla"]');
+    await page.waitForFunction(() => location.hash === '#/catalog/arm/bots' && document.querySelectorAll('.filt-fac a').length === 2);   // the page of Armada is drawn
+    const on = await look();
+    await page.click('.card >> nth=0');
+    const link = await page.getAttribute('.tray a.go', 'href');
+    await page.click('.controls [data-a="vanilla"]');
+    const off = await look();
+    await page.click('[data-a="clear"]');
+    check(on[2] === 'Armada/Cortex' && on[1] < off[1] && /vanilla=1/.test(link) && off[2].includes('Legion'), 'catalog: Vanilla shows only Armada and Cortex and fewer units, Compare takes it along',
+      `${on} | ${link} | ${off}`);
+  }
   // a narrow window used with the mouse: the columns do not snap into place (that is for a swipe), the bar stays where it is dragged to
   await page.setViewportSize({ width: 800, height: 800 });
   await page.goto(base + '#/compare/armpw,corak,leggob,armflea,armllt?view=graphic&ref=armpw');
