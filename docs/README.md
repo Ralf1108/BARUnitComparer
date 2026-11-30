@@ -22,12 +22,15 @@ A project that shows the units of Beyond All Reason next to each other. These do
 | `exporter/git_history.py`, `make_engine_table.py`, `engines.json`, `broken_versions.json` | the clone of the game repository (versions, dates, prefilter), the engine per day, game versions that do not start | [versions.md](versions.md) |
 | `shared/` | what the Python and PowerShell tools share: data folder, game files, faction and version rules | [game-files.md](game-files.md) |
 | `exporter/export_counterparts.py`, `export_counters.py` | counterparts and counters from beyondallreason.info, without the game | [exporter/README.md](../exporter/README.md) |
+| `exporter/export_unitfiles.py`, `export_vanilla.py` | from the clone of the game repository, without the game: the Lua file of every unit (the link of a picture to GitHub), the units of the plain game (the button Vanilla) | [website.md](website.md), [exporter/README.md](../exporter/README.md) |
+| `exporter/check_new_versions.py`, `.github/workflows/check-versions.yml` | a daily check on GitHub: an issue (an email) when a new game version changed unit values | [versions.md](versions.md) |
 | `website/` | the website: unit catalog and comparison | [website.md](website.md) |
 | `tests/` | data tests, chain tests, year tests (Git, engines), helper tests and a smoke test of the page (also on a made-up chain of versions) | [website.md](website.md), section "Publishing with GitHub Pages" |
 
 ## Keeping it current
 
-- **New game versions:** `update game versions.bat` (it also brings the table of engines, the counterparts and the counters up to date).
+- **New game versions:** GitHub opens an issue *new game version* (an email) when there is one; then `update game versions.bat` (it also brings the table of engines, the counterparts, the counters, `unitfiles.json` and `vanilla.json` up to date), commit and push.
+- **A change of the rules of the reduced data** (`exporter/unit_rules.py`): `update_versions.py --reexport --out <new folder>`, compare, copy the data files (the pictures stay; [versions.md](versions.md)).
 - **A game version that does not start:** name it in `exporter/broken_versions.json` (the run stops at it and prints the reason).
 
 ## Open points
