@@ -151,8 +151,6 @@ const versionOf = dir => state.versions.find(v => v.dir === dir);
 const indexOf = dir => state.versions.findIndex(v => v.dir === dir);
 const versionBefore = dir => (state.versions[indexOf(dir) - 1] || {}).dir;
 function derive(u) {
-  // the build time as the game file has it (buildtime: 1700 for Pawn); the data hold it in seconds at a build power of 100 (17), the page shows the raw value
-  if (u.buildTime) u.buildTime = Math.round(u.buildTime * 100);
   u.hpPerMetal = u.metal && u.hitpoints ? u.hitpoints / u.metal : 0;
   u.dpsPerMetal = u.metal && u.dps ? u.dps / u.metal : 0;
   u.secondsPerShot = u.shotsPerSecond ? 1 / u.shotsPerSecond : 0;
