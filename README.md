@@ -10,7 +10,7 @@ Look up and compare the units of [Beyond All Reason](https://www.beyondallreason
 
 ### Catalog
 
-Pick a faction, a tech level and a kind of unit, click the units you want, press **Compare**. Hold a unit (or right-click it) to see all its values first. The search finds units of all factions; **Versions** lists only the units that some patch changed.
+Pick a faction, a tech level and a kind of unit, click the units you want, press **Compare**. Hold a unit (or right-click it) to see all its values first. The search finds units of all factions; **Changed units only** lists just the units that some patch changed.
 
 [![The catalog: the bots of Armada](docs/catalog.png)](https://ralf1108.github.io/BARUnitComparer/)
 
@@ -46,7 +46,7 @@ What a patch changed: every unit whose values differ between two game versions, 
 
 A lit button pressed again takes back what it did. Drag a column by its grip to move it; click the name of a value to sort by it. Besides cost, hitpoints, speed and range there are **damage per shot**, **shots per second**, **seconds per shot**, **DPS**, **DPS vs air**, **area of effect**, **HP per metal** and **DPS per metal**. The **game version** at the top shows an older patch.
 
-**On a phone:** two units on the screen, swipe for more; the menu (three dots) of a unit has all its tools; **+ Add units** opens the selection.
+**On a phone:** two units on the screen, swipe sideways for more (the arrow at the edge shows there are more); the menu (three dots) of a unit has all its tools; **+ Add units** opens the selection. On a phone the toolbar shows only the icons, in the same order.
 
 <a href="https://ralf1108.github.io/BARUnitComparer/"><img src="docs/phone.png" width="260" alt="The compare page on a phone: two units, Pawn as the reference"></a>
 

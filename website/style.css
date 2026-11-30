@@ -26,7 +26,7 @@ img { display: block; }
 .message code { color: var(--text); }
 
 .nav { display: flex; align-items: center; gap: 24px; padding: 12px 24px; border-bottom: 1px solid var(--line); }
-.brand { font-weight: 500; }
+.brand { font-weight: 500; white-space: nowrap; }
 #nav-links { display: flex; gap: 4px; flex: 1; }
 #nav-links a { padding: 4px 14px; color: var(--muted); }
 #nav-links a.active { color: var(--text); background: var(--panel); }
@@ -681,3 +681,21 @@ select.c-wpn.on:disabled { color: #a08a5a; border-color: #5a4a28; }
 /* the narrow strip of the reference column (scrolled): the kinds of weapons in one line, without the signs */
 .scrolled .cmp-table td.ref-col.wpn .c-tg, .scrolled .cmp-grid .stats.is-ref .weapons-row .c-tg { display: none; }
 .scrolled .cmp-table td.ref-col.wpn .weapons-row > :last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a finger on the graphic view: the start is a place to snap to as well (else a reference column at the left made the columns jump sideways on load) */
+.cmp-scroll:not(.scrolled) .cmp-grid > .c-head.is-ref { scroll-snap-align: start; }
+/* a tablet: the header in one line (the star without its word), the names of the values not cut off beside their bars */
+@media (max-width: 1000px) and (min-width: 601px) { .fav-word { display: none; } .brand { white-space: nowrap; } #version select { max-width: 200px; } }
+@media (max-width: 900px) and (min-width: 601px) { .stat { grid-template-columns: 116px 1fr; gap: 8px; font-size: 12.5px; } }
+/* a phone: two columns and a strip of the next one, under the arrow at the right (the arrow no longer covers the values of the second column) */
+@media (max-width: 600px) { .cmp-grid { --colmin: calc(50vw - 25px); } .more { width: 22px; font-size: 26px; } .more-right { padding-right: 2px; } .more-left { padding-left: 2px; } }
+/* a small phone (360 px): the header in two lines, the toolbar within the screen */
+@media (max-width: 400px) { .nav { column-gap: 8px; } #version select { max-width: calc(100vw - 236px); }
+  .cmp-clear { gap: 4px; } .tb-group .btn { min-width: 34px; padding: 4px 6px; } }
+/* a tablet: the toolbar in one line (Undo and Redo as icons; in a narrower window also Save, Share and Export) */
+@media (max-width: 1000px) and (min-width: 601px) { .tb-group .btn { padding: 6px 9px; gap: 5px; font-size: 13px; } .tb-group [data-a="undo"] .lb, .tb-group [data-a="redo"] .lb { display: none; } }
+@media (max-width: 760px) and (min-width: 601px) { .tb-group .fav-star .lb, .tb-group [data-a="share"] .lb, .tb-group [data-a="export"] .lb { display: none; } }
+/* a small tablet: the header in two lines as on a phone (brand, game version, GitHub, Help; then the pages), so that it is not wider than the window */
+@media (max-width: 900px) and (min-width: 601px) { .nav { flex-wrap: wrap; row-gap: 6px; } .brand { margin-right: auto; } #nav-links { order: 5; flex: 1 0 100%; margin: 0 -9px; } #version select { max-width: 320px; } }
+/* a middle-sized window: the header in one line (the brand is not broken into two lines; the label "Game version" left out) */
+@media (max-width: 1399px) and (min-width: 1101px) { .v-label { display: none; } #version select { max-width: 260px; } .nav { gap: 18px; } }
+@media (max-width: 1180px) { .gh span, #nav-help a span { display: none; } }

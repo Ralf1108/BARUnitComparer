@@ -396,6 +396,17 @@ try {
   await page.goto(base + '#/catalog/arm/bots');
   await page.waitForSelector('.card');
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'phone: the catalog is not wider than the screen', '');
+  // every width from a small phone to a desktop: the page (header, toolbar) is never wider than the window, the toolbar in one line, the header from 360 px on in at most two lines
+  const wide = [];
+  for (const width of [360, 610, 700, 820, 1000, 1101, 1300]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(base + '#/compare/armpw,corak,leggob?view=graphic&ref=armpw');
+    await page.waitForSelector('.c-head');
+    const [sw, rows, nav] = await page.evaluate(() => [document.documentElement.scrollWidth, new Set([...document.querySelectorAll('.tb-group')].map(g => Math.round(g.getBoundingClientRect().top))).size, document.querySelector('.nav').offsetHeight]);
+    if (sw > width + 1 || rows > 1 || nav > 90) wide.push(`${width}: ${sw} px, toolbar ${rows} lines, header ${nav} px`);
+  }
+  check(!wide.length, 'from 360 px to a desktop: nothing wider than the window, the toolbar in one line', wide.join(' / '));
+  await page.setViewportSize({ width: 390, height: 800 });
   // the reference column stays in view when the other columns are scrolled: in the graphic view and in the table (its values are what the others are compared with)
   for (const view of ['graphic', 'table']) {
     await page.setViewportSize({ width: 390, height: 800 });

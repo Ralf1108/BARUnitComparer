@@ -91,7 +91,7 @@ As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion
 
 **Layout:** the toolbar (`toolbarHtml`), the columns, at the right the unit selection (it can be folded away; remembered). Columns and selection fill the window: the pictures shrink (60 to 300 px) so that the page needs no scrollbar. Without units the page says what to do and offers examples (`emptyCompareHtml`).
 
-**The toolbar,** groups of buttons with icons (`ICONS`), a lit button is on, from the left: **Graphic / Table** · **+ Scav** · **Undo** / **Redo** / **Clear** (a gold badge with the number of steps; no step: no badge; **Clear** asks first, `askHtml`, then removes all units and the Undo and Redo steps) · **Save** (star, filled for a favorite) / **Share** / **Export**. A button that cannot be used now is grey. On a phone only the icons, in one line.
+**The toolbar,** groups of buttons with icons (`ICONS`), a lit button is on, from the left: **Graphic / Table** · **+ Scav** · **Undo** / **Redo** / **Clear** (a gold badge with the number of steps; no step: no badge; **Clear** asks first, `askHtml`, then removes all units and the Undo and Redo steps) · **Save** (star, filled for a favorite) / **Share** / **Export**. A button that cannot be used now is grey. On a phone only the icons, in one line (from 400 px down a little narrower, so that it fits a 360 px screen); in a window up to 1000 px Undo and Redo, up to 760 px also Save, Share and Export only as icons, so that the toolbar stays in one line.
 
 **Graphic view:** a column is a unit: faction, the list of its versions, its tools, picture, name, description, tech level, counterparts, then the values as bars, scaled to the largest value of the row; a row is shown only if a unit has the value. Two units look like more: no mirrored pair. Each label has a tooltip (`tip` in `STATS`). Columns are 360 px wide at least, a little narrower (down to 280 px) when that saves a few pixels of scrolling (`fitColumns`); arrows at the edges show hidden columns and scroll to the next one.
 
@@ -155,7 +155,11 @@ As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion
 - **Up to 900 px:** the unit selection comes up from the bottom edge with **+ Add units** (**Done** closes it); a column is moved with two arrow buttons instead of the grip; the pictures are 200 px and the page scrolls.
 - **Up to 600 px:** two columns on the screen; the header without the word Favorites; the name of a value above its bar; the toolbar as icons in one line; the head of a column in one line: faction, the **Ref** block and a menu (three dots, 36 px; the menu has ± and % as two entries); pictures 104 px (72 px in a window up to 500 px high); the table with the name of a value in a line above its values.
 - **The menu of a column** (`menuHtml`): a sheet from the bottom with one entry per tool, each with a line that says what it does: reference, all values, versions, counterparts, counters, move, the game version, remove.
-- **Catalog:** three units per row, the categories in one row to swipe; **Changes:** one column, the selects as wide as the screen; **Header:** two lines.
+- **Two columns and a strip:** a column is half the screen less 25 px (`--colmin`), so that a strip of the next column shows under the narrow arrow at the right edge: the arrow does not cover the values of the second column.
+- **Snapping** (with a finger, `.touch`): the columns snap to their start after a swipe; the start of the page is a snap point as well (the head of the Ref column), else a Ref at the left made the columns jump sideways on load.
+- **Catalog:** three units per row, the categories in one row to swipe; **Changes:** one column, the selects as wide as the screen.
+- **Header:** two lines up to 900 px (brand, game version, GitHub, Help; then the pages), from 360 px on; above it one line (the label "Game version" up to 1400 px and the words GitHub and Help up to 1180 px left out). The brand is never broken into two lines.
+- **Up to 900 px (a tablet):** the names of the values in a column of 116 px, so that "Seconds per shot" is not cut off.
 
 ## 5. Running it
 
