@@ -10,9 +10,15 @@ Look up and compare the units of [Beyond All Reason](https://www.beyondallreason
 
 ### Catalog
 
-Pick a faction, a tech level and a kind of unit, click the units you want, press **Compare**. Hold a unit (or right-click it) to see all its values first. The search finds units of all factions; **Changed units only** lists just the units that some patch changed.
+Pick a faction, a tech level and a kind of unit, click the units you want, press **Compare**. The search finds units of all factions; **Changed units only** lists just the units that some patch changed.
 
 [![The catalog: the bots of Armada](docs/catalog.png)](https://ralf1108.github.io/BARUnitComparer/)
+
+<img src="docs/unitcard.png" width="230" align="right" alt="The unit card of Pawn: all values, the link to its Lua file, counterparts and counters">
+
+**The unit card:** right-click a unit (on a phone: hold it), in the catalog or in the unit selection of the compare. It shows all values of the unit, a link to its **Lua file** in the game's source on GitHub (also a click on its picture), its **counterparts** in the other factions and the units that **counter** it; a click on one of them shows that unit. From here it goes into the comparison, too.
+
+<br clear="right">
 
 ### Compare
 
