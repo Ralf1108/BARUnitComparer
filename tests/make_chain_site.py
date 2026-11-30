@@ -5,13 +5,15 @@
     BARUNIT_ASSETS=<destination>/assets python -m unittest discover -s tests
     BARUNIT_SITE=<destination> node tests/website_smoke.mjs
 
-The destination gets everything of website/ and, after the real chain, two made-up later versions and one that is only looked at (checkedUpTo):
-  test-31951-1111111: armllt has a higher metal cost (its picture is the same)
-  test-31952-2222222: corllt has a higher metal cost and a picture of its own (a copy of the old one), and one Scavenger unit is gone
-  test-31953-3333333: unchanged (no files; checkedUpTo names it)
+The destination gets everything of website/ and, after the real chain, two made-up later versions and one that is only looked at (checkedUpTo); their numbers
+follow the newest real one (or checkedUpTo), N:
+  test-<N+1>-1111111: armllt has a higher metal cost (its picture is the same)
+  test-<N+2>-2222222: corllt has a higher metal cost and a picture of its own (a copy of the old one), and one Scavenger unit is gone
+  test-<N+3>-3333333: unchanged (no files; checkedUpTo names it)
 Run with the Python of the tools; needs nothing else. Existing destination: an error (nothing is deleted).
 """
-import json, shutil, sys
+import json, re, shutil, sys
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,10 +53,13 @@ def main():
             shutil.copy2(sorted(assets.glob(f'*/images/{n}.avif'), key=lambda p: ru.natural(p.parent.parent.name))[-1], folder / 'images' / f'{n}.avif')
         return {'version': version, 'dir': version, 'file': f'units-{version}.diff.json.gz', 'date': date, 'changed': len(changed), **({'removed': len(removed)} if removed else {})}
 
-    v2, v3, v4 = 'test-31951-1111111', 'test-31952-2222222', 'test-31953-3333333'
+    # the made-up versions come after the newest real one, also the one only looked at (checkedUpTo): numbers and dates after them (the real chain grows)
+    after = max(int(re.match(r'test-(\d+)-', s).group(1)) for s in (newest['version'], listing.get('checkedUpTo') or newest['version']))
+    v2, v3, v4 = (f'test-{after + i}-{str(i) * 7}' for i in (1, 2, 3))
+    day = lambda i: (date.fromisoformat(newest['date']) + timedelta(days=i)).isoformat()
     listing['versions'] += [
-        make(v2, '2026-11-13', newest['version'], {'armllt': {**units['armllt'], 'metal': units['armllt']['metal'] + 10}}, []),
-        make(v3, '2026-11-14', v2, {'corllt': {**units['corllt'], 'metal': units['corllt']['metal'] + 10}}, [gone], own_picture=('corllt',)),
+        make(v2, day(1), newest['version'], {'armllt': {**units['armllt'], 'metal': units['armllt']['metal'] + 10}}, []),
+        make(v3, day(2), v2, {'corllt': {**units['corllt'], 'metal': units['corllt']['metal'] + 10}}, [gone], own_picture=('corllt',)),
     ]
     listing['checkedUpTo'] = v4
     (assets / 'versions.json').write_text(json.dumps(listing, indent=1) + '\n', encoding='utf-8', newline='\n')
