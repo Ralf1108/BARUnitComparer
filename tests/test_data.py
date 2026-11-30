@@ -198,6 +198,21 @@ class Assets(unittest.TestCase):
         unknown = {u for t, by in counters.items() for u in [t, *by]} - newest
         self.assertEqual(unknown, set(), 'counters.json names units the newest version does not know')
 
+    def test_vanilla(self):
+        """vanilla.json (exporter/export_vanilla.py): the commanders and a few known units of the plain game in it, Legion, Scavenger copies and Epic units not;
+        every step names a known version, the first one is the base."""
+        steps = json.loads((ASSETS / 'vanilla.json').read_text(encoding='utf-8'))['versions']
+        self.assertEqual(steps[0][0], self.base)
+        dirs = [v['dir'] for v in self.versions]
+        self.assertTrue(all(d in dirs for d, _ in steps))
+        units = set()
+        for _, step in steps:
+            units |= set(step.get('add', []))
+            units -= set(step.get('remove', []))
+        self.assertTrue({'armcom', 'corcom', 'armpw', 'corak', 'armbanth', 'corkorg'} <= units, 'units of the plain game missing')
+        self.assertFalse(units & {'armpwt4', 'armvadert4', 'armrattet4', 'legcom', 'armpw_scav'}, 'extra units counted as vanilla')
+        self.assertTrue(all(n.startswith(('arm', 'cor')) for n in units))
+
     def test_unitfiles(self):
         """unitfiles.json (exporter/export_unitfiles.py): every unit of the newest version has its Lua file (a Scavenger copy: the one of its unit), the folders are
         below units/ with their upper and lower case, a move names known versions."""

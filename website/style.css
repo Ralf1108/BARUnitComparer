@@ -691,9 +691,9 @@ select.c-wpn.on:disabled { color: #a08a5a; border-color: #5a4a28; }
 /* a small phone (360 px): the header in two lines, the toolbar within the screen */
 @media (max-width: 400px) { .nav { column-gap: 8px; } #version select { max-width: calc(100vw - 236px); }
   .cmp-clear { gap: 4px; } .tb-group .btn { min-width: 34px; padding: 4px 6px; } }
-/* a tablet: the toolbar in one line (Undo and Redo as icons; in a narrower window also Save, Share and Export) */
+/* a tablet: the toolbar in one line (Undo and Redo as icons; in a window up to 800 px also Vanilla, + Scav, Save, Share and Export) */
 @media (max-width: 1000px) and (min-width: 601px) { .tb-group .btn { padding: 6px 9px; gap: 5px; font-size: 13px; } .tb-group [data-a="undo"] .lb, .tb-group [data-a="redo"] .lb { display: none; } }
-@media (max-width: 760px) and (min-width: 601px) { .tb-group .fav-star .lb, .tb-group [data-a="share"] .lb, .tb-group [data-a="export"] .lb { display: none; } }
+@media (max-width: 800px) and (min-width: 601px) { .tb-group .fav-star .lb, .tb-group [data-a="share"] .lb, .tb-group [data-a="export"] .lb, .tb-group [data-a="vanilla"] .lb, .tb-group [data-a="scav"] .lb { display: none; } }
 /* a small tablet: the header in two lines as on a phone (brand, game version, GitHub, Help; then the pages), so that it is not wider than the window */
 @media (max-width: 900px) and (min-width: 601px) { .nav { flex-wrap: wrap; row-gap: 6px; } .brand { margin-right: auto; } #nav-links { order: 5; flex: 1 0 100%; margin: 0 -9px; } #version select { max-width: 320px; } }
 /* a middle-sized window: the header in one line (the brand is not broken into two lines; the label "Game version" left out) */

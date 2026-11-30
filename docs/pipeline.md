@@ -12,4 +12,4 @@ Summary at the end: pictures done, made now, there already and failed (failed on
 
 ## Many versions: `update game versions.bat`
 
-`exporter/update_versions.py` calls this pipeline (`export_and_render_all_units.ps1 -Game <version> -Engine <engine> [-Control <file>]`) for every game version of the year that changed a unit file: the Git prefilter, the package download, the engine of the day, the diff against the version before, the pictures that changed, then `counterparts.json`, `counters.json` and `unitfiles.json`. See [versions.md](versions.md).
+`exporter/update_versions.py` calls this pipeline (`export_and_render_all_units.ps1 -Game <version> -Engine <engine> [-Control <file>]`) for every game version of the year that changed a unit file: the Git prefilter, the package download, the engine of the day, the diff against the version before, the pictures that changed, then `counterparts.json`, `counters.json`, `unitfiles.json` and `vanilla.json`. See [versions.md](versions.md).

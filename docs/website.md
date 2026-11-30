@@ -21,6 +21,7 @@ website/assets/
   history.json.gz                        the diff files of all versions after the base in one file (one request)
   counterparts.json                      unit -> counterpart group (exporter/export_counterparts.py)
   counters.json                          unit -> the units that counter it, from the counter charts of beyondallreason.info (exporter/export_counters.py)
+  vanilla.json                           the units of the plain game, per game version (exporter/export_vanilla.py)
   unitfiles.json                         unit -> its Lua file in the game's repository, with upper and lower case as on GitHub (exporter/export_unitfiles.py)
   <base version>/                        everything of the base version (test-29183)
     data/units-<version>.reduced.json.gz what the page shows
@@ -92,7 +93,7 @@ As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion
 
 **Layout:** the toolbar (`toolbarHtml`), the columns, at the right the unit selection (it can be folded away; remembered). Columns and selection fill the window: the pictures shrink (60 to 300 px) so that the page needs no scrollbar. Without units the page says what to do and offers examples (`emptyCompareHtml`).
 
-**The toolbar,** groups of buttons with icons (`ICONS`), a lit button is on, from the left: **Graphic / Table** · **+ Scav** · **Undo** / **Redo** / **Clear** (a gold badge with the number of steps; no step: no badge; **Clear** asks first, `askHtml`, then removes all units and the Undo and Redo steps) · **Save** (star, filled for a favorite) / **Share** / **Export**. A button that cannot be used now is grey. On a phone only the icons, in one line (from 400 px down a little narrower, so that it fits a 360 px screen); in a window up to 1000 px Undo and Redo, up to 760 px also Save, Share and Export only as icons, so that the toolbar stays in one line.
+**The toolbar,** groups of buttons with icons (`ICONS`), a lit button is on, from the left: **Graphic / Table** · **Vanilla** / **+ Scav** · **Undo** / **Redo** / **Clear** (a gold badge with the number of steps; no step: no badge; **Clear** asks first, `askHtml`, then removes all units and the Undo and Redo steps) · **Save** (star, filled for a favorite) / **Share** / **Export**. A button that cannot be used now is grey. On a phone only the icons, in one line (from 400 px down a little narrower, so that it fits a 360 px screen); in a window up to 1000 px Undo and Redo, up to 800 px also Vanilla, + Scav, Save, Share and Export only as icons, so that the toolbar stays in one line.
 
 **Graphic view:** a column is a unit: faction, the list of its versions, its tools, picture, name, description, tech level, counterparts, then the values as bars, scaled to the largest value of the row; a row is shown only if a unit has the value. Two units look like more: no mirrored pair. Each label has a tooltip (`tip` in `STATS`). Columns are 360 px wide at least, a little narrower (down to 280 px) when that saves a few pixels of scrolling (`fitColumns`); arrows at the edges show hidden columns and scroll to the next one.
 
@@ -113,6 +114,7 @@ As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion
 **The other buttons**
 
 - **+ Scav:** the Scavenger copy of every unit right of it (about 10 % more cost, 25 % more hitpoints).
+- **Vanilla** (an ice cream cone, `state.vanilla`, in the link `vanilla=1`, kept in a favorite; not an Undo step): only the units of the plain game. `vanilla.json` (`exporter/export_vanilla.py`): the commanders `armcom` and `corcom` and every unit reached from them through the `buildoptions` of the unit files in the game's repository, at the commit of each game version (the list of the first version, then what a later one added or took away; checked against the `builds` of a full export: the same units). Not in it: Legion, Scavengers, Raptors, the Epic and experimental units that a mod option adds, test and helper units. On: the columns of other units are put aside (`displayColumns`, `vanillaOk`; not removed: off brings them back), the badge on the button says how many; + Scav is grey; the unit selection lists only these units and only Armada and Cortex; Counterparts and Counters only these units. All columns put aside: the page says so.
 - **Changed units only:** the catalog and the unit selection list only units with at least 2 versions (`versions=1`).
 - **Undo / Redo** (Ctrl+Z / Ctrl+Y, also in the catalog): every change of the columns, their order and the game versions, up to 100 steps. Ref, + Scav and the view are not steps.
 - **Save:** a favorite holds the units, + Scav and the Ref with its kind, ± or % (`localStorage`, `barunit.favorites`); **Favorites** in the header lists them (load, delete); each entry is a link (`favLink`): the middle mouse button or Ctrl+click opens it in a new tab.

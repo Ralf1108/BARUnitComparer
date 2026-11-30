@@ -46,7 +46,7 @@ const state = {
   units: {}, counterpart: {}, versions: [], version: '', versionDir: '', baseDir: '', diffs: {}, merged: {}, versionsMode: false,
   changes: { faction: 'all', category: '', tiers: new Set(), key: '', search: '', scav: false }, page: 'catalog', faction: 'arm', category: 'bots', search: '', tiers: new Set(),
   view: load('view', 'grid'), showNames: load('showNames', 'yes') === 'yes',
-  columns: [], scav: false, refPct: load('refMode', 'abs') === 'pct', table: load('table', 'no') === 'yes', pick: { faction: 'arm', category: 'bots', search: '', tiers: new Set(), weapon: '' }, pickOpen: load('pickOpen', 'yes') === 'yes',
+  columns: [], scav: false, vanilla: false, refPct: load('refMode', 'abs') === 'pct', table: load('table', 'no') === 'yes', pick: { faction: 'arm', category: 'bots', search: '', tiers: new Set(), weapon: '' }, pickOpen: load('pickOpen', 'yes') === 'yes',
 };
 let nextColumn = 1;
 
@@ -58,13 +58,14 @@ function loadFavorites() {
 state.favorites = loadFavorites();
 state.favOpen = false;
 const refUnit = () => { const c = state.columns.length && displayColumns().find(o => o.ref); return c ? tokenOf(c) : ''; };
-const currentSetting = () => ({ units: state.columns.map(tokenOf), scav: state.scav, ref: refUnit(), pct: !!refUnit() && state.refPct });
-const favKey = f => `${f.units.join(',')}|${f.scav ? 1 : 0}|${f.ref || ''}|${f.ref && f.pct ? 1 : 0}`;
+const currentSetting = () => ({ units: state.columns.map(tokenOf), scav: state.scav, ref: refUnit(), pct: !!refUnit() && state.refPct, vanilla: state.vanilla });
+const favKey = f => `${f.units.join(',')}|${f.scav ? 1 : 0}|${f.ref || ''}|${f.ref && f.pct ? 1 : 0}${f.vanilla ? '|v' : ''}`;   // (an older favorite has no Vanilla: the same key)
 const currentFavorite = () => state.favorites.findIndex(f => favKey(f) === favKey(currentSetting()));
 // the link of a favorite (its units, + Scav and Ref, the view of now): a favorite is a real link, so the middle mouse button or Ctrl+click opens it in a new tab
 function favLink(f) {
   const params = new URLSearchParams({ view: state.table ? 'table' : 'graphic' });
   if (f.scav) params.set('scav', '1');
+  if (f.vanilla) params.set('vanilla', '1');
   if (f.ref) params.set('ref', f.ref);
   if (f.ref && f.pct) params.set('diff', 'pct');
   return '#/compare/' + f.units.join(',') + '?' + params;
@@ -98,6 +99,7 @@ ICONS.undo = svgIcon('M5.5 3L2.5 6l3 3M2.5 6h7a4 4 0 0 1 0 8H7');               
 ICONS.redo = svgIcon('M10.5 3l3 3-3 3M13.5 6h-7a4 4 0 0 0 0 8H9');
 ICONS.graphic = svgIcon('M2 14h12M4 12V8M8 12V3M12 12V6');                                  // bars: the graphic view
 ICONS.table = svgIcon('M2 3h12v10H2zM2 6.5h12M2 10h12M6 3v10');                            // a grid: the table view
+ICONS.vanilla = svgIcon('M4.2 6.6a3.8 3.8 0 1 1 7.6 0zM4.6 6.6 8 14.6l3.4-8M6 8.9l2.6-2.3M6.9 11.3l3.4-3');   // an ice cream cone (a scoop on a waffle): Vanilla, the plain game
 ICONS.scav = svgIcon('M5.5 5.5h8v8h-8zM2.5 10.5v-8h8');                                    // two boxes: the Scavenger copy next to each unit
 ICONS.filter = svgIcon('M2 3h12L9.5 8.3V13l-3-1.4V8.3z');                                   // a funnel: only the changed units
 ICONS.star = svgIcon('M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z');  // a star: favorite
@@ -236,7 +238,8 @@ async function start() {
     state.counterpartOf = eq;
   } catch { state.counterpartOf = {}; }
   try { state.counters = (await loadJson('counters.json')).counters; } catch { state.counters = {}; }   // unit -> the units that counter it (exporter/export_counters.py)
-  try { state.unitFiles = await loadJson('unitfiles.json'); } catch { state.unitFiles = null; }   // unit -> its Lua file in the game's repository (exporter/export_unitfiles.py)
+  try { state.unitFiles = await loadJson('unitfiles.json'); } catch { state.unitFiles = null; }
+  try { state.vanillaSteps = (await loadJson('vanilla.json')).versions; } catch { state.vanillaSteps = null; }   // the units of the plain game (exporter/export_vanilla.py)   // unit -> its Lua file in the game's repository (exporter/export_unitfiles.py)
   window.addEventListener('hashchange', route);
   route();
 }
@@ -262,6 +265,8 @@ function route() {
     // the view of the link (an old link without these keeps the view of the browser, has no Ref and no + Scav)
     if (params.has('view')) state.table = params.get('view') === 'table';
     state.scav = params.get('scav') === '1';
+    state.vanilla = params.get('vanilla') === '1';
+    if (state.vanilla && !['arm', 'cor'].includes(state.pick.faction)) state.pick.faction = 'arm';
     state.versionsMode = params.get('versions') === '1' && state.versions.length > 1;
     const ref = params.get('ref');
     for (const c of displayColumns()) c.ref = tokenOf(c) === ref;
@@ -334,6 +339,7 @@ const newestDir = () => state.versions[state.versions.length - 1].dir;
 function compareLink() {
   const params = new URLSearchParams({ view: state.table ? 'table' : 'graphic' });
   if (state.scav) params.set('scav', '1');
+  if (state.vanilla) params.set('vanilla', '1');
   if (refUnit()) params.set('ref', refUnit());
   if (refUnit() && state.refPct) params.set('diff', 'pct');   // the differences to the Ref in percent
   if (state.versionsMode) params.set('versions', '1');
@@ -356,7 +362,7 @@ function favPanelHtml() {
     const named = t => { const c = columnFromToken(t); return c && `${esc(unitOf(c).name)}${c.version ? ` <small>${esc(versionLabel(versionOf(c.version)).split(' · ')[0])}</small>` : ''}`; };
     const names = f.units.map(t => [t, named(t)]).filter(([, n]) => n).map(([t, n]) => `<span class="f-${columnFromToken(t).faction}">${n}</span>`);
     const ref = f.ref && named(f.ref);
-    const extras = [f.scav ? '+ Scav' : '', ref ? `Ref${f.pct ? ' %' : ''} ${ref}${tokenUnit(f.ref).endsWith('_scav') ? ' (Scav)' : ''}` : ''].filter(Boolean);
+    const extras = [f.vanilla ? 'Vanilla' : '', f.scav ? '+ Scav' : '', ref ? `Ref${f.pct ? ' %' : ''} ${ref}${tokenUnit(f.ref).endsWith('_scav') ? ' (Scav)' : ''}` : ''].filter(Boolean);
     return names.length ? `<div class="fav-item"><a class="fav-load" href="${esc(favLink(f))}" data-a="fav-load" data-v="${i}" title="Load these units into the comparison (Undo brings the old selection back; middle mouse button or Ctrl+click: in a new tab)">${names.join(', ')}${extras.length ? ` <em class="fav-extra">${extras.join(' · ')}</em>` : ''}</a><button class="fav-del" data-a="fav-del" data-v="${i}" title="Remove this favorite" aria-label="Remove this favorite">&#10005;</button></div>` : '';
   }).join('');
   return `<div class="fav-panel">${items || '<p class="empty">No favorites yet: press the star on the Compare page.</p>'}</div>`;
@@ -411,7 +417,7 @@ function catalogUnits() {
   }).sort((a, b) => isInternal(a) - isInternal(b) || byTech(state.units[a], state.units[b]));
 }
 // does the faction have a unit of this category in the version shown (a category without units is not offered)
-const hasUnits = (faction, category) => Object.values(state.units).some(u => u.faction === faction && u.category === category);
+const hasUnits = (faction, category, vanilla = false) => Object.entries(state.units).some(([n, u]) => u.faction === faction && u.category === category && (!vanilla || isVanilla(n)));
 // a unit the game has no name for (its name is its code name): test and helper units, listed last
 const isInternal = n => state.units[n].name === n;
 
@@ -593,6 +599,7 @@ function renderHelp() {
     <h2>The compare</h2>
     <ul>${[
       ['Graphic / Table', '(at the top left) bars with pictures, or the same values as a compact table.'],
+      [`${ICONS.vanilla} Vanilla`, '(left of + Scav) only the units of the plain game: Armada and Cortex, as far as the commanders can build them (from the build lists in the game files). Legion, Scavengers, Raptors and the Epic and other extra units are put aside, also in the unit selection; the number on the button says how many. Press again to see them all.'],
       ['+ Scav', 'shows the Scavenger copy of every unit next to it. Scavengers are the computer enemies; their units are a bit stronger.'],
       ['Undo / Redo', 'take back or repeat a change of the columns or of the game version (Ctrl+Z, Ctrl+Y; also in the catalog). The number on them: how many steps there are.'],
       ['Clear', '(right of Undo and Redo) starts again: removes all units and the Undo and Redo steps. It asks first.'],
@@ -656,6 +663,7 @@ function pickUnits() {
   const pool = state.versionsMode ? Object.keys(state.unitVersions).filter(hasVersions) : Object.keys(state.units);   // the button Versions: only units with at least 2 versions
   return pool.filter(n => {
     const u = pickUnit(n);
+    if (!vanillaOk(n)) return false;   // Vanilla: only the units of the plain game
     if (p.tiers.size && !p.tiers.has(u.tech)) return false;
     if (p.weapon) return !n.endsWith('_scav') && (u.weaponList || []).some(w => weaponKey(w) === p.weapon) && (!search || matchUnit(n, u, search));   // a weapon: all factions and kinds (no Scavenger copies: + Scav)
     if (search) return matchUnit(n, u, search);   // a search looks in all factions and categories
@@ -704,6 +712,7 @@ function renderCompare() {
     ${toolbarHtml()}
     <div class="cmp-body"><div class="cmp-wrap"><div class="cmp-scroll">${columns.length
       ? (state.table ? tableHtml(columns, stats, max, reference) : `<div class="cmp-grid" style="--n:${columns.length}">${columns.map((c, i) => columnHtml(c, i, '', max, reference, stats)).join('')}</div>`)
+      : state.vanilla && state.columns.length ? `<div class="cmp-empty"><h3>No unit of the plain game</h3><p>The ${state.columns.length} unit${state.columns.length === 1 ? '' : 's'} of this comparison ${state.columns.length === 1 ? 'is' : 'are'} not in the plain game (Legion, Scavengers, Raptors or an extra unit): <b>Vanilla</b> puts ${state.columns.length === 1 ? 'it' : 'them'} aside. Press <b>Vanilla</b> again to see ${state.columns.length === 1 ? 'it' : 'them'}, or add units of Armada and Cortex.</p></div>`
       : emptyCompareHtml()}</div>
       <button class="more more-left" data-a="scroll-columns" data-v="-1" title="More columns to the left">&#8249;</button><button class="more more-right" data-a="scroll-columns" data-v="1" title="More columns to the right: scroll sideways">&#8250;</button></div>
       ${chooserHtml()}</div>
@@ -721,7 +730,7 @@ function renderCompare() {
   renderOverlay();
 }
 
-// the buttons above the columns, in groups from the left: the view (graphic or table), + Scav, history (Undo, Redo, Clear), keep (Favorite, Share, Export).
+// the buttons above the columns, in groups from the left: the view (graphic or table), Vanilla and + Scav, history (Undo, Redo, Clear), keep (Favorite, Share, Export).
 // Every button has an icon; on a phone only the icons are shown (one line). Changed units only is in the unit selection: it changes only that list
 function toolbarHtml() {
   const fav = currentFavorite() >= 0, any = state.columns.length ? '' : 'disabled';
@@ -734,7 +743,8 @@ function toolbarHtml() {
     : `<button class="btn" data-a="view-table" title="${tip}" aria-pressed="false">${icon}<span class="lb">${label}</span></button>`;
   return `<div class="cmp-clear">
     ${group(view(false, ICONS.graphic, 'Graphic', 'Graphic view: pictures and bars'), view(true, ICONS.table, 'Table', 'Compact table: one row per value, one column per unit'))}
-    ${group(btn('scav', ICONS.scav, '+ Scav', 'Scavengers: show the Scavenger copy of every unit right next to it (stronger: about 10 % more cost, 25 % more hitpoints). Press again to take them out.', { on: state.scav, cls: 'tg' }))}
+    ${(hidden => group(btn('vanilla', ICONS.vanilla, 'Vanilla', `Vanilla: only the units of the plain game, Armada and Cortex, as the commanders can build them (no Legion, Scavengers, Raptors, no Epic and other extra units); also in the unit selection${hidden ? ` - ${hidden} unit${hidden === 1 ? ' is' : 's are'} put aside, press again to show ${hidden === 1 ? 'it' : 'them'}` : ''}. Press again to show all units.`, { on: state.vanilla, cls: 'tg' }).replace('<button class="btn', `<button ${hidden ? `data-n="${hidden}" ` : ''}class="btn${hidden ? ' n-steps' : ''}`),
+      btn('scav', ICONS.scav, '+ Scav', state.vanilla ? 'Scavengers: not with Vanilla (the Scavenger copies are not units of the plain game)' : 'Scavengers: show the Scavenger copy of every unit right next to it (stronger: about 10 % more cost, 25 % more hitpoints). Press again to take them out.', { on: state.scav && !state.vanilla, off: state.vanilla, cls: 'tg' })))(state.vanilla ? state.columns.filter(c => !vanillaOk(c.unit, c.version || state.versionDir)).length : 0)}
     ${(([undo, redo]) => group(undo, redo, btn('clear-all', ICONS.trash, 'Clear', 'Start again: remove all units and the Undo and Redo steps (asks first)', { off: !!any, cls: 'danger' })))([['undo', undoStack, ICONS.undo, 'Undo', 'Undo the last change of the columns (Ctrl+Z)'], ['redo', redoStack, ICONS.redo, 'Redo', 'Redo (Ctrl+Y)']].map(([a, stack, icon, label, tip]) =>
       // a badge with the number of steps that can be taken back (or repeated); none: no badge
       btn(a, icon, label, `${tip}${stack.length ? ` - ${stack.length} step${stack.length === 1 ? '' : 's'}` : ''}`, { off: !stack.length }).replace('<button class="btn', `<button ${stack.length ? `data-n="${stack.length}" ` : ''}class="btn${stack.length ? ' n-steps' : ''}`)))}
@@ -1005,7 +1015,7 @@ function chooserHtml() {
     <div class="c-pick-head"><h2 class="c-pick-title">Select units</h2>${narrow ? '' : `<button class="toggle-pick" data-a="pick-toggle" title="Hide the unit selection: more room for the columns (a strip at the right edge brings it back)">Hide &#9654;</button>`}</div>
     <div class="c-searchrow"><div class="c-search"><input class="search ${isCodeSearch(p.search) ? 'code' : ''}" data-input="pick-search" placeholder="Search all units, or &lt;codename&gt;" value="${esc(p.search)}"><button class="clear" data-a="pick-clear" title="Clear the search">&#10005;</button></div>${narrow ? '<button class="toggle-pick" data-a="pick-toggle" title="Close the unit selection">Done</button>' : ''}</div>
     <div class="c-filter">${versionsFilterButton()}${weaponFilterHtml()}</div>
-    ${filterHtml({ small: true, faction: p.search || p.weapon ? '' : p.faction, category: p.search || p.weapon ? '' : p.category, tiers: p.tiers, factions: FACTIONS, cats: CATEGORIES.filter(k => k.id === p.category || hasUnits(p.faction, k.id)), act: 'pick', tier: 'pick-tier' })}
+    ${filterHtml({ small: true, faction: p.search || p.weapon ? '' : p.faction, category: p.search || p.weapon ? '' : p.category, tiers: p.tiers, factions: state.vanilla ? FACTIONS.filter(f => VANILLA_FACTIONS.includes(f.id)) : FACTIONS, cats: CATEGORIES.filter(k => k.id === p.category || hasUnits(p.faction, k.id, state.vanilla)), act: 'pick', tier: 'pick-tier' })}
     <div class="picker">${pickerHtml()}</div></div>`;
 }
 
@@ -1079,15 +1089,30 @@ function sourcePicture(c, u) {
   return src ? `<a href="${esc(src)}" target="_blank" rel="noopener" title="Open ${esc(sourceName(src))}, the definition of this unit in the game (GitHub, this game version)">${pictureTag(c.unit, '', u)}</a>` : pictureTag(c.unit, '', u);
 }
 
+// Vanilla (the compare): only the units of the plain game, Armada and Cortex, what the commanders can build (vanilla.json: the list of the first version, then
+// what each later version added or took away). Without the file every unit counts as vanilla
+const vanillaCache = {};
+function vanillaSet(dir = state.versionDir) {
+  if (!vanillaCache[dir]) {
+    const set = new Set();
+    for (const [from, step] of state.vanillaSteps || []) if (indexOf(from) <= indexOf(dir)) { (step.add || []).forEach(n => set.add(n)); (step.remove || []).forEach(n => set.delete(n)); }
+    vanillaCache[dir] = set;
+  }
+  return vanillaCache[dir];
+}
+const isVanilla = (unit, dir) => !state.vanillaSteps || vanillaSet(dir).has(unit);
+const vanillaOk = (unit, dir) => !state.vanilla || isVanilla(unit, dir);   // shown: Vanilla off, or a unit of the plain game
+const VANILLA_FACTIONS = ['arm', 'cor'];
+
 // the units that counter this one (a scavenger unit like its normal unit)
-const countersOf = unit => (state.counters[unit.replace(/_scav$/, '')] || []).filter(n => state.units[n]);
+const countersOf = unit => (state.counters[unit.replace(/_scav$/, '')] || []).filter(n => state.units[n] && vanillaOk(n));
 
 function counterpartsOf(unit) {
   const id = state.counterpartOf[unit];
   if (id === undefined) return [];
   const own = state.units[unit];
   if (!own) return [];   // a column of a unit that the version shown does not have
-  return (state.counterpart[id] || []).filter(n => n !== unit && state.units[n] && (own.faction === 'scv' ? true : state.units[n].faction !== 'scv'));
+  return (state.counterpart[id] || []).filter(n => n !== unit && state.units[n] && (own.faction === 'scv' ? true : state.units[n].faction !== 'scv') && vanillaOk(n));
 }
 
 function unitHtml(c, u) {
@@ -1372,9 +1397,9 @@ function detailHtml(n) {
 // ------------------------------------------------------------------ what the user does
 // with "+ Scav" every column with a unit gets its Scavenger copy as a column right of it (made here, not kept in state.columns)
 function displayColumns() {
-  const list = state.columns.flatMap(c => {
+  const list = state.columns.filter(c => vanillaOk(c.unit, c.version || state.versionDir)).flatMap(c => {   // Vanilla: the other columns are put aside (not removed)
     const units = unitsOf(c.version || state.versionDir);
-    if (!state.scav || !units[c.unit + '_scav'] || state.columns.some(o => o.unit === c.unit + '_scav' && o.version === c.version)) return [c];
+    if (!state.scav || state.vanilla || !units[c.unit + '_scav'] || state.columns.some(o => o.unit === c.unit + '_scav' && o.version === c.version)) return [c];
     const s = c.scavColumn = c.scavColumn || { id: nextColumn++, faction: 'scv', scavOf: c.id };
     s.unit = c.unit + '_scav';
     s.version = c.version;   // the Scavenger copy in the same game version
@@ -1486,6 +1511,7 @@ const actions = {
     const f = state.favorites[Number(v)];
     state.columns = f.units.map(columnFromToken).filter(Boolean);
     state.scav = !!f.scav;
+    state.vanilla = !!f.vanilla;
     for (const c of displayColumns()) c.ref = tokenOf(c) === f.ref;
     state.refPct = !!f.pct;
     state.favOpen = false;
@@ -1494,6 +1520,11 @@ const actions = {
   undo() { step(undoStack, redoStack); },
   redo() { step(redoStack, undoStack); },
   scav() { state.scav = !state.scav; keepAddress(); renderCompare(); },
+  vanilla() {
+    state.vanilla = !state.vanilla;
+    if (state.vanilla && !VANILLA_FACTIONS.includes(state.pick.faction)) { state.pick.faction = 'arm'; state.pick.category = 'bots'; }
+    keepAddress(); renderCompare();
+  },
   'col-counters'(v, el) {
     const c = columnOf(el);
     if (toggleTool(c, 'counters', () => { const list = countersOf(c.unit); if (!list.length) return false; state.columns = [c, ...list.map(n => newColumn(n))]; })) { keepAddress(); render(); }

@@ -33,7 +33,7 @@ Double click `update game versions.bat` (`exporter/update_versions.py`). It goes
 1. A version in which Git shows no change of the unit files is skipped (nothing is downloaded).
 2. Any other version is downloaded with the `pr-downloader` of the BAR installation and exported with the engine of its date (the engines come into `cache/`).
 3. Only what changed against the version before is kept: the diff file and the pictures that changed. A version in which no unit value changed gets no files.
-4. At the end it refreshes `counterparts.json` and `counters.json` from beyondallreason.info, and `unitfiles.json` (the Lua file of each unit on GitHub) from the clone of the game repository.
+4. At the end it refreshes `counterparts.json` and `counters.json` from beyondallreason.info, and `unitfiles.json` (the Lua file of each unit on GitHub) and `vanilla.json` (the units of the plain game) from the clone of the game repository.
 
 | Option | What it does |
 |---|---|

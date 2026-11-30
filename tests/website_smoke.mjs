@@ -398,7 +398,7 @@ try {
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'phone: the catalog is not wider than the screen', '');
   // every width from a small phone to a desktop: the page (header, toolbar) is never wider than the window, the toolbar in one line, the header from 360 px on in at most two lines
   const wide = [];
-  for (const width of [360, 610, 700, 820, 1000, 1101, 1300]) {
+  for (const width of [360, 610, 700, 780, 801, 820, 1000, 1101, 1300]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(base + '#/compare/armpw,corak,leggob?view=graphic&ref=armpw');
     await page.waitForSelector('.c-head');
@@ -459,6 +459,20 @@ try {
     const sha = v => v.split('-').pop(), newest = await page.evaluate(() => state.versions[state.versions.length - 1].dir);
     check(links.length === 3 && links[0].endsWith(`/blob/${sha(newest)}/units/ArmBots/armpw.lua`) && links[1] === links[0] && links[2].endsWith(`/blob/${sha(old)}/units/ArmBots/armpw.lua`),
       'the picture links the Lua file of the unit on GitHub, at the commit of its game version', links.join(' '));
+  }
+  // Vanilla: only the units of the plain game; the others are put aside (the badge counts them), + Scav is grey, the selection has only Armada and Cortex; off: all back
+  await page.goto(base + '#/compare/armpw,corak,leggob,armpwt4?view=graphic&scav=1');
+  await page.waitForSelector('.c-head');
+  {
+    const look = () => page.evaluate(() => [document.querySelectorAll('.c-head').length, document.querySelector('[data-a="vanilla"]').dataset.n || '', document.querySelector('[data-a="scav"]').disabled,
+      [...document.querySelectorAll('.chooser .filt-fac [data-a]')].map(b => b.textContent.trim()).join('/')]);
+    const before = await look();
+    await page.click('[data-a="vanilla"]');
+    const on = await look(), link = await hash();
+    await page.click('[data-a="vanilla"]');
+    const off = await look();
+    check(before[0] === 8 && on.join() === '2,2,true,Armada/Cortex' && /vanilla=1/.test(link) && off.join() === before.join(),
+      'Vanilla: only Pawn and Grunt, 2 put aside, + Scav grey, only Armada and Cortex to choose; off: all back', `${before} | ${on} | ${link} | ${off}`);
   }
   // a narrow window used with the mouse: the columns do not snap into place (that is for a swipe), the bar stays where it is dragged to
   await page.setViewportSize({ width: 800, height: 800 });
