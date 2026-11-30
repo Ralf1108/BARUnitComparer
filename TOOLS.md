@@ -41,6 +41,7 @@ GitHub tells you when there is something to do: a daily check opens an issue *ne
 | `--max N` | takes only the first N |
 | `--data DIR` | names the data folder of BAR |
 | `--no-lists` | skips step 4 |
+| `--reexport --out DIR` | exports the versions shown again into a new folder, the data only (after a change of the rules; see docs/versions.md) |
 
 An aborted run can be started again. How it works: [docs/versions.md](docs/versions.md).
 

@@ -7,8 +7,8 @@
 #                   of a later version only the units whose picture changed (reduce_units.py --pictures)
 # So an aborted run can be started again and goes on. The output of the scripts is not shown, only the progress.
 # Parameters: -Faction <all | arm | cor | leg | scv | rap, several separated by commas> renders only the units of these factions (the export is always complete);
-# -Format <avif | webp | jpeg | png | bmp | all (= all five), several separated by commas> (default avif); without the parameters the script asks. -Game "Beyond All Reason <version>": another installed version (default: the installed one). -Force: all three steps again, even if the results are there. -Out <folder>: instead of website\assets\ (for tests). -Engine <folder name or full path>: the engine for the export (default: the newest installed; its name is written to the diff file). -Control <file>: a second export of the version before, made with this engine (exporter/update_versions.py at a change of the engine). -Data <folder>: the data folder of the BAR installation (default: BAR_DATA, else the usual places). For tests: -Limit <n> renders only the first n units; -Yes skips the questions at the start.
-param([string]$Faction = '', [string]$Format = '', [string]$Game = '', [int]$Limit = 0, [switch]$Yes, [switch]$Force, [string]$Out = '', [string]$Data = '', [string]$Engine = '', [string]$Control = '')
+# -Format <avif | webp | jpeg | png | bmp | all (= all five), several separated by commas> (default avif); without the parameters the script asks. -Game "Beyond All Reason <version>": another installed version (default: the installed one). -Force: all three steps again, even if the results are there. -Out <folder>: instead of website\assets\ (for tests). -Engine <folder name or full path>: the engine for the export (default: the newest installed; its name is written to the diff file). -Control <file>: a second export of the version before, made with this engine (exporter/update_versions.py at a change of the engine). -Data <folder>: the data folder of the BAR installation (default: BAR_DATA, else the usual places). For tests: -Limit <n> renders only the first n units; -Yes skips the questions at the start. -NoPictures: only steps 1 and 2 (update_versions.py --reexport: the data again after a change of the rules, the pictures stay).
+param([string]$Faction = '', [string]$Format = '', [string]$Game = '', [int]$Limit = 0, [switch]$Yes, [switch]$Force, [string]$Out = '', [string]$Data = '', [string]$Engine = '', [string]$Control = '', [switch]$NoPictures)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 . (Join-Path $root 'shared\BarCommon.ps1')   # Get-Faction, Get-VersionName, Get-PictureExtension (the same rules as the Python tools)
@@ -136,6 +136,8 @@ if ((Test-Unchanged) -and -not (Test-Reduced)) {
     Write-Host "Nothing of $version changed against the version before: no diff file, no pictures; the version is not shown on the page." -ForegroundColor Green
     exit 0
 }
+
+if ($NoPictures) { Write-Host ''; Write-Host "The pictures are left out (-NoPictures)." -ForegroundColor Green; exit 0 }
 
 # ---------------------------------------------------------------- 3. the pictures
 $names = New-Object System.Collections.Generic.List[string]

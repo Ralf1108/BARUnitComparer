@@ -47,10 +47,10 @@ website/assets/
 | `tech` | T1, T2, T3 | `editor.tech` |
 | `icon` | role icon | `game.iconType` -> `bitmap` in `gamedata/icontypes.lua` |
 | `metal`, `energy` | Metal, Energy | `game.metalCost`, `game.energyCost` |
-| `buildTime` | Build time, the raw value (Pawn: 1700; `derive` in `app.js` multiplies the stored value by 100) | `game.buildTime / 100` (stored as the seconds at a build power of 100) |
+| `buildTime` | Build time, the raw value (Pawn: 1650; a builder with a build power of 100 needs value / 100 seconds) | `game.buildTime`, as it is |
 | `buildPower` | Build power | `game.buildSpeed` |
 | `energyMake` | Energy income | `energyMake - energyUpkeep` if above 0, plus wind and tidal |
-| `hitpoints` | Hitpoints | `game.health` |
+| `hitpoints` | Hitpoints | `game.health` (at most two places: 331.25 of a Scavenger copy stays) |
 | `radar` | Radar range | `game.radarDistance` |
 | `speed` | Speed | `game.speed` |
 | `weapons` | Weapons | the different `type` values of the weapons, without `bogus` ones |

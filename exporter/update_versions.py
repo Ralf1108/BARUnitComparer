@@ -202,6 +202,8 @@ def main():
     ap.add_argument('--no-prefilter', action='store_true', help='export every version, also the ones for which Git shows no change of the units')
     ap.add_argument('--no-lists', action='store_true', help='do not refresh counterparts.json and counters.json from beyondallreason.info at the end')
     ap.add_argument('--keep-exports', action='store_true', help='keep the full export (15 MB) of every version')
+    ap.add_argument('--reexport', action='store_true', help='export again the versions that website/assets shows, into --out (a new folder; started again it goes on): '
+                    'the data only, no pictures, after a change of the rules of the reduced data (docs/versions.md)')
     a = ap.parse_args()
     out, cache = Path(a.out), Path(a.cache)
     repo = git_history.ensure_clone(cache / 'bar.git')
@@ -216,6 +218,12 @@ def main():
         if base != chain[0][1]:
             sys.exit(f'ERROR: the base version in {listing} is {base}, but the year starts with {chain[0][1]}. Use a new --out folder (the old chain is not changed).')
     steps = plan(chain, done, repo, not a.no_prefilter)
+    if a.reexport:   # the versions website/assets shows, the same chain again with the rules of now: the base, then each one against the one before it
+        if out.resolve() == bar_common.ASSETS.resolve():
+            sys.exit('ERROR: --reexport needs --out with a new folder (website/assets is the source of the list of versions and keeps its pictures).')
+        shown = [v['version'] for v in json.loads((bar_common.ASSETS / 'versions.json').read_text(encoding='utf-8'))['versions']]
+        steps = [(n, v, c, 'base' if v == shown[0] else 'values') for n, v, c in chain if v in shown and n > done]
+        a.no_lists = True
     hits = [s for s in steps if s[3] != 'none']
     print(f'{len(chain)} versions since {START} (newest test-{chain[-1][0]}); checked up to: {"test-" + str(done) if done else "nothing"}; '
           f'to do: {len(steps)} ({len(hits)} to export, {len(steps) - len(hits)} without a change in the files)')
@@ -245,6 +253,8 @@ def main():
         engine = ensure_engine(prd, cache, engine_for(dates[commit], table))
         download(prd, data, game)
         args = [ROOT / 'export_and_render_all_units.ps1', '-Game', game, '-Yes', '-Faction', 'all', '-Format', a.format, '-Out', out, '-Data', data, '-Engine', engine]
+        if a.reexport:
+            args.append('-NoPictures')
         before = listed_engine(out)
         if kind != 'base' and before and before != engine.name:   # a change of the engine: the version before, exported again with the new engine
             prev = names[names.index(version) - 1]
@@ -266,7 +276,7 @@ def main():
         drop_unused(out, version)
     if not a.no_lists and any(s[3] != 'none' for s in steps):   # a version was exported: the newest units may have new counterparts and counters
         refresh_lists(out)
-    if any(s[3] != 'none' for s in steps):   # a new version: where the Lua file of every unit is, and the units of the plain game, at its commit (offline, from the clone)
+    if any(s[3] != 'none' for s in steps) and not a.reexport:   # a new version: where the Lua file of every unit is, and the units of the plain game, at its commit (offline, from the clone)
         for script in ('export_unitfiles.py', 'export_vanilla.py'):
             if subprocess.run([sys.executable, str(ROOT / 'exporter' / script), '--out', str(out), '--cache', str(repo)]).returncode != 0:
                 print(f'WARNING: {script} failed; run it again later.')

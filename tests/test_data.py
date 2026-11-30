@@ -87,7 +87,7 @@ class Rules(unittest.TestCase):
                 'editor': {'faction': 'arm', 'group': 'bot', 'tech': 1, 'humanName': 'Pawn', 'description': 'Fast bot', 'weapons': [weapon(), weapon(customParams={'bogus': 1}, type='Cannon')]}}
         r = ru.reduce_unit('armpw', unit)
         self.assertEqual(set(r), FIELDS)
-        self.assertEqual((r['category'], r['buildTime'], r['energyMake'], r['weapons'], r['dps']), ('bots', 15, 6, ['BeamLaser'], 100))
+        self.assertEqual((r['category'], r['buildTime'], r['energyMake'], r['weapons'], r['dps']), ('bots', 1500, 6, ['BeamLaser'], 100))   # the build time raw, as in the game file
 
     def test_compare_with_version_before(self):
         base = {'a': {'metal': 1, 'icon': 'x.png'}, 'b': {'metal': 1}, 'lootboxnano_t1': {'metal': 1}, 'gone': {'metal': 1}}

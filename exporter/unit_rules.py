@@ -154,6 +154,12 @@ def texts(unit_name, editor):
     return name, description
 
 
+def raw(value):
+    """A value as the game has it: a whole number without '.0', else at most two places (only the noise of the float is cut off: 331.25 stays)."""
+    value = round(value or 0, 2)
+    return int(value) if value == int(value) else value
+
+
 def reduce_unit(unit_name, unit):
     game, editor = unit['game'], unit['editor']
     weapons = editor.get('weapons') or []
@@ -163,8 +169,8 @@ def reduce_unit(unit_name, unit):
     shot, rate = shots(weapons)
     return {
         'name': name, 'description': description, 'faction': editor.get('faction'), 'category': category(game, editor),
-        'tech': editor.get('tech') or 1, 'metal': game.get('metalCost') or 0, 'energy': game.get('energyCost') or 0, 'buildTime': round((game.get('buildTime') or 0) / 100, 1),
-        'buildPower': game.get('buildSpeed') or 0, 'energyMake': round(energy_make, 1), 'hitpoints': round(game.get('health') or 0, 1), 'radar': game.get('radarDistance') or 0,
+        'tech': editor.get('tech') or 1, 'metal': game.get('metalCost') or 0, 'energy': game.get('energyCost') or 0, 'buildTime': raw(game.get('buildTime')),
+        'buildPower': game.get('buildSpeed') or 0, 'energyMake': round(energy_make, 1), 'hitpoints': raw(game.get('health')), 'radar': game.get('radarDistance') or 0,
         'speed': round(game.get('speed') or 0, 1), 'weapons': types, 'shotDamage': round(shot, 1), 'shotsPerSecond': round(rate, 2), 'dps': round(dps(weapons), 1), 'airDps': round(air_dps(weapons), 1),
         'range': game.get('maxWeaponRange') or 0, 'aoe': round(area(weapons)), 'weaponList': weapon_list(unit_name, weapons),
     }
