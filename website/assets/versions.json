@@ -611,8 +611,16 @@
    "date": "2026-11-08",
    "changed": 68,
    "engine": "2026.07.04"
+  },
+  {
+   "version": "test-32068-66c3953",
+   "dir": "test-32068-66c3953",
+   "file": "units-test-32068-66c3953.diff.json.gz",
+   "date": "2026-11-25",
+   "changed": 11,
+   "engine": "2026.07.04"
   }
  ],
  "history": "history.json.gz",
- "checkedUpTo": "test-32051-d466472"
+ "checkedUpTo": "test-32113-d865897"
 }
