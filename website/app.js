@@ -603,8 +603,8 @@ function renderHelp() {
       ['Undo / Redo', 'take back or repeat a change of the columns or of the game version (Ctrl+Z, Ctrl+Y; also in the catalog). The number on them: how many steps there are.'],
       ['Clear', '(right of Undo and Redo) starts again: removes all units and the Undo and Redo steps. It asks first.'],
       ['&#9734; Save', 'saves the selection as a favorite (in your browser), with + Scav and the Ref. Under Favorites a click loads it; the middle mouse button or Ctrl+click opens it in a new tab.'],
-      [`${ICONS.share} Share`, 'copies the link of the comparison, to send it to someone (on a phone: opens the share menu).'],
       [`${ICONS.export} Export`, 'saves the units shown with their values as a file, CSV or Excel (.xlsx): one row per value, one column per unit, numbers as numbers (with a Ref also the differences to it), to work with them in a spreadsheet.'],
+      [`${ICONS.share} Share`, '(gold, at the right end) copies the link of the comparison, to send it to someone (on a phone: opens the share menu).'],
       ['The picture', 'of a unit opens its definition in the game (the Lua file on GitHub, in the game version of the column), with all its values. The same in the unit card: its picture and the line below the values.'],
       [`${ICONS.ref} Ref`, 'the block of a column: the balance, <b>±</b> and <b>%</b>. <b>±</b> makes a unit the reference: the values of all other units turn green (better) or red (worse); equal values are greyed out, so you see at once where they differ. The other units show the difference to the reference instead of the value: <b>+</b> more, <b>&minus;</b> less, ±0 equal (green or red says whether that is better or worse: 86 metal more is +86 in red); the value itself stands small at the other end of the bar. The values of the reference itself are yellow. The column stays where it is; scrolled to the left edge, it stays in view as a narrow strip of its values.'],
       [`${ICONS.ref} Ref %`, 'the same, but the differences are in percent of the value of the reference: 86 metal more than 54 is +159%. Press the other half to switch between ± and %; the lit one pressed again switches the reference off. The balance itself takes the mode chosen last (at first ±), or switches the reference off.'],
@@ -729,7 +729,7 @@ function renderCompare() {
   renderOverlay();
 }
 
-// the buttons above the columns, in groups from the left: the view (graphic or table), Vanilla and + Scav, history (Undo, Redo, Clear), keep (Favorite, Share, Export).
+// the buttons above the columns, in groups from the left: the view (graphic or table), Vanilla and + Scav, history (Undo, Redo, Clear), keep (Favorite, Export, Share: the main thing, gold).
 // Every button has an icon; on a phone only the icons are shown (one line). Changed units only is in the unit selection: it changes only that list
 function toolbarHtml() {
   const fav = currentFavorite() >= 0, any = state.columns.length ? '' : 'disabled';
@@ -748,8 +748,8 @@ function toolbarHtml() {
       // a badge with the number of steps that can be taken back (or repeated); none: no badge
       btn(a, icon, label, `${tip}${stack.length ? ` - ${stack.length} step${stack.length === 1 ? '' : 's'}` : ''}`, { off: !stack.length }).replace('<button class="btn', `<button ${stack.length ? `data-n="${stack.length}" ` : ''}class="btn${stack.length ? ' n-steps' : ''}`)))}
     ${group(btn('fav-save', ICONS.star, fav ? 'Favorite' : 'Save', fav ? 'This selection is a favorite: press to remove it' : 'Save this selection of units as a favorite (list: Favorites at the top)', { on: fav, off: !!any, cls: 'fav-star tg' }),
-      btn('share', ICONS.share, 'Share', 'Share this comparison: copies its link (on a phone: the share menu)', { off: !!any, cls: 'share' }),
-      btn('export', ICONS.export, 'Export', 'Export the units shown with their values: a CSV or Excel file', { off: !!any }))}
+      btn('export', ICONS.export, 'Export', 'Export the units shown with their values: a CSV or Excel file', { off: !!any }),
+      btn('share', ICONS.share, 'Share', 'Share this comparison: copies its link (on a phone: the share menu)', { off: !!any, cls: 'share' }))}
     </div>`;
 }
 

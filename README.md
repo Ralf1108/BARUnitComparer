@@ -40,8 +40,9 @@ What a patch changed: every unit whose values differ between two game versions, 
 | **Vanilla** (ice cream) | only the units of the plain game: Armada, Cortex and Legion as their commanders can build them, no Scavengers, Raptors or Epic units; also in the unit selection. The number on it: how many units it puts aside |
 | **+ Scav** | the Scavenger copy next to every unit |
 | **Undo / Redo / Clear** | take back or repeat a change (Ctrl+Z / Ctrl+Y); Clear starts again |
-| **Save / Share** | keep the selection as a favorite, or copy its link |
+| **Save** | keep the selection as a favorite |
 | **Export** | download the values as **CSV** or **Excel**: one row per value, one column per unit |
+| **Share** (gold) | copy the link of the comparison to send it (on a phone: the share menu) |
 
 | Above each unit | |
 |---|---|
