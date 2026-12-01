@@ -25,6 +25,7 @@ A project that shows the units of Beyond All Reason next to each other. These do
 | `exporter/export_unitfiles.py`, `export_vanilla.py` | from the clone of the game repository, without the game: the Lua file of every unit (the link of a picture to GitHub), the units of the plain game (the button Vanilla) | [website.md](website.md), [exporter/README.md](../exporter/README.md) |
 | `exporter/check_new_versions.py`, `.github/workflows/check-versions.yml` | a daily check on GitHub: an issue (an email) when a new game version changed unit values | [versions.md](versions.md) |
 | `website/` | the website: unit catalog and comparison | [website.md](website.md) |
+| `docs/screenshots.mjs` | the pictures of the READMEs, taken from the running page | [website.md](website.md), section "Running it" |
 | `tests/` | data tests, chain tests, year tests (Git, engines), helper tests and a smoke test of the page (also on a made-up chain of versions) | [website.md](website.md), section "Publishing with GitHub Pages" |
 
 ## Keeping it current

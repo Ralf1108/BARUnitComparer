@@ -172,6 +172,10 @@ As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion
 website\serve.bat                    or: python website/serve.py [--port 8000] [--no-browser]
 ```
 
+**Screenshots** (the pictures of the READMEs and the link preview: `docs/compare.png`, `catalog.png`, `changes.png`, `phone.png`, `unitcard.png`, `website/preview.png`): with the server running, `node docs/screenshots.mjs`. Each line it prints should say `[ true, true ]` (the font loaded, the page not wider than the window). Taken again after every change that is seen on them.
+
+**Checking a layout** before it is done: the widths 360, 390 and 412 px (phones), 610 to 900 px (tablets), 1000 to 1400 px; nothing wider than the window, the toolbar in one line, nothing covered (the smoke test checks the widths of the compare).
+
 The server listens on `127.0.0.1` only. It keeps its connections open (HTTP/1.1: one connection per picture used up the buffers of Windows, `ERR_NO_BUFFER_SPACE`) and sends `Cache-Control: no-cache` for everything but pictures and fonts, so that the browser does not show an old style or script after a change.
 
 ## 6. Publishing with GitHub Pages
@@ -186,7 +190,7 @@ The server listens on `127.0.0.1` only. It keeps its connections open (HTTP/1.1:
   - `python tests/make_chain_site.py <folder>` makes a copy of the site with a made-up chain of versions (a gone unit, an engine change); the tests run on it with `BARUNIT_ASSETS=<folder>/assets`, `BARUNIT_SITE=<folder>`.
   - Locally: `python -m unittest discover -s tests` and `node tests/website_smoke.mjs` (after `npm install` in `render_unit/`; own port).
 - The workflow leaves out what the page does not read (the full `units-<version>.json`, `serve.py`, `serve.bat`): about 28 MB, 2100 files. All file names are lower case (Pages is case sensitive).
-- **A new game version:** `update game versions.bat` (exports the new versions, refreshes counterparts and counters), check in `website/assets/`, push. Checked up to: `checkedUpTo` in `versions.json`.
+- **A new game version:** the daily check (`check-versions.yml`) opens an issue; then `update game versions.bat` (exports the new versions, refreshes counterparts, counters, `unitfiles.json`, `vanilla.json`), check in `website/assets/`, push. Checked up to: `checkedUpTo` in `versions.json`.
 - The page ends with a notice: unofficial fan project, content removed on request, the licences ([licence.md](licence.md)).
 - **Visits** are counted with [GoatCounter](https://www.goatcounter.com/) (dashboard: `https://ralf1108.goatcounter.com/`; no cookies, no IP addresses kept; the notice says so). The script in `index.html` counts nothing by itself (`no_onload`): `countVisit` in `app.js` counts the page opened and each change to another page (`#/catalog`, `#/compare`, `#/changes`, `#/help`), not each unit added. GoatCounter counts nothing on localhost.
 
