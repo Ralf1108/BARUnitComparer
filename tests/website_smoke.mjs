@@ -153,9 +153,12 @@ try {
       check(await page.locator('[data-a="pick-add"]').count() === 0, 'Changed units only: a unit with only one version is not listed', single[0]);
       await page.goto(base + '#/catalog/arm/bots'); await page.waitForSelector('.card');
       const catalogFiltered = await page.locator('.card').count();   // the filter is still on in the catalog
+      const badges = await page.$$eval('.card .ver-n', e => e.map(x => parseInt(x.textContent)));   // each card says how many versions the unit has
       await page.click('.controls [data-a="versions"]');   // off: all units
       const catalogAll = await page.locator('.card').count();
       check(catalogFiltered < catalogAll, 'Changed units only: the catalog shows fewer units than without the filter', `${catalogFiltered} / ${catalogAll}`);
+      check(badges.length === catalogFiltered && badges.every(c => c >= 2) && await page.locator('.card .ver-n').count() === 0,
+        'Changed units only: each card of the catalog has a badge with its number of versions (off: none)', badges.slice(0, 8).join(','));
 
       // the button of a unit: grey without another version; with one it adds every newer version right of the unit
       await page.goto(base + `#/compare/${single[0]}?view=graphic`);
@@ -678,13 +681,18 @@ try {
     await page.waitForFunction(() => /from=/.test(location.hash));
     await page.waitForSelector('.chg-row');
     const plain = await page.locator('.chg-row').count();
-    await page.check('[data-change="chg-scav"]', { force: true });
+    await page.click('[data-a="chg-scav"]');
     const withCopies = await page.locator('.chg-row').count();
-    await page.uncheck('[data-change="chg-scav"]', { force: true });
+    await page.click('[data-a="chg-scav"]');
     await page.fill('[data-input="chg-search"]', '<arm');
     const codes = await page.$$eval('.chg-row small', s => s.map(x => x.textContent));
     check(withCopies >= plain && codes.length > 0 && codes.length < plain && codes.every(c => c.includes('arm')), 'Changes: the switch Scavenger copies and the search', `${plain} / ${withCopies} / ${codes.length}`);
     await page.fill('[data-input="chg-search"]', '');
+    // Vanilla on the page Changes (the same switch as in the compare): only units of the plain game, no tag Option, Scavenger copies grey, no faction Scavengers
+    await page.click('.changes [data-a="vanilla"]');
+    const van = await page.evaluate(() => [document.querySelectorAll('.chg-row').length, document.querySelectorAll('.chg-row .mod-opt').length, document.querySelector('[data-a="chg-scav"]').disabled, [...document.querySelectorAll('.changes .filt-fac a')].map(a => a.textContent).join()]);
+    await page.click('.changes [data-a="vanilla"]');
+    check(van[0] <= plain && van[1] === 0 && van[2] && !van[3].includes('Scavengers') && !(await page.locator('[data-a="chg-scav"]').isDisabled()), 'Changes: Vanilla lists only units of the plain game, Scavenger copies grey; off: back', van.join(' | '));
 
     // the game version at the top: an older one is gold and a step of Undo; it is not in the link, a page loaded again shows the newest one
     await page.goto(base + '#/compare/armpw?view=graphic');

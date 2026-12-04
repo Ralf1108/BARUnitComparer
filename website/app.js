@@ -425,10 +425,10 @@ function renderCatalog() {
   const f = state.faction, cat = CATEGORIES.find(c => c.id === state.category);
   document.title = `${factionName(f)} ${cat.name} - BAR Unit Comparer`;
   app.innerHTML = `<div class="f-${f}">
+    ${load('intro', 'yes') === 'yes' ? `<p class="intro"><span><b>New here?</b> Click the units you want to compare, then press <b>Compare</b> at the bottom of the page. Hold a unit (or right-click it) to see its values.${state.versions.length > 1 ? '<br>What a patch changed: <a href="#/changes">Changes</a>' : ''}<br><a href="#/help">How it works</a></span><button data-a="intro-close" title="Hide this line" aria-label="Hide this line">&#10005;</button></p>` : ''}
     <div class="title"><b>${factionName(f)}</b><h1>${cat.name}</h1></div>
     ${filterHtml({ faction: f, category: state.category, tiers: state.tiers, factions: state.vanilla ? FACTIONS.filter(x => VANILLA_FACTIONS.includes(x.id)) : FACTIONS, cats: CATEGORIES.filter(c => c.id === state.category || hasUnits(f, c.id, state.vanilla)), tier: 'tier',
       href: (kind, v) => kind === 'faction' ? `#/catalog/${v}/${state.category}` : `#/catalog/${f}/${v}` })}
-    ${load('intro', 'yes') === 'yes' ? `<p class="intro"><span><b>New here?</b> Click the units you want to compare, then press <b>Compare</b> at the bottom of the page. Hold a unit (or right-click it) to see its values.${state.versions.length > 1 ? '<br>What a patch changed: <a href="#/changes">Changes</a>' : ''}<br><a href="#/help">How it works</a></span><button data-a="intro-close" title="Hide this line" aria-label="Hide this line">&#10005;</button></p>` : ''}
     <div class="controls">
       <span class="seg"><button data-a="view" data-v="list" class="${state.view === 'list' ? 'active' : ''}"><svg viewBox="0 0 26 20"><path d="M0 1h5v4H0zM8 1h18v4H8zM0 8h5v4H0zM8 8h18v4H8zM0 15h5v4H0zM8 15h18v4H8z"/></svg>List</button><button data-a="view" data-v="grid" class="${state.view === 'grid' ? 'active' : ''}"><svg viewBox="0 0 26 20"><path d="M0 1h5v4H0zM7 1h5v4H7zM14 1h5v4h-5zM21 1h5v4h-5zM0 8h5v4H0zM7 8h5v4H7zM14 8h5v4h-5zM21 8h5v4h-5zM0 15h5v4H0zM7 15h5v4H7zM14 15h5v4h-5zM21 15h5v4h-5z"/></svg>Grid</button></span>
       ${versionsFilterButton()}${vanillaFilterButton()}
@@ -451,16 +451,18 @@ function renderCatalogUnits() {
     box.innerHTML = `<div class="list"><div class="row head"><span>Tech</span><span></span><span></span><span>Name</span><span class="opt">Description</span><span class="num opt">Metal</span><span class="num opt">Energy</span><span class="num opt">Hitpoints</span><span class="num">DPS</span></div>${list.map(n => {
       const u = state.units[n];
       return `<div class="row ${chosen.has(n) ? 'selected' : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(chosen.has(n))} title="${chosen.has(n) ? 'In the comparison: press to take it out' : 'Add to the comparison'}"><span class="tier t${u.tech}">T${u.tech}</span>${iconTag(u) || '<span></span>'}${pictureTag(n)}
-        <span>${esc(u.name)} ${codeOf(n)} ${changedTag(n)}${optionTag(n, u)}</span><span class="desc">${esc(descOf(n))}</span><span class="num opt">${whole(u.metal)}</span><span class="num opt">${whole(u.energy)}</span><span class="num opt">${whole(u.hitpoints)}</span><span class="num">${u.dps ? whole(u.dps) : ''}</span></div>`;
+        <span>${esc(u.name)} ${codeOf(n)} ${changedTag(n)}${optionTag(n, u)}${versionsTag(n)}</span><span class="desc">${esc(descOf(n))}</span><span class="num opt">${whole(u.metal)}</span><span class="num opt">${whole(u.energy)}</span><span class="num opt">${whole(u.hitpoints)}</span><span class="num">${u.dps ? whole(u.dps) : ''}</span></div>`;
     }).join('')}</div>`;
     return;
   }
   box.innerHTML = `<div class="grid">${list.map(n => {
     const u = state.units[n], on = chosen.has(n);
-    return `<div class="card ${on ? 'selected' : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(on)} title="${esc(u.name)}: ${on ? 'in the comparison, press to take it out' : 'add to the comparison'}"><span class="tier t${u.tech}">T${u.tech}</span>${optionTag(n, u)}${iconTag(u)}${on ? '<span class="check">&#10003;</span>' : ''}${pictureTag(n)}
+    return `<div class="card ${on ? 'selected' : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(on)} title="${esc(u.name)}: ${on ? 'in the comparison, press to take it out' : 'add to the comparison'}${isOptionUnit(n, u) ? ' (Option: not in a normal game, only with a game option such as Tech Split)' : ''}"><span class="tier t${u.tech}">T${u.tech}</span>${optionTag(n, u)}${versionsTag(n)}${iconTag(u)}${on ? '<span class="check">&#10003;</span>' : ''}${pictureTag(n)}
       ${changedTag(n)}<div class="name">${esc(u.name)}</div><div class="desc">${esc(descOf(n))}${codeOf(n)}</div></div>`;
   }).join('')}</div>`;
 }
+// Changed units only: how many game versions of the unit there are (each one a change of its values)
+const versionsTag = n => { const v = state.versionsMode ? versionsOf(n) : []; return v.length > 1 ? `<span class="ver-n" title="${v.length} versions of this unit: ${esc(v.map(shortVersion).join(', '))}">${v.length} versions</span>` : ''; };
 // a unit that changed in the version shown (against the version before)
 const changedTag = n => changedIn(state.versionDir, n) ? `<span class="chg" title="A value of this unit changed in this game version (against the version before, ${esc(shortVersion(versionBefore(state.versionDir)))})">changed</span>` : '';
 
@@ -520,7 +522,9 @@ function changeRow(c, from, to) {
 const changeGroup = c => { const n = c.unit.replace(/_scav$/, ''), id = state.counterpartOf[n]; return id === undefined ? n : `#${id}`; };
 function changesListHtml() {
   const ch = state.changes, { faction, key, search } = ch, q = search.trim().toLowerCase();
-  const all = rangeChanges(state.changesFrom, state.changesTo), kinds = Object.fromEntries(all.map(c => [c.unit, c.kind]));
+  // Vanilla (the same switch as in the compare and the catalog): only the units of the plain game, a removed one in the version From, the others in To
+  const plain = c => !state.vanilla || (VANILLA_FACTIONS.includes(c.u.faction) && isVanilla(c.unit, c.kind === 'gone' ? state.changesFrom : state.changesTo));
+  const all = rangeChanges(state.changesFrom, state.changesTo).filter(plain), kinds = Object.fromEntries(all.map(c => [c.unit, c.kind]));
   // a Scavenger copy changes with its unit: it is left out while its unit is in the list (the switch "Scavenger copies" or the faction Scavengers shows them)
   const isCopy = c => !ch.scav && faction !== 'scv' && c.unit.endsWith('_scav') && kinds[c.unit.slice(0, -5)] === c.kind;
   const other = c => (!key || c.fields.some(s => s.key === key)) && (!q || matchUnit(c.unit, c.u, q));   // the filters that are not buttons
@@ -536,7 +540,7 @@ function changesListHtml() {
   const num = n => `<small>${n}</small>`;
   const inFilters = c => other(c) && inTier(c) && inCategory(c);   // Scavengers: chosen as the faction, the copies are listed
   const filters = `<div class="f-${faction === 'all' ? 'none' : faction}">${filterHtml({ faction, category: ch.category, tiers: ch.tiers, act: 'chg', tier: 'chg-tier', allFactions: 'All factions', allCats: 'All kinds',
-    factions: FACTIONS.map(f => ({ ...f, n: (f.id === 'scv' ? all.filter(inFilters) : pool.filter(c => inTier(c) && inCategory(c))).filter(c => c.u.faction === f.id).length })),
+    factions: (state.vanilla ? FACTIONS.filter(f => VANILLA_FACTIONS.includes(f.id)) : FACTIONS).map(f => ({ ...f, n: (f.id === 'scv' ? all.filter(inFilters) : pool.filter(c => inTier(c) && inCategory(c))).filter(c => c.u.faction === f.id).length })),
     cats: CATEGORIES.filter(k => k.id === ch.category || pool.some(c => c.u.category === k.id && inFaction(c) && inTier(c))).map(k => ({ ...k, n: pool.filter(c => c.u.category === k.id && inFaction(c) && inTier(c)).length })) })}</div>`;
   // one column per faction; a unit and its counterparts stand in one row, so that a change made to the same unit of several factions is seen at once.
   // The rows by name, from the left: first the rows with a unit in the first column (Armada), by its name; then the ones that start in the second column, and so on
@@ -565,9 +569,9 @@ function renderChanges() {
       const i = indexOf(state.changesFrom), j = indexOf(state.changesTo), last = state.versions.length - 1;
       return `<span class="tb-group chg-step"><button class="btn" data-a="chg-step" data-v="-1" title="One version older: From and To one step back" aria-label="One version older" ${i > 0 ? '' : 'disabled'}>&#9664;<span class="lb">Older</span></button><button class="btn" data-a="chg-step" data-v="1" title="One version newer: From and To one step on" aria-label="One version newer" ${j < last ? '' : 'disabled'}><span class="lb">Newer</span>&#9654;</button></span>`;
     })()}${select('chg-from', 'From', versionOptions(v => v.base ? ' (base)' : '', state.changesFrom, state.versions.slice(0, -1)))}${select('chg-to', 'To', versionOptions(v => ` (${v.changed} changed)`, state.changesTo, state.versions.slice(1)))}
+      <span class="chg-br"></span><input class="search" data-input="chg-search" placeholder="Search unit, or &lt;codename&gt;" value="${esc(c.search)}">
       <label>Value <select data-change="chg-key"><option value="">Any</option>${CHANGE_KEYS.map(s => `<option value="${s.key}" ${c.key === s.key ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}</select></label>
-      <label class="toggle small" title="Every unit has a Scavenger copy that changes with it: off, the copies are left out of the list"><input type="checkbox" data-change="chg-scav" ${c.scav ? 'checked' : ''}><i></i>Scavenger copies</label>
-      <input class="search" data-input="chg-search" placeholder="Search unit, or &lt;codename&gt;" value="${esc(c.search)}"></div>
+      <span class="tb-group chg-tg"><button class="btn tg${c.scav && !state.vanilla ? ' on' : ''}" data-a="chg-scav" aria-pressed="${c.scav && !state.vanilla}" ${state.vanilla ? 'disabled' : ''} title="${state.vanilla ? 'Scavenger copies: not with Vanilla (they are not units of the plain game)' : 'Every unit has a Scavenger copy that changes with it: on, the copies are listed too; off, they are left out (and counted). Press again to switch.'}">${ICONS.scav}<span class="lb">Scavenger copies</span></button>${state.vanillaSteps ? `<button class="btn tg${state.vanilla ? ' on' : ''}" data-a="vanilla" aria-pressed="${state.vanilla}" title="Vanilla: only the units of the plain game, Armada, Cortex and Legion, as the commanders can build them (no Scavengers, Raptors, no units of a game option such as Tech Split); also in the compare and the catalog. Press again to show all units.">${ICONS.vanilla}<span class="lb">Vanilla</span></button>` : ''}</span></div>
     <div id="chg-body">${changesListHtml()}</div></div>`;
 }
 
@@ -635,6 +639,7 @@ function renderHelp() {
       ${item('A weapon', 'a unit with several weapons also lists what changed in each of them, with the name of the weapon in front (framed with a dashed line), for example <i>J7Laser (BeamLaser): DPS</i>, and the weapons it got or lost.')}
       ${item('Value', 'only the units in which this value changed (for example Hitpoints; DPS also finds a change of the DPS of one weapon).')}
       ${item('Scavenger copies', 'every unit has a Scavenger copy that changes with it. Off, the copies are left out; the faction Scavengers lists them.')}
+      ${item('Vanilla', 'only the units of the plain game (the same switch as in the compare and the catalog). A grey tag <i>Option</i> marks a unit that only a game option such as Tech Split brings.')}
       ${item('Click a unit', 'opens the compare with the unit before and after the change, side by side.')}</ul>
     <h2>Game versions</h2>
     <ul>${item('Game version', '(at the top) the catalog and the compare show the newest version of the game. Choose an older one to see the units as they were then. Only versions in which a unit value changed are listed.')}
@@ -1449,6 +1454,7 @@ const actions = {
   view(v) { state.view = v; save('view', v); renderCatalog(); },
   'intro-close'() { save('intro', 'no'); renderCatalog(); },
   // the page Changes: the buttons above the list (a faction, a kind of unit, the tech levels)
+  'chg-scav'() { state.changes.scav = !state.changes.scav; renderChanges(); },
   'chg-step'(v) {   // From and To one version older or newer (the filters stay)
     const by = Number(v), i = indexOf(state.changesFrom) + by, j = indexOf(state.changesTo) + by;
     if (i < 0 || j >= state.versions.length) return;
@@ -1531,6 +1537,7 @@ const actions = {
   vanilla() {
     state.vanilla = !state.vanilla;
     if (state.vanilla && !VANILLA_FACTIONS.includes(state.pick.faction)) { state.pick.faction = 'arm'; state.pick.category = 'bots'; }
+    if (state.vanilla && !['all', ...VANILLA_FACTIONS].includes(state.changes.faction)) state.changes.faction = 'all';
     if (state.page === 'catalog' && state.vanilla && !VANILLA_FACTIONS.includes(state.faction)) { location.hash = `#/catalog/arm/${state.category}`; return; }   // the address change shows the page
     keepAddress(); render();
   },
@@ -1678,7 +1685,6 @@ document.addEventListener('change', async e => {
     const from = kind === 'chg-from' ? e.target.value : state.changesFrom, to = kind === 'chg-to' ? e.target.value : state.changesTo;
     location.hash = changesLink(to, indexOf(from) < indexOf(to) ? from : versionBefore(to));
   }
-  if (kind === 'chg-scav') { state.changes.scav = e.target.checked; document.getElementById('chg-body').innerHTML = changesListHtml(); }
   if (kind === 'chg-key') { state.changes.key = e.target.value; document.getElementById('chg-body').innerHTML = changesListHtml(); }
   if (kind === 'version') {
     remember();

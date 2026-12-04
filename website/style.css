@@ -296,6 +296,9 @@ th .c-ver { margin: 4px 0 0; display: block; }
 span.c-ver { border: 0; background: none; }
 .chg { position: absolute; top: 34px; left: 8px; z-index: 1; font-size: 10px; padding: 1px 5px; background: #3a2c10; color: var(--gold); }
 .row .chg { position: static; margin-left: 6px; }
+/* Changed units only: the number of versions of a unit (the catalog), below the icon at the right; in the list after the name */
+.ver-n { position: absolute; top: 34px; right: 8px; z-index: 1; font-size: 10px; padding: 1px 5px; background: #3a2c10; color: var(--gold); white-space: nowrap; }
+.row .ver-n { position: static; margin-left: 6px; }
 .pick-ver { position: absolute; top: 3px; right: 3px; font-size: 10px; padding: 1px 5px; background: #3a2c10; color: var(--gold); border-radius: 6px; }
 .stat.changed label { color: var(--gold); }
 .stat.changed label::before { content: "\25CF  "; font-size: 9px; vertical-align: 2px; }
@@ -607,6 +610,9 @@ body.modal { overflow: hidden; }
   .tb-group .btn { min-width: 38px; justify-content: center; padding: 4px 9px; }
 }
 .chg-step .btn { min-height: 34px; padding: 5px 12px; font-size: 13px; }
+.chg-br { flex-basis: 100%; height: 0; }
+.changes .controls select[data-change="chg-from"], .changes .controls select[data-change="chg-to"] { max-width: min(330px, 100%); }   /* the whole name with "(9 changed)" or "(base)" */   /* the search, Value and the two buttons start a new line under the versions */
+@media (max-width: 600px) { .chg-br { display: none; } }
 
 /* ------------------------------------------------ the header: an icon before each page */
 #nav-links a, #nav-help a { display: inline-flex; align-items: center; gap: 7px; }
@@ -695,7 +701,7 @@ select.c-wpn.on:disabled { color: #a08a5a; border-color: #5a4a28; }
   .cmp-clear { gap: 4px; } .tb-group .btn { min-width: 34px; padding: 4px 6px; } }
 /* a tablet: the toolbar in one line (Undo and Redo as icons; in a window up to 800 px also Vanilla, + Scav, Save, Share and Export) */
 @media (max-width: 1000px) and (min-width: 601px) { .tb-group .btn { padding: 6px 9px; gap: 5px; font-size: 13px; } .tb-group [data-a="undo"] .lb, .tb-group [data-a="redo"] .lb { display: none; } }
-@media (max-width: 800px) and (min-width: 601px) { .tb-group .fav-star .lb, .tb-group [data-a="share"] .lb, .tb-group [data-a="export"] .lb, .tb-group [data-a="vanilla"] .lb, .tb-group [data-a="scav"] .lb { display: none; } }
+@media (max-width: 800px) and (min-width: 601px) { .cmp-clear .fav-star .lb, .cmp-clear [data-a="share"] .lb, .cmp-clear [data-a="export"] .lb, .cmp-clear [data-a="vanilla"] .lb, .cmp-clear [data-a="scav"] .lb { display: none; } }
 /* a small tablet: the header in two lines as on a phone (brand, game version, GitHub, Help; then the pages), so that it is not wider than the window */
 @media (max-width: 900px) and (min-width: 601px) { .nav { flex-wrap: wrap; row-gap: 6px; } .brand { margin-right: auto; } #nav-links { order: 5; flex: 1 0 100%; margin: 0 -9px; } #version select { max-width: 320px; } }
 /* a middle-sized window: the header in one line (the brand is not broken into two lines; the label "Game version" left out) */
