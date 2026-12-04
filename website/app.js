@@ -1079,14 +1079,14 @@ function versionsFilterButton(lead = false) {
   if (state.versions.length < 2) return '';
   return `${lead ? ' ' : ''}<button class="btn tg${state.versionsMode ? ' on' : ''}" data-a="versions" aria-pressed="${state.versionsMode}" title="Only show the units that changed in some game version (they have at least 2 versions). Press again to show all units. The icon Versions of a unit adds its other versions as columns.">${ICONS.filter}<span class="lb">Changed units only</span></button>`;
 }
-// the button Versions of a column: every other version of its unit as columns, all in the order of the game versions (the oldest left), the unit is the Ref; grey with only one version; all shown already: a note says so
+// the button Versions of a column: every other version of its unit as columns, all in the order of the game versions (the oldest left), the Ref as it was; grey with only one version; all shown already: a note says so
 // pressed once a tool adds columns; pressed again (while it is lit) it takes them out again (activeOf, toggleTool)
 const AGAIN = ' Press again to take them out.';
 const activeOf = (c, kind) => !!(c.active && c.active.kind === kind);
 function versionsButton(c) {
   const on = activeOf(c, 'versions'), n = versionsOf(c.unit).length, more = missingVersions(c).length;
   const tip = on ? 'Versions: the other versions of this unit are shown.' + AGAIN
-    : more ? `Versions: this unit has ${n} versions. Add the other ${more === 1 ? 'one' : more} as columns, all of them in the order of the game versions (the oldest left), and make this unit the reference: the values that changed are marked.`
+    : more ? `Versions: this unit has ${n} versions. Add the other ${more === 1 ? 'one' : more} as columns, all of them in the order of the game versions (the oldest left). With a Ref the values that changed are marked (the Ref stays as it is).`
     : n > 1 ? `All ${n} versions of this unit are shown already.` : 'Versions: this unit has only one version (it did not change in any game version).';
   return toolButton('versions', 'col-versions', tip, on, on || n > 1).replace('class="tool versions', `${n > 1 ? `data-n="${n > 9 ? '&gt;' : n}" ` : ''}class="tool versions${n > 1 ? ' has' : ''}`);   // only one version: grey (the tooltip says why); more: the number on the icon (above 9: >)
 }
@@ -1253,7 +1253,7 @@ function setRef(c, pct) {
 
 function addUnit(unit) { if (!isShown(unit)) state.columns.push(newColumn(unit)); }
 
-// the button Versions of a column: every other version of its unit as a column (the ones that are shown already are left out), and the column is the Ref
+// the button Versions of a column: every other version of its unit as a column (the ones that are shown already are left out); the Ref is not changed
 function addOtherVersions(c) {
   const more = missingVersions(c).map(d => newColumn(c.unit, d, c.weapon));   // with the weapon of the column: the versions of that weapon
   if (!more.length) return false;
@@ -1265,33 +1265,31 @@ function addOtherVersions(c) {
   const at = o => indexOf(o.version || state.versionDir);
   const block = [...state.columns.slice(first, last + 1), ...more].sort((x, y) => at(x) - at(y));   // a stable sort: the same version keeps its order
   state.columns.splice(first, last - first + 1, ...block);
-  // the clicked unit is the reference (where it is now)
-  for (const o of displayColumns()) o.ref = false;
-  c.ref = true;
-  return true;
+  return true;   // the Ref stays as it was (none, the version before from Changes, or one chosen by hand)
 }
 
 // a tool of a column (Versions, Counters, Counterparts): the first press adds columns (act changes state.columns; false: nothing to do), the second takes out what
-// it added and brings back what it put aside, and the Ref as it was; columns added or removed by hand in between stay as they are. One step of Undo each.
+// it added and brings back what it put aside; columns added or removed by hand in between stay as they are. One step of Undo each. A tool never sets or moves
+// the Ref (it goes only with its column when that is taken out).
 function toggleTool(c, kind, act) {
   if (activeOf(c, kind)) {
     remember();
-    const { added, removed, refBefore } = c.active;
+    const { added, removed } = c.active;
     const cols = state.columns.filter(o => !added.includes(o.id));
-    for (const [i, o] of removed) if (!cols.some(x => x.id === o.id)) cols.splice(Math.min(i, cols.length), 0, o);
+    const refNow = cols.some(o => o.ref);
+    for (const [i, o] of removed) if (!cols.some(x => x.id === o.id)) { if (refNow) o.ref = false; cols.splice(Math.min(i, cols.length), 0, o); }   // never two Refs
     state.columns = cols;
     c.active = null;
-    for (const o of displayColumns()) o.ref = tokenOf(o) === refBefore;
     return true;
   }
-  const before = state.columns.slice(), refBefore = refUnit();
+  const before = state.columns.slice();
   remember();
   if (act() === false) { undoStack.pop(); return false; }
   const ids = new Set(before.map(o => o.id));
   const added = state.columns.filter(o => !ids.has(o.id)).map(o => o.id);
   const removed = before.map((o, i) => [i, o]).filter(([, o]) => !state.columns.includes(o));
   for (const o of state.columns) if (o !== c && o.active) o.active = null;   // only the newest tool can be taken back this way (older ones: Undo)
-  c.active = added.length || removed.length ? { kind, added, removed, refBefore } : null;
+  c.active = added.length || removed.length ? { kind, added, removed } : null;
   return true;
 }
 
