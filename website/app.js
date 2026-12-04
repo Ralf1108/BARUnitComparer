@@ -451,13 +451,13 @@ function renderCatalogUnits() {
     box.innerHTML = `<div class="list"><div class="row head"><span>Tech</span><span></span><span></span><span>Name</span><span class="opt">Description</span><span class="num opt">Metal</span><span class="num opt">Energy</span><span class="num opt">Hitpoints</span><span class="num">DPS</span></div>${list.map(n => {
       const u = state.units[n];
       return `<div class="row ${chosen.has(n) ? 'selected' : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(chosen.has(n))} title="${chosen.has(n) ? 'In the comparison: press to take it out' : 'Add to the comparison'}"><span class="tier t${u.tech}">T${u.tech}</span>${iconTag(u) || '<span></span>'}${pictureTag(n)}
-        <span>${esc(u.name)} ${codeOf(n)} ${changedTag(n)}</span><span class="desc">${esc(descOf(n))}</span><span class="num opt">${whole(u.metal)}</span><span class="num opt">${whole(u.energy)}</span><span class="num opt">${whole(u.hitpoints)}</span><span class="num">${u.dps ? whole(u.dps) : ''}</span></div>`;
+        <span>${esc(u.name)} ${codeOf(n)} ${changedTag(n)}${optionTag(n, u)}</span><span class="desc">${esc(descOf(n))}</span><span class="num opt">${whole(u.metal)}</span><span class="num opt">${whole(u.energy)}</span><span class="num opt">${whole(u.hitpoints)}</span><span class="num">${u.dps ? whole(u.dps) : ''}</span></div>`;
     }).join('')}</div>`;
     return;
   }
   box.innerHTML = `<div class="grid">${list.map(n => {
     const u = state.units[n], on = chosen.has(n);
-    return `<div class="card ${on ? 'selected' : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(on)} title="${esc(u.name)}: ${on ? 'in the comparison, press to take it out' : 'add to the comparison'}"><span class="tier t${u.tech}">T${u.tech}</span>${iconTag(u)}${on ? '<span class="check">&#10003;</span>' : ''}${pictureTag(n)}
+    return `<div class="card ${on ? 'selected' : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(on)} title="${esc(u.name)}: ${on ? 'in the comparison, press to take it out' : 'add to the comparison'}"><span class="tier t${u.tech}">T${u.tech}</span>${optionTag(n, u)}${iconTag(u)}${on ? '<span class="check">&#10003;</span>' : ''}${pictureTag(n)}
       ${changedTag(n)}<div class="name">${esc(u.name)}</div><div class="desc">${esc(descOf(n))}${codeOf(n)}</div></div>`;
   }).join('')}</div>`;
 }
@@ -514,7 +514,7 @@ function changeRow(c, from, to) {
   const pills = c.fields.map(s => `<span class="pill${s.val ? ' w' : ''}" title="${esc(s.label)}: ${esc(shownOf(c.a, s))} → ${esc(shownOf(c.u, s))}${verdict(s) ? ` (${verdict(s) === 'good' ? 'better' : 'worse'} for the unit)` : ''}">${esc(s.label)} <s>${esc(shownOf(c.a, s))}</s> → <b class="${verdict(s)}">${esc(shownOf(c.u, s))}</b></span>`);
   if (c.picture) pills.push('<span class="pill" title="The picture changed">Picture</span>');
   return `<a class="chg-row f-${esc(c.u.faction)}" href="#/compare/${tokens.map(esc).join(',')}?view=graphic" title="Open in the unit compare: ${c.kind === 'changed' ? 'the version before and the changed version side by side' : 'the unit in this version'}">
-    ${pictureTag(c.unit, 'pic', c.u)}<span class="chg-main"><span class="chg-name"><b>${esc(c.u.name)}</b><small>${esc(c.unit)}</small>${c.kind === 'changed' ? '' : `<span class="chg-kind k-${c.kind}">${c.kind === 'new' ? 'new unit' : 'removed'}</span>`}</span><span class="pills">${pills.join('') || (c.kind === 'changed' ? '<span class="pill muted">a value that is not listed here</span>' : '')}</span></span></a>`;
+    ${pictureTag(c.unit, 'pic', c.u)}<span class="chg-main"><span class="chg-name"><b>${esc(c.u.name)}</b><small>${esc(c.unit)}</small>${optionTag(c.unit, c.u, c.kind === 'gone' ? from : to)}${c.kind === 'changed' ? '' : `<span class="chg-kind k-${c.kind}">${c.kind === 'new' ? 'new unit' : 'removed'}</span>`}</span><span class="pills">${pills.join('') || (c.kind === 'changed' ? '<span class="pill muted">a value that is not listed here</span>' : '')}</span></span></a>`;
 }
 // the units of one row: a unit and its counterparts in the other factions (a Scavenger copy belongs to the row of its unit)
 const changeGroup = c => { const n = c.unit.replace(/_scav$/, ''), id = state.counterpartOf[n]; return id === undefined ? n : `#${id}`; };
@@ -970,7 +970,7 @@ const refButton = c => `<span class="ref-grp${c.ref ? ' on' : ''}" role="group" 
 function tableHtml(columns, stats, max, reference) {
   const head = c => {
     const u = unitOf(c);
-    return `<th class="f-${c.faction}${c.ref ? ' is-ref ref-col' : ''}" data-col="${c.id}"><div class="t-pic">${sourcePicture(c, u)}</div><div class="t-fac">${c.scavOf ? 'Scavengers' : factionName(c.faction)}</div><div class="t-name">${esc(u.name)} <span class="tier t${u.tech}">T${u.tech}</span></div><div class="t-desc">${esc(u.description)}</div>${columnVersion(c)}${weaponSelect(c)}<div class="c-tools">${columnTools(c)}</div></th>`;
+    return `<th class="f-${c.faction}${c.ref ? ' is-ref ref-col' : ''}" data-col="${c.id}"><div class="t-pic">${sourcePicture(c, u)}</div><div class="t-fac">${c.scavOf ? 'Scavengers' : factionName(c.faction)}</div><div class="t-name">${esc(u.name)} <span class="tier t${u.tech}">T${u.tech}</span>${optionTag(c.unit, u, c.version || state.versionDir)}</div><div class="t-desc">${esc(u.description)}</div>${columnVersion(c)}${weaponSelect(c)}<div class="c-tools">${columnTools(c)}</div></th>`;
   };
   const cell = (s, c) => {
     const u = unitOf(c), changed = cellChanged(c, s) ? ' changed' : '';
@@ -1107,6 +1107,10 @@ function vanillaSet(dir = state.versionDir) {
 const isVanilla = (unit, dir) => !state.vanillaSteps || vanillaSet(dir).has(unit);
 const vanillaOk = (unit, dir) => !state.vanilla || isVanilla(unit, dir);   // shown: Vanilla off, or a unit of the plain game
 const VANILLA_FACTIONS = ['arm', 'cor', 'leg'];
+// a unit of Armada, Cortex or Legion that a normal game does not have (not in vanilla.json of that version): it comes only with a game option (Tech Split,
+// Experimental Extras, ...); a grey tag says so, so that a change of it is not taken for a change of the plain game
+const isOptionUnit = (unit, u, dir = state.versionDir) => !!state.vanillaSteps && !!u && VANILLA_FACTIONS.includes(u.faction) && !vanillaSet(dir).has(unit);
+const optionTag = (unit, u, dir) => isOptionUnit(unit, u, dir) ? '<span class="mod-opt" title="Not in a normal game: only with a game option (e.g. Tech Split, Experimental Extras)">Option</span>' : '';
 
 // the units that counter this one (a scavenger unit like its normal unit)
 const countersOf = unit => (state.counters[unit.replace(/_scav$/, '')] || []).filter(n => state.units[n] && vanillaOk(n));
@@ -1123,7 +1127,7 @@ function unitHtml(c, u) {
   const eq = c.scavOf ? [] : counterpartsOf(c.unit);
   return `<div class="c-pic">${sourcePicture(c, u)}</div>
     <div class="c-name">${esc(u.name)}</div>
-    <div class="c-desc">${esc(u.description)}<span class="tier t${u.tech}">T${u.tech}</span></div>
+    <div class="c-desc">${esc(u.description)}<span class="tier t${u.tech}">T${u.tech}</span>${optionTag(c.unit, u, c.version || state.versionDir)}</div>
     ${eq.length ? `<div class="c-eq"><button class="c-eq-all" data-a="add-counterparts" title="Add all counterparts of this unit as columns (the ones that are not in the comparison yet)">Counterparts:</button> ${eq.map(n => `<button class="f-${state.units[n].faction}" data-a="add-unit" data-v="${esc(n)}" title="Add a column with this unit (${factionName(state.units[n].faction)})">${esc(state.units[n].name)}</button>`).join('')}</div>` : ''}`;
 }
 
@@ -1391,7 +1395,7 @@ function detailHtml(n) {
   const parts = counterpartsOf(n), counters = countersOf(n);
   return `<div class="sheet-back" data-a="overlay-close"></div><div class="detail f-${u.faction}" role="dialog" aria-label="${esc(u.name)}">
     <button class="d-close" data-a="overlay-close" title="Close" aria-label="Close">&#10005;</button>
-    <div class="d-head">${(src => src ? `<a class="d-piclink" href="${esc(src)}" target="_blank" rel="noopener" title="Open ${esc(sourceName(src))}, the definition of this unit in the game (GitHub, this game version)">${pictureTag(n, 'd-pic', u)}</a>` : pictureTag(n, 'd-pic', u))(sourceLink(n))}<div><div class="d-fac">${factionName(u.faction)} <span class="tier t${u.tech}">T${u.tech}</span></div><h3>${esc(u.name)}</h3><p>${esc(u.description)}</p></div></div>
+    <div class="d-head">${(src => src ? `<a class="d-piclink" href="${esc(src)}" target="_blank" rel="noopener" title="Open ${esc(sourceName(src))}, the definition of this unit in the game (GitHub, this game version)">${pictureTag(n, 'd-pic', u)}</a>` : pictureTag(n, 'd-pic', u))(sourceLink(n))}<div><div class="d-fac">${factionName(u.faction)} <span class="tier t${u.tech}">T${u.tech}</span>${optionTag(n, u)}</div><h3>${esc(u.name)}</h3><p>${esc(u.description)}</p></div></div>
     <div class="d-rows">${rows}</div>
     ${(src => src ? `<a class="d-src" href="${esc(src)}" target="_blank" rel="noopener" title="The definition of this unit in the game, this game version">${ICONS.code} ${esc(sourceName(src))} on GitHub</a>` : '')(sourceLink(n))}
     ${parts.length ? `<div class="d-more"><span>Counterparts</span>${chips(parts)}</div>` : ''}${counters.length ? `<div class="d-more"><span>Countered by</span>${chips(counters)}</div>` : ''}

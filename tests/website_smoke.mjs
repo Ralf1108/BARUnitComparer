@@ -474,11 +474,12 @@ try {
     check(before[0] === 8 && on.join() === '3,1,true,Armada/Cortex/Legion' && /vanilla=1/.test(link) && off.join() === before.join(),
       'Vanilla: only Pawn, Grunt and Goblin, the Epic Pawn put aside, + Scav grey, only Armada, Cortex and Legion to choose; off: all back', `${before} | ${on} | ${link} | ${off}`);
   }
-  // Vanilla in the catalog (next to Changed units only): Scavengers shown, on: Armada with fewer units and only Armada, Cortex and Legion; the button Compare takes it along
+  // Vanilla in the catalog (next to Changed units only): Scavengers shown, on: Armada with fewer units and only Armada, Cortex and Legion; the button Compare takes it along;
+  // the tag Option (a unit only a game option brings) is on some units of Armada while Vanilla is off and on none while it is on
   await page.goto(base + '#/catalog/scv/bots');
   await page.waitForSelector('.card');
   {
-    const look = () => page.evaluate(() => [location.hash, document.querySelectorAll('#units .card').length, [...document.querySelectorAll('.filt-fac a')].map(a => a.textContent.trim()).join('/')]);
+    const look = () => page.evaluate(() => [location.hash, document.querySelectorAll('#units .card').length, [...document.querySelectorAll('.filt-fac a')].map(a => a.textContent.trim()).join('/'), document.querySelectorAll('#units .mod-opt').length]);
     await page.click('.controls [data-a="vanilla"]');
     await page.waitForFunction(() => location.hash === '#/catalog/arm/bots' && document.querySelectorAll('.filt-fac a').length === 3);   // the page of Armada is drawn
     const on = await look();
@@ -487,7 +488,8 @@ try {
     await page.click('.controls [data-a="vanilla"]');
     const off = await look();
     await page.click('[data-a="clear"]');
-    check(on[2] === 'Armada/Cortex/Legion' && on[1] < off[1] && /vanilla=1/.test(link) && off[2].includes('Scavengers'), 'catalog: Vanilla shows only Armada, Cortex and Legion and fewer units, Compare takes it along',
+    check(on[2] === 'Armada/Cortex/Legion' && on[1] < off[1] && /vanilla=1/.test(link) && off[2].includes('Scavengers') && on[3] === 0 && off[3] > 0,
+      'catalog: Vanilla shows only Armada, Cortex and Legion and fewer units, Compare takes it along; the tag Option only with Vanilla off',
       `${on} | ${link} | ${off}`);
   }
   // a narrow window used with the mouse: the columns do not snap into place (that is for a swipe), the bar stays where it is dragged to

@@ -80,6 +80,7 @@ img { display: block; }
 .tier { background: #2a2a2a; color: #cfcfcf; font-size: 12px; padding: 2px 6px; display: inline-block; }
 .tier.t3 { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 0 0 1px var(--accent-line); }
 .card .tier { position: absolute; top: 8px; left: 8px; z-index: 1; }
+.card .mod-opt { position: absolute; top: 8px; left: 38px; z-index: 1; margin: 0; padding: 2px 5px; }
 .role { width: 22px; height: 22px; object-fit: contain; }
 .card .role { position: absolute; top: 8px; right: 10px; z-index: 1; }
 .check { position: absolute; top: 36px; right: 10px; color: var(--accent-text); font-weight: 700; z-index: 1; }
@@ -318,6 +319,9 @@ span.c-ver { border: 0; background: none; }
 .chg-name small { color: var(--muted); font-size: 11px; }
 .chg-kind { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; margin-left: auto; }
 .k-new { color: #7bd88f; } .k-gone { color: #e0776b; }
+/* a unit only a game option brings (not in a normal game): a quiet grey tag next to the name */
+.mod-opt { display: inline-block; margin-left: 6px; padding: 1px 5px; font-size: 10px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; line-height: 1.4;
+  vertical-align: 2px; color: #bdbdbd; background: #2a2a2a; border: 1px solid #444; text-shadow: none; white-space: nowrap; }
 .pills { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .pill { font-size: 12px; background: #1a1a1a; border: 1px solid var(--line); border-radius: 12px; padding: 1px 9px; white-space: nowrap; }
 .pill s { color: var(--muted); } .pill b { color: var(--gold); font-weight: 500; } .pill.muted { color: var(--muted); }
