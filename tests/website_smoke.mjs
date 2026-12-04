@@ -179,18 +179,18 @@ try {
       await page.waitForTimeout(300);
       const cols =await page.$$eval('select.c-ver', s => s.map(x => x.value));
       const at = dir => listing.versions.findIndex(v => v.dir === dir);
-      check(cols.length === count[unit] && cols.every((c, i) => i === 0 || at(c) < at(cols[i - 1])), 'Versions (unit): the older versions are columns right of the unit, newest first', `${cols.length} / ${count[unit]}: ${cols.join(', ')}`);
-      check(await page.locator('.c-head.is-ref').count() === 1 && await page.locator('.c-head').first().evaluate(e => e.classList.contains('is-ref')), 'Versions (unit): the clicked unit is the reference (Ref)', '');
-      check(await page.locator('.c-head [data-a="col-versions"]').first().evaluate(e => e.classList.contains('active') && !e.disabled), 'Versions (unit): the pressed button is lit (to take them out again)', '');
-      await page.click('.c-head [data-a="col-versions"] >> nth=-1');
+      check(cols.length === count[unit] && cols.every((c, i) => i === 0 || at(c) > at(cols[i - 1])), 'Versions (unit): all versions as columns in the order of the game versions, the oldest left', `${cols.length} / ${count[unit]}: ${cols.join(', ')}`);
+      check(await page.locator('.c-head.is-ref').count() === 1 && await page.locator('.c-head').last().evaluate(e => e.classList.contains('is-ref')), 'Versions (unit): the clicked unit (the newest, now right) is the reference (Ref)', '');
+      check(await page.locator('.c-head [data-a="col-versions"]').last().evaluate(e => e.classList.contains('active') && !e.disabled), 'Versions (unit): the pressed button is lit (to take them out again)', '');
+      await page.click('.c-head [data-a="col-versions"] >> nth=0');
       await page.waitForTimeout(200);
       check(await page.locator('.c-head').count() === count[unit] && /already/.test(await page.locator('.note-pop').textContent()), 'Versions (unit): on another version column it says that all versions are shown', '');
       check(await page.locator('.stats .fill.diff-good, .stats .fill.diff-bad').count() > 0 || await page.locator('.stats .stat.changed').count() > 0, 'Versions (unit): the older versions are coloured and marked against the reference', '');
       const options = await page.$$eval('select.c-ver', s => [...s.at(-1).options].map(o => o.value));
       check(options.length === count[unit], 'a column lists only the versions of its unit (the first one and each change)', `${options.length}: ${options.join(', ')}`);
-      check(cols[0] === options[0] && !/since/.test(await page.locator('select.c-ver >> nth=0').evaluate(s => s.selectedOptions[0].textContent)), 'the newest column shows the version of the last change (its date, no "since")', cols[0]);
+      check(cols.at(-1) === options[0] && !/since/.test(await page.locator('select.c-ver >> nth=-1').evaluate(s => s.selectedOptions[0].textContent)), 'the newest column shows the version of the last change (its date, no "since")', cols.at(-1));
       const beforeChange = await hash();
-      await page.selectOption('select.c-ver >> nth=1', options.find(o => o !== cols[1]));   // the second column (not the Ref) to another version of its unit
+      await page.selectOption('select.c-ver >> nth=0', options.find(o => o !== cols[0]));   // the first column (not the Ref) to another version of its unit
       check((await hash()) !== beforeChange, 'a column can show another game version', await hash());
       await page.click('[data-a="undo"]');
       check((await hash()) === beforeChange, 'Undo takes the version change of a column back', `${await hash()} / ${beforeChange}`);
@@ -201,9 +201,19 @@ try {
       await page.click('.c-head [data-a="col-versions"] >> nth=0');
       await page.waitForTimeout(300);
       check(await page.locator('.c-head').count() === count[unit], 'Versions (unit): pressed once, the older versions are added', await page.locator('.c-head').count());
-      await page.click('.c-head [data-a="col-versions"] >> nth=0');
+      await page.click('.c-head [data-a="col-versions"] >> nth=-1');
       await page.waitForTimeout(300);
       check(await page.locator('.c-head').count() === 1 && await page.locator('.c-head.is-ref').count() === 0, 'Versions (unit): pressed again, they are taken out and the Ref is as before', await page.locator('.c-head').count());
+      if (count[unit] >= 3) {
+        const all = await page.$$eval('select.c-ver', s => [...s[0].options].map(o => o.value));   // newest first
+        const [newer, older] = [all[0], all[1]];
+        await page.goto(base + `#/compare/${unit}@${older},${unit}@${newer}?view=graphic&ref=${unit}@${older}`);
+        await page.waitForSelector('.c-head');
+        await page.click('.c-head [data-a="col-versions"] >> nth=-1');
+        await page.waitForTimeout(300);
+        const got = await page.$$eval('select.c-ver', s => s.map(x => x.value));
+        check(got.length === all.length && got.join() === all.slice().reverse().join(), 'Versions (unit): from Changes (before and after), the others are sorted in by date, the oldest left', got.join(', '));
+      }
     }
   }
 
@@ -336,6 +346,11 @@ try {
     await first.click();
     await page.waitForSelector('.c-head');
     check(/^#\/compare\/[^?]*@[^?]+\?/.test(await hash()), 'Changes: a click opens the unit compare with the versions', await hash());
+    {
+      const h = await hash(), toks = h.replace(/^#\/compare\//, '').split('?')[0].split(','), q = new URLSearchParams(h.split('?')[1]);
+      const refs = await page.$$eval('.cmp-grid .c-head', h => h.map(x => x.classList.contains('is-ref')));
+      check(toks.length !== 2 || (q.get('ref') === toks[0] && !q.has('diff') && refs[0] && !refs[1]), 'Changes: a changed unit opens with the version before as the Ref (differences as they are)', h + ' ' + JSON.stringify(refs));
+    }
   }
 
   // keyboard: a column moves with the arrow keys

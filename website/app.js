@@ -536,12 +536,13 @@ function rangeChanges(from, to) {
 }
 const changesLink = (to, from) => `#/changes/${to}?from=${from}`;
 function changeRow(c, from, to) {
+  // a changed unit: both versions, the one before is the Ref (differences as they are, not in percent), so the compare shows what changed
   const tokens = c.kind === 'new' ? [`${c.unit}@${to}`] : c.kind === 'gone' ? [`${c.unit}@${from}`] : [`${c.unit}@${from}`, `${c.unit}@${to}`];
   // a number that got better for the unit is green, one that got worse red (cost and build time: lower is better)
   const verdict = s => { const a = fieldOf(c.a, s), b = fieldOf(c.u, s); return !s.fill || typeof a !== 'number' || typeof b !== 'number' || a === b ? '' : (s.lower ? b < a : b > a) ? 'good' : 'bad'; };
   const pills = c.fields.map(s => `<span class="pill${s.val ? ' w' : ''}" title="${esc(s.label)}: ${esc(shownOf(c.a, s))} → ${esc(shownOf(c.u, s))}${verdict(s) ? ` (${verdict(s) === 'good' ? 'better' : 'worse'} for the unit)` : ''}">${esc(s.label)} <s>${esc(shownOf(c.a, s))}</s> → <b class="${verdict(s)}">${esc(shownOf(c.u, s))}</b></span>`);
   if (c.picture) pills.push('<span class="pill" title="The picture changed">Picture</span>');
-  return `<a class="chg-row f-${esc(c.u.faction)}" href="#/compare/${tokens.map(esc).join(',')}?view=graphic" title="Open in the unit compare: ${c.kind === 'changed' ? 'the version before and the changed version side by side' : 'the unit in this version'}">
+  return `<a class="chg-row f-${esc(c.u.faction)}" href="#/compare/${tokens.map(esc).join(',')}?view=graphic${c.kind === 'changed' ? `&amp;ref=${esc(tokens[0])}` : ''}" title="Open in the unit compare: ${c.kind === 'changed' ? 'the version before (the Ref, with its values as they are) and the changed version with the differences to it' : 'the unit in this version'}">
     ${pictureTag(c.unit, 'pic', c.u)}<span class="chg-main"><span class="chg-name"><b>${esc(c.u.name)}</b><small>${esc(c.unit)}</small>${optionTag(c.unit, c.u, c.kind === 'gone' ? from : to)}${c.kind === 'changed' ? '' : `<span class="chg-kind k-${c.kind}">${c.kind === 'new' ? 'new unit' : 'removed'}</span>`}</span><span class="pills">${pills.join('') || (c.kind === 'changed' ? '<span class="pill muted">a value that is not listed here</span>' : '')}</span></span></a>`;
 }
 // the units of one row: a unit and its counterparts in the other factions (a Scavenger copy belongs to the row of its unit)
@@ -1078,14 +1079,14 @@ function versionsFilterButton(lead = false) {
   if (state.versions.length < 2) return '';
   return `${lead ? ' ' : ''}<button class="btn tg${state.versionsMode ? ' on' : ''}" data-a="versions" aria-pressed="${state.versionsMode}" title="Only show the units that changed in some game version (they have at least 2 versions). Press again to show all units. The icon Versions of a unit adds its other versions as columns.">${ICONS.filter}<span class="lb">Changed units only</span></button>`;
 }
-// the button Versions of a column: every other version of its unit as columns right of it, the unit is the Ref; grey with only one version; all shown already: a note says so
+// the button Versions of a column: every other version of its unit as columns, all in the order of the game versions (the oldest left), the unit is the Ref; grey with only one version; all shown already: a note says so
 // pressed once a tool adds columns; pressed again (while it is lit) it takes them out again (activeOf, toggleTool)
 const AGAIN = ' Press again to take them out.';
 const activeOf = (c, kind) => !!(c.active && c.active.kind === kind);
 function versionsButton(c) {
   const on = activeOf(c, 'versions'), n = versionsOf(c.unit).length, more = missingVersions(c).length;
   const tip = on ? 'Versions: the other versions of this unit are shown.' + AGAIN
-    : more ? `Versions: this unit has ${n} versions. Add the other ${more === 1 ? 'one' : more} as columns right of it (newest first) and make this unit the reference: the values that changed are marked.`
+    : more ? `Versions: this unit has ${n} versions. Add the other ${more === 1 ? 'one' : more} as columns, all of them in the order of the game versions (the oldest left), and make this unit the reference: the values that changed are marked.`
     : n > 1 ? `All ${n} versions of this unit are shown already.` : 'Versions: this unit has only one version (it did not change in any game version).';
   return toolButton('versions', 'col-versions', tip, on, on || n > 1).replace('class="tool versions', `${n > 1 ? `data-n="${n > 9 ? '&gt;' : n}" ` : ''}class="tool versions${n > 1 ? ' has' : ''}`);   // only one version: grey (the tooltip says why); more: the number on the icon (above 9: >)
 }
@@ -1252,14 +1253,19 @@ function setRef(c, pct) {
 
 function addUnit(unit) { if (!isShown(unit)) state.columns.push(newColumn(unit)); }
 
-// the button Versions of a column: every other version of its unit as a column right of it (the ones that are shown already are left out), and the column is the Ref
+// the button Versions of a column: every other version of its unit as a column (the ones that are shown already are left out), and the column is the Ref
 function addOtherVersions(c) {
   const more = missingVersions(c).map(d => newColumn(c.unit, d, c.weapon));   // with the weapon of the column: the versions of that weapon
   if (!more.length) return false;
-  let after = state.columns.indexOf(c);   // behind the columns of this unit that follow it already
-  while (state.columns[after + 1] && state.columns[after + 1].unit === c.unit) after++;
-  state.columns.splice(after + 1, 0, ...more);
-  // the clicked unit is the reference (where it is), its versions right of it
+  // the columns of this unit next to it (from Changes: the version before and after) and the new ones as one block in the order of the game versions, the oldest
+  // left; the block stays where the first of these columns was
+  let first = state.columns.indexOf(c), last = first;
+  while (state.columns[first - 1] && state.columns[first - 1].unit === c.unit) first--;
+  while (state.columns[last + 1] && state.columns[last + 1].unit === c.unit) last++;
+  const at = o => indexOf(o.version || state.versionDir);
+  const block = [...state.columns.slice(first, last + 1), ...more].sort((x, y) => at(x) - at(y));   // a stable sort: the same version keeps its order
+  state.columns.splice(first, last - first + 1, ...block);
+  // the clicked unit is the reference (where it is now)
   for (const o of displayColumns()) o.ref = false;
   c.ref = true;
   return true;
