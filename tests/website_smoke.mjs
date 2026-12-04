@@ -790,6 +790,27 @@ try {
   await page.waitForTimeout(600);
   await page.click('.detail [data-a="overlay-close"] >> nth=0');
   check(await page.locator('.detail').count() === 0, 'the values of a unit can be closed', '');
+  // the Back button closes what is open over the page and stays on the page; closed with a button, its step in the history is gone again
+  const before = await hash();
+  await page.click('.card >> nth=1', { button: 'right' });
+  await page.waitForSelector('.detail');
+  await page.goBack(); await page.waitForTimeout(400);
+  check(await page.locator('.detail').count() === 0 && await hash() === before, 'Back closes the values of a unit and stays on the page', `${await page.locator('.detail').count()} ${await hash()}`);
+  const steps = await page.evaluate(() => history.length);
+  await page.click('.card >> nth=1', { button: 'right' });
+  await page.waitForSelector('.detail');
+  await page.click('.detail [data-a="overlay-close"] >> nth=0'); await page.waitForTimeout(400);
+  await page.click('.card >> nth=1', { button: 'right' });
+  await page.waitForSelector('.detail');
+  await page.click('.detail [data-a="overlay-close"] >> nth=0'); await page.waitForTimeout(400);
+  check(await page.evaluate(() => history.length) <= steps + 1 && await hash() === before, 'closed with a button: no steps pile up in the history', `${steps} -> ${await page.evaluate(() => history.length)}`);
+  // a phone, Changes: the filters are behind one button, the text shows its first line
+  await page.goto(base + '#/changes');
+  await page.waitForSelector('.chg-filt-btn');
+  check(!(await page.isVisible('[data-change="chg-key"]')) && await page.isVisible('.chg-filt-btn'), 'phone, Changes: Value, Scavenger copies and Vanilla are behind the button Filter', '');
+  await page.click('.chg-filt-btn');
+  check(await page.isVisible('[data-change="chg-key"]') && await page.isVisible('[data-a="vanilla"]'), 'phone, Changes: the button Filter shows them', '');
+  await page.click('[data-a="chg-filters"]');
   // a phone, the table with a Ref: after a swipe no column rests under the strip of the reference column
   await page.goto(base + '#/compare/armpw,corak,leggob,armflea,armllt?view=table&ref=armpw');
   await page.waitForSelector('.cmp-table');

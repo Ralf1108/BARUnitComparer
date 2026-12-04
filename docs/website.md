@@ -8,7 +8,7 @@ The website of the project: a unit catalog, a comparison of any number of units 
 | `website/fonts/`, `favicon.svg`, `preview.png` | the font Poppins (self-hosted, SIL OFL 1.1: the page loads nothing from other servers), the tab icon, the picture for link previews |
 | `website/serve.py`, `serve.bat` | the local web server (a page opened from a file cannot load its data) |
 
-**Pages** (the address uses `#`, so the site works in a sub folder): `#/catalog/<faction>/<category>` (section 3), `#/compare/...` (4), `#/changes/...` (4b), `#/help`. The header has Catalog, Compare, Changes (with more than one version) and Help, each with an icon (`NAV_ICONS`), the star **Favorites**, the game version (catalog and compare only) and GitHub.
+**Pages** (the address uses `#`, so the site works in a sub folder): `#/catalog/<faction>/<category>` (section 3), `#/compare/...` (4), `#/changes/...` (4b), `#/help` (a row of buttons below the first lines jumps to each part: the page is long on a phone). The header has Catalog, Compare, Changes (with more than one version) and Help, each with an icon (`NAV_ICONS`), the star **Favorites**, the game version (catalog and compare only) and GitHub.
 
 ## 1. Data
 
@@ -76,7 +76,7 @@ Checked against beyondallreason.info: `armwar` (Centurion) 270 metal, 3100 energ
 
 ## 2. Faction colours
 
-As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion green (130, 218, 105), Scavengers purple (175, 105, 225), Raptors black, shown with light text and a light outline (black cannot be read on the black page).
+As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion green (130, 218, 105), Scavengers purple (175, 105, 225), Raptors black, shown with light text and a light outline (black cannot be read on the black page). An active button in the colour of a faction has dark text (`--on-accent`): white on blue, red or purple is under the contrast of 4.5:1.
 
 ## 3. Catalog
 
@@ -146,7 +146,9 @@ As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion
 
 - **◀ Older / Newer ▶** move From and To by one version together (`chg-step`), to click through the patches; **From / To** choose any range (default: the newest version against the one before; the boxes are wide enough for the whole name with "(9 changed)"). The address holds the range.
 - **The list:** every changed unit with its changed values as `old → new` (green: better for the unit, red: worse), a changed picture, new and gone units. One column per faction (`.chg-grid`, Armada at the left): a unit and its counterparts in one row (`changeGroup`), the rows by name, first the ones with an Armada unit. One faction only, or up to 900 px: a plain list.
-- **Filters:** the choice of units (section 3; all five factions always offered, one without an entry pale), and after To in this order: the search, **Value** (only units in which it changed), then two buttons with icons like the toolbar of the compare: **Scavenger copies** (off: a copy that changes with its unit is left out and counted) and **Vanilla** (the same switch `state.vanilla` as in the compare and the catalog: only units of the plain game, a removed unit in the list of the version From, the others in To; only Armada, Cortex and Legion offered; Scavenger copies grey). Not part of the address.
+- **Filters:** the choice of units (section 3; all five factions always offered, one without an entry pale), and after To in this order: the search, **Value** (only units in which it changed), then two buttons with icons like the toolbar of the compare (on a phone: Value and the two buttons behind one button **Filter**, which says how many are on): **Scavenger copies** (off: a copy that changes with its unit is left out and counted) and **Vanilla** (the same switch `state.vanilla` as in the compare and the catalog: only units of the plain game, a removed unit in the list of the version From, the others in To; only Armada, Cortex and Legion offered; Scavenger copies grey). Not part of the address.
+- **The text at the top:** on a phone only its first line, with **more** (`chg-intro`).
+- **A long name** breaks into a second line (not cut off); the tags Option and removed go behind it.
 - **Weapons:** a unit with more than one weapon also lists the changes of each weapon (`weaponFields`: "J7Laser (BeamLaser): DPS", a dashed frame) and the weapons it got or lost; **Value** finds them by the value (DPS finds the DPS of a weapon too).
 - **Engine only:** values that differ only because the engine changed (`engineOnly`) are named in a note, not listed.
 - **A click on a unit** opens the compare with the unit before and after, side by side.
@@ -157,13 +159,17 @@ As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion
 `isNarrow()`: up to 900 px, `isPhone()`: up to 600 px; the rules at the end of `style.css`. The page is never wider than the screen.
 
 - **Up to 900 px:** the unit selection comes up from the bottom edge with **+ Add units** (**Done** closes it); a column is moved with two arrow buttons instead of the grip; the pictures are 200 px and the page scrolls.
-- **Up to 600 px:** two columns on the screen; the header without the word Favorites; the name of a value above its bar; the toolbar as icons in one line; the head of a column in one line: faction, the **Ref** block and a menu (three dots, 36 px; the menu has ± and % as two entries); pictures 104 px (72 px in a window up to 500 px high); the table with the name of a value in a line above its values.
+- **Up to 600 px:** two columns on the screen; the header without the word Favorites; the name of a value above its bar; the toolbar as icons in one line, a small word below each (shorter words where the long one does not fit: Bars, Scav, Saved; `PHONE_LABELS`; not in a window up to 500 px high); the head of a column in one line: faction, the **Ref** block and a menu (three dots, 36 px; the menu has ± and % as two entries); pictures 104 px (72 px in a window up to 500 px high); the table with the name of a value in a line above its values.
 - **The menu of a column** (`menuHtml`): a sheet from the bottom with one entry per tool, each with a line that says what it does: reference, all values, versions, counterparts, counters, move, the game version, remove.
 - **Two columns and a strip:** a column is half the screen less 25 px (`--colmin`), so that a strip of the next column shows under the narrow arrow at the right edge: the arrow does not cover the values of the second column.
 - **Snapping** (with a finger, `.touch`): the columns snap to their start after a swipe; the start of the page is a snap point as well (the head of the Ref column), else a Ref at the left made the columns jump sideways on load.
 - **Catalog:** three units per row, the categories in one row to swipe; **Changes:** one column, the selects as wide as the screen.
 - **Header:** two lines up to 900 px (brand, game version, GitHub, Help; then the pages), from 360 px on; above it one line (the label "Game version" up to 1400 px and the words GitHub and Help up to 1180 px left out). The brand is never broken into two lines.
 - **Up to 900 px (a tablet):** the names of the values in a column of 116 px, so that "Seconds per shot" is not cut off.
+- **Used with a finger** (`pointer: coarse`, also a tablet wider than 600 px): the buttons of a column 38 px (Ref, ±, %, move, versions, remove), the counterparts and the selects of a column higher; in the header the pages, Favorites, Help and GitHub at least 36 to 40 px high.
+- **Back** (`syncLayer`): what is open over the page (the values of a unit, the menu of a column, the unit selection from the bottom, Favorites, a question) adds a step to the history of the browser: the Back button of a phone closes it and stays on the page. Closed with a button, the step is taken back (no steps pile up); a change made while it was open (a column moved, a unit added) stays.
+- **iPhone and iPad:** `maximum-scale=1` is added to the viewport there, so that Safari does not zoom in when a search field or a list gets the focus (Safari still zooms with two fingers); not in other browsers, where it would stop that zoom.
+- **Heights:** the values of a unit and the unit selection from the bottom use `dvh` (the height without the address bar of the phone).
 
 ## 5. Running it
 

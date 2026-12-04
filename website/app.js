@@ -43,7 +43,7 @@ const STATS = [
 const app = document.getElementById('app');
 const state = {
   units: {}, counterpart: {}, versions: [], version: '', versionDir: '', baseDir: '', diffs: {}, merged: {}, versionsMode: false,
-  changes: { faction: 'all', category: '', tiers: new Set(), key: '', search: '', scav: false }, page: 'catalog', faction: 'arm', category: 'bots', search: '', tiers: new Set(),
+  changes: { faction: 'all', category: '', tiers: new Set(), key: '', search: '', scav: false, intro: false, filters: false }, page: 'catalog', faction: 'arm', category: 'bots', search: '', tiers: new Set(),
   view: load('view', 'grid'),
   columns: [], scav: false, vanilla: false, refPct: load('refMode', 'abs') === 'pct', table: load('table', 'no') === 'yes', pick: { faction: 'arm', category: 'bots', search: '', tiers: new Set(), weapon: '' }, pickOpen: load('pickOpen', 'yes') === 'yes',
 };
@@ -239,13 +239,14 @@ async function start() {
   try { state.counters = (await loadJson('counters.json')).counters; } catch { state.counters = {}; }   // unit -> the units that counter it (exporter/export_counters.py)
   try { state.unitFiles = await loadJson('unitfiles.json'); } catch { state.unitFiles = null; }   // unit -> its Lua file in the game's repository (exporter/export_unitfiles.py)
   try { state.vanillaSteps = (await loadJson('vanilla.json')).versions; } catch { state.vanillaSteps = null; }   // the units of the plain game (exporter/export_vanilla.py)
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => { if (quietHash && location.href === quietHash) { quietHash = ''; return; } route(); });
   route();
 }
 
 // ------------------------------------------------------------------ the address: #/catalog/<faction>/<category>, #/compare/<unit>,<unit>?view=table|graphic&scav=1&ref=<unit>
 function route() {
   state.menu = state.detail = null;
+  layerUp = false;   // a new page: the step of something that was open stays in the history (Back shows the page as it was)
   const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
   const [page, a, b] = path.split('/'), params = new URLSearchParams(query);
   if (page === 'help') state.page = 'help';
@@ -344,7 +345,30 @@ function compareLink() {
   if (state.versionsMode) params.set('versions', '1');
   return '#/compare/' + chosenUnits().join(',') + '?' + params;
 }
-function keepAddress() { if (state.page === 'compare') history.replaceState(null, '', compareLink()); }
+function keepAddress() { if (state.page === 'compare') { history.replaceState(layerUp ? { layer: true } : null, '', compareLink()); if (layerUp) layerHref = location.href; } }
+
+// an iPhone or iPad zooms into the page when a field with a font under 16 px gets the focus (the search, the version lists): maximum-scale stops only that
+// zoom there (Safari still lets the user zoom with two fingers); other browsers are left alone, where maximum-scale would stop the zoom with two fingers
+if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+  document.querySelector('meta[name="viewport"]').content = 'width=device-width, initial-scale=1, maximum-scale=1';
+
+// the Back button (of a phone above all) closes what is open over the page: the values of a unit, the menu of a column, the unit selection from the bottom
+// edge, the favorites, a question. Opening one adds a step to the history of the browser; closing it with a button takes that step back again
+let layerUp = false, closing = false, layerHref = '', quietHash = '', linkClick = false;
+const layerOpen = () => !!(state.menu || state.detail || state.ask || state.favOpen || (state.sheet && state.page === 'compare'));
+function syncLayer() {
+  if (layerOpen() && !layerUp) { history.pushState({ layer: true }, '', location.href); layerUp = true; layerHref = location.href; }
+  else if (!layerOpen() && layerUp) { layerUp = false; if (linkClick) return; closing = true; history.back(); }   // a link was clicked: it makes a step of its own
+}
+window.addEventListener('click', e => { if (e.target.closest && e.target.closest('a[href]:not([data-a])')) { linkClick = true; setTimeout(() => { linkClick = false; }); } }, true);
+window.addEventListener('popstate', () => {
+  if (!layerUp && !closing) return;
+  const back = layerUp; layerUp = closing = false;
+  if (location.href !== layerHref) { quietHash = layerHref; history.replaceState(null, '', layerHref); setTimeout(() => { quietHash = ''; }, 500); }   // the address as it was shown
+  if (!back) return;
+  state.menu = state.detail = state.ask = null; state.favOpen = false;
+  if (state.sheet) { state.sheet = false; render(); } else { renderNav(); renderOverlay(); }
+});
 
 // ------------------------------------------------------------------ frame
 function render() {
@@ -386,6 +410,8 @@ function renderNav() {
   document.getElementById('version').innerHTML = state.page === 'changes' || state.page === 'help' ? '' : state.versions.length > 1
     ? `<span class="v-label">Game version</span> <select data-change="version" class="${state.versionDir === newestDir() ? '' : 'old'}" title="${state.versionDir === newestDir() ? '' : 'An OLDER game version is shown (gold): the values are those of that time. Loading the page again shows the newest one. '}"The game version of the catalog and of the columns that have no version of their own; base: the first version, every later one lists only what changed against the one before (n changed: units)">${versionOptions(note)}</select>`
     : `<span class="v-label">Game version</span> ${esc(versionLabel(versionOf(state.versionDir)))}`;
+
+  syncLayer();
 }
 
 // ------------------------------------------------------------------ catalog
@@ -564,14 +590,16 @@ function renderChanges() {
   const c = state.changes;
   const select = (kind, label, options) => `<label>${label} <select data-change="${kind}">${options}</select></label>`;
   app.innerHTML = `<div class="changes"><div class="title"><h1>Changes</h1></div>
-    <p class="chg-intro">What changed in the game between two versions. Choose <b>From</b> and <b>To</b>: the list shows every unit whose values differ, one column per faction, a unit and its counterparts in the other factions in one row, as <s>old</s> → <b>new</b> (<b class="good">green</b>: better for the unit, <b class="bad">red</b>: worse). A click on a unit opens both versions side by side.</p>
+    <div class="chg-introrow"><p class="chg-intro${c.intro ? ' open' : ''}">What changed in the game between two versions. Choose <b>From</b> and <b>To</b>: the list shows every unit whose values differ, one column per faction, a unit and its counterparts in the other factions in one row, as <s>old</s> → <b>new</b> (<b class="good">green</b>: better for the unit, <b class="bad">red</b>: worse). A click on a unit opens both versions side by side.</p><button class="chg-more" data-a="chg-intro" aria-expanded="${c.intro}">${c.intro ? 'less' : 'more'}</button></div>
     <div class="controls">${(() => {   // one step older or newer: From and To both move by one version (quick to click through the patches)
       const i = indexOf(state.changesFrom), j = indexOf(state.changesTo), last = state.versions.length - 1;
       return `<span class="tb-group chg-step"><button class="btn" data-a="chg-step" data-v="-1" title="One version older: From and To one step back" aria-label="One version older" ${i > 0 ? '' : 'disabled'}>&#9664;<span class="lb">Older</span></button><button class="btn" data-a="chg-step" data-v="1" title="One version newer: From and To one step on" aria-label="One version newer" ${j < last ? '' : 'disabled'}><span class="lb">Newer</span>&#9654;</button></span>`;
     })()}${select('chg-from', 'From', versionOptions(v => v.base ? ' (base)' : '', state.changesFrom, state.versions.slice(0, -1)))}${select('chg-to', 'To', versionOptions(v => ` (${v.changed} changed)`, state.changesTo, state.versions.slice(1)))}
       <span class="chg-br"></span><input class="search" data-input="chg-search" placeholder="Search unit, or &lt;codename&gt;" value="${esc(c.search)}">
-      <label>Value <select data-change="chg-key"><option value="">Any</option>${CHANGE_KEYS.map(s => `<option value="${s.key}" ${c.key === s.key ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}</select></label>
-      <span class="tb-group chg-tg"><button class="btn tg${c.scav && !state.vanilla ? ' on' : ''}" data-a="chg-scav" aria-pressed="${c.scav && !state.vanilla}" ${state.vanilla ? 'disabled' : ''} title="${state.vanilla ? 'Scavenger copies: not with Vanilla (they are not units of the plain game)' : 'Every unit has a Scavenger copy that changes with it: on, the copies are listed too; off, they are left out (and counted). Press again to switch.'}">${ICONS.scav}<span class="lb">Scavenger copies</span></button>${state.vanillaSteps ? `<button class="btn tg${state.vanilla ? ' on' : ''}" data-a="vanilla" aria-pressed="${state.vanilla}" title="Vanilla: only the units of the plain game, Armada, Cortex and Legion, as the commanders can build them (no Scavengers, Raptors, no units of a game option such as Tech Split); also in the compare and the catalog. Press again to show all units.">${ICONS.vanilla}<span class="lb">Vanilla</span></button>` : ''}</span></div>
+      ${(() => { const on = [c.key, c.scav && !state.vanilla, state.vanilla].filter(Boolean).length;   // a phone: the filters behind one button (style.css, .chg-filt)
+        return `<button class="btn chg-filt-btn${on ? ' on' : ''}" data-a="chg-filters" aria-expanded="${c.filters}">${ICONS.filter}<span>Filter${on ? ` · ${on} on` : ''}</span><span class="chg-arrow">${c.filters ? '&#9650;' : '&#9660;'}</span></button>`; })()}
+      <span class="chg-filt${c.filters ? ' open' : ''}"><label>Value <select data-change="chg-key"><option value="">Any</option>${CHANGE_KEYS.map(s => `<option value="${s.key}" ${c.key === s.key ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}</select></label>
+      <span class="tb-group chg-tg"><button class="btn tg${c.scav && !state.vanilla ? ' on' : ''}" data-a="chg-scav" aria-pressed="${c.scav && !state.vanilla}" ${state.vanilla ? 'disabled' : ''} title="${state.vanilla ? 'Scavenger copies: not with Vanilla (they are not units of the plain game)' : 'Every unit has a Scavenger copy that changes with it: on, the copies are listed too; off, they are left out (and counted). Press again to switch.'}">${ICONS.scav}<span class="lb">Scavenger copies</span></button>${state.vanillaSteps ? `<button class="btn tg${state.vanilla ? ' on' : ''}" data-a="vanilla" aria-pressed="${state.vanilla}" title="Vanilla: only the units of the plain game, Armada, Cortex and Legion, as the commanders can build them (no Scavengers, Raptors, no units of a game option such as Tech Split); also in the compare and the catalog. Press again to show all units.">${ICONS.vanilla}<span class="lb">Vanilla</span></button>` : ''}</span></span></div>
     <div id="chg-body">${changesListHtml()}</div></div>`;
 }
 
@@ -647,6 +675,10 @@ function renderHelp() {
     <h2>Search</h2>
     <ul>${item('Words', 'find the start of a word in the name or the description: <i>tank</i>, <i>anti-air</i>.')}
       ${item('&lt;codename', 'finds units by their name in the game files: <i>&lt;armpw</i>.')}</ul></div>`;
+  // the contents below the first lines: a button per part jumps to it (the page is long on a phone; the address with #/help is the page, no anchors)
+  const heads = [...app.querySelectorAll('.help h2')];
+  app.querySelector('.help .lead').insertAdjacentHTML('afterend', `<nav class="help-toc" aria-label="Contents">${heads.map((h, i) =>
+    `<button data-a="help-jump" data-v="${i}">${esc(h.textContent.replace(/ \(.*\)$/, ''))}</button>`).join('')}</nav>`);
 }
 
 // ------------------------------------------------------------------ compare
@@ -755,8 +787,10 @@ function toolbarHtml() {
     ${group(btn('fav-save', ICONS.star, fav ? 'Favorite' : 'Save', fav ? 'This selection is a favorite: press to remove it' : 'Save this selection of units as a favorite (list: Favorites at the top)', { on: fav, off: !!any, cls: 'fav-star tg' }),
       btn('export', ICONS.export, 'Export', 'Export the units shown with their values: a CSV or Excel file', { off: !!any }),
       btn('share', ICONS.share, 'Share', 'Share this comparison: copies its link (on a phone: the share menu)', { off: !!any, cls: 'share' }))}
-    </div>`;
+    </div>`.replace(/<span class="lb">(Graphic|\+ Scav|Favorite)<\/span>/g, (all, label) => `<span class="lb long">${label}</span><span class="lb-s">${PHONE_LABELS[label]}</span>`);
 }
+// a phone shows a word below each icon: shorter words where the button is too narrow for the long one (style.css, .lb-s)
+const PHONE_LABELS = { Graphic: 'Bars', '+ Scav': 'Scav', Favorite: 'Saved' };
 
 // scrolled down, the names of the units are out of view: a narrow line at the top of the window says which column is which (it follows the columns sideways)
 function updatePin() {
@@ -1265,6 +1299,7 @@ function renderOverlay() {
   overlay.innerHTML = state.ask === 'export' ? exportHtml() : state.ask ? askHtml() : state.detail ? detailHtml(state.detail) : c ? menuHtml(c) : '';
   if (state.ask) overlay.querySelector('[data-a="clear-yes"], [data-a="export-xlsx"]').focus();
   document.body.classList.toggle('modal', overlay.innerHTML !== '');
+  syncLayer();
 }
 // Export: the units shown with their values as a file, CSV or Excel (.xlsx), laid out as the table: one row per value, one column per unit, the heads of the
 // columns in the first rows. Numbers as numbers (the build time raw, as on the page), not as the text on the page; with a Ref the differences follow in a block below
@@ -1427,6 +1462,7 @@ const showLastColumn = () => { const s = app.querySelector('.cmp-scroll'); s.scr
 
 const actions = {
   'col-menu'(v, el) { state.menu = columnOf(el).id; renderOverlay(); },
+  'help-jump'(v) { app.querySelectorAll('.help h2')[v].scrollIntoView({ behavior: 'smooth' }); },
   'overlay-close'() { state.menu = state.detail = state.ask = null; renderOverlay(); },
   detail(v) { state.detail = v; state.menu = null; renderOverlay(); },
   'detail-toggle'() {
@@ -1454,6 +1490,8 @@ const actions = {
   view(v) { state.view = v; save('view', v); renderCatalog(); },
   'intro-close'() { save('intro', 'no'); renderCatalog(); },
   // the page Changes: the buttons above the list (a faction, a kind of unit, the tech levels)
+  'chg-intro'() { state.changes.intro = !state.changes.intro; renderChanges(); },
+  'chg-filters'() { state.changes.filters = !state.changes.filters; renderChanges(); },
   'chg-scav'() { state.changes.scav = !state.changes.scav; renderChanges(); },
   'chg-step'(v) {   // From and To one version older or newer (the filters stay)
     const by = Number(v), i = indexOf(state.changesFrom) + by, j = indexOf(state.changesTo) + by;
@@ -1529,7 +1567,7 @@ const actions = {
     for (const c of displayColumns()) c.ref = tokenOf(c) === f.ref;
     state.refPct = !!f.pct;
     state.favOpen = false;
-    if (location.hash === compareLink()) render(); else location.hash = compareLink();   // the address change shows the page
+    if (location.hash === compareLink()) render(); else { layerUp = false; location.hash = compareLink(); }   // the address change shows the page (a new step: the one of the favorites stays)
   },
   undo() { step(undoStack, redoStack); },
   redo() { step(redoStack, undoStack); },
