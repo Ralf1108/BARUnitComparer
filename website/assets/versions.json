@@ -619,8 +619,17 @@
    "date": "2026-11-25",
    "changed": 11,
    "engine": "2026.07.04"
+  },
+  {
+   "version": "test-32159-bd98fc0",
+   "dir": "test-32159-bd98fc0",
+   "file": "units-test-32159-bd98fc0.diff.json.gz",
+   "date": "2026-12-03",
+   "changed": 9,
+   "removed": 48,
+   "engine": "2026.07.04"
   }
  ],
  "history": "history.json.gz",
- "checkedUpTo": "test-32113-d865897"
+ "checkedUpTo": "test-32159-bd98fc0"
 }
