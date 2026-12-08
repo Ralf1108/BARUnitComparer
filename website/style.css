@@ -2,7 +2,7 @@
 :root {
   --bg: #000; --card: #070707; --panel: #161616; --line: #262626; --text: #f2f2f2; --muted: #8d8d8d; --gold: #f0b95a;
   --arm: rgb(90, 140, 235); --cor: rgb(235, 85, 75); --leg: rgb(130, 218, 105); --scv: rgb(175, 105, 225); --rap: rgb(20, 20, 20);
-  --all: rgb(235, 235, 235);   /* All factions (catalog, Changes): white, a colour of its own, no faction has it */
+  --all: var(--gold);   /* All factions (catalog, Changes): the gold of the hints (New here?), no faction has it */
 }
 /* --accent: colour of names and active buttons; --accent-text: the same as readable text on black; --on-accent: text on an active button (dark: white on the
    colours of the factions is too weak, under 4.5:1) */
@@ -586,7 +586,7 @@ body.modal { overflow: hidden; }
 .filt-fac .zero:not(.active) { opacity: .45; }
 .filt small { display: inline-block; min-width: 3.3ch; font-size: 11px; font-weight: 400; opacity: .7; font-variant-numeric: tabular-nums; text-align: left; }   /* the counts take the same room whatever the number: the buttons do not move when it changes */
 .filt .tabs { align-self: stretch; }
-.f-none { --accent: var(--all); --accent-text: var(--all); --on-accent: #0a0a0a; --accent-line: var(--all); }   /* all factions: white */
+.f-none { --accent: var(--all); --accent-text: var(--all); --on-accent: #0a0a0a; --accent-line: var(--all); }   /* all factions: gold */
 /* the unit selection of the compare: the same, smaller and from the left */
 .filt.small { align-items: stretch; }
 .filt.small .filt-row { justify-content: space-between; padding: 0; gap: 4px 8px; } .filt.small .filt-fac { justify-content: flex-start; }
@@ -597,7 +597,7 @@ body.modal { overflow: hidden; }
   .filt-row { padding: 4px 8px 0; gap: 4px 10px; } .filt-fac :is(a, button) { padding: 5px 9px; font-size: 14px; }
   .filt.small .tabs { padding: 6px 0 2px; }
 }
-.f-none .tabs .active { font-weight: 500; } .f-none .tabs .active svg { fill: var(--on-accent); }   /* white on the white of All factions: dark */
+.f-none .tabs .active { font-weight: 500; } .f-none .tabs .active svg { fill: var(--on-accent); }   /* on the gold of All factions: dark */
 
 /* ------------------------------------------------ the toolbar of the compare (toolbarHtml): groups of buttons with icons, a lit button is a switch that is on */
 .cmp-clear { align-items: center; gap: 10px; padding-top: 10px; }
