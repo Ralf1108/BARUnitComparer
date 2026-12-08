@@ -52,7 +52,7 @@ const STATS = [
 const app = document.getElementById('app');
 const state = {
   units: {}, counterpart: {}, versions: [], version: '', versionDir: '', baseDir: '', diffs: {}, merged: {}, versionsMode: false,
-  changes: { faction: 'all', category: '', tiers: new Set(), key: '', search: '', scav: false, intro: false, filters: false }, page: 'catalog', faction: 'arm', category: 'bots', search: '', tiers: new Set(),
+  changes: { faction: 'all', category: '', tiers: new Set(), key: '', search: '', scav: false, intro: false, filters: false }, page: 'catalog', faction: 'all', category: 'bots', search: '', tiers: new Set(),
   view: load('view', 'grid'),
   columns: [], scav: false, vanilla: false, refPct: load('refMode', 'abs') === 'pct', table: load('table', 'no') === 'yes', pick: { faction: 'arm', category: 'bots', search: '', tiers: new Set(), weapon: '' }, pickOpen: load('pickOpen', 'yes') === 'yes',
 };
@@ -301,7 +301,7 @@ function route() {
     if (ref) state.refPct = params.get('diff') === 'pct';   // a link without a Ref keeps the mode chosen last
   } else {
     state.page = 'catalog';
-    if (FACTIONS.some(f => f.id === a)) state.faction = a;
+    if (a === 'all' || FACTIONS.some(f => f.id === a)) state.faction = a;   // all: every faction in one list
     if (CATEGORIES.some(c => c.id === b)) state.category = b;
   }
   render();
@@ -462,7 +462,7 @@ function filterHtml(o) {
     return href ? `<a class="${c}" href="${href}">${inner}</a>` : `<button class="${c}" data-a="${o.act}-${kind}" data-v="${v}">${inner}</button>`;
   };
   return `<div class="filt${o.small ? ' small' : ''}">
-    <div class="filt-row"><div class="filt-fac">${o.allFactions ? el('faction', 'all', 'f-none', o.faction === 'all', o.allFactions) : ''}${o.factions.map(f => el('faction', f.id, `f-${f.id}${f.n === 0 ? ' zero' : ''}`, f.id === o.faction, f.name + num(f.n))).join('')}</div>
+    <div class="filt-row"><div class="filt-fac">${o.allFactions ? el('faction', 'all', 'f-none', o.faction === 'all', o.allFactions + num(o.allN)) : ''}${o.factions.map(f => el('faction', f.id, `f-${f.id}${f.n === 0 ? ' zero' : ''}`, f.id === o.faction, f.name + num(f.n))).join('')}</div>
       <span class="seg small" title="Tech levels: only the units of the levels that are pressed (none pressed: all)">${[1, 2, 3].map(n => `<button data-a="${o.tier}" data-v="${n}" class="${o.tiers.has(n) ? 'active' : ''}">T${n}</button>`).join('')}</span></div>
     <div class="tabs">${o.allCats ? el('category', '', '', !o.category, `${ALL_KINDS}<span>${o.allCats}</span>`) : ''}${o.cats.map(k => el('category', k.id, '', k.id === o.category, `${k.icon}<span>${k.long}${num(k.n)}</span>`)).join('')}</div></div>`;
 }
@@ -471,27 +471,28 @@ function catalogUnits() {
   const search = state.search.trim().toLowerCase();
   return Object.keys(state.units).filter(n => {
     const u = state.units[n];
-    if (u.faction !== state.faction || (state.tiers.size && !state.tiers.has(u.tech))) return false;
+    if ((state.faction !== 'all' && u.faction !== state.faction) || (state.tiers.size && !state.tiers.has(u.tech))) return false;
     if (state.versionsMode && !hasVersions(n)) return false;   // the button Versions: only units with at least 2 versions
     if (!vanillaOk(n)) return false;   // Vanilla: only the units of the plain game
     return search ? matchUnit(n, u, search) : u.category === state.category;
-  }).sort((a, b) => isInternal(a) - isInternal(b) || byTech(state.units[a], state.units[b]));
+  }).sort((a, b) => isInternal(a) - isInternal(b) || (state.faction === 'all' && factionOrder(state.units[a]) - factionOrder(state.units[b])) || byTech(state.units[a], state.units[b]));   // all factions: faction by faction
 }
 // the number behind a faction and a kind of unit in the catalog: its units with the other filters as they are (tech levels, Changed, Vanilla; not the search)
 const catalogCount = (faction, category) => Object.keys(state.units).filter(n => { const u = state.units[n];
-  return u.faction === faction && u.category === category && (!state.tiers.size || state.tiers.has(u.tech)) && (!state.versionsMode || hasVersions(n)) && vanillaOk(n); }).length;
+  return (faction === 'all' || u.faction === faction) && u.category === category && (!state.tiers.size || state.tiers.has(u.tech)) && (!state.versionsMode || hasVersions(n)) && vanillaOk(n); }).length;
 // does the faction have a unit of this category in the version shown (a category without units is not offered)
-const hasUnits = (faction, category, vanilla = false) => Object.entries(state.units).some(([n, u]) => u.faction === faction && u.category === category && (!vanilla || isVanilla(n)));
+const hasUnits = (faction, category, vanilla = false) => Object.entries(state.units).some(([n, u]) => (faction === 'all' || u.faction === faction) && u.category === category && (!vanilla || isVanilla(n)));
 // a unit the game has no name for (its name is its code name): test and helper units, listed last
 const isInternal = n => state.units[n].name === n;
+const factionOrder = u => { const i = FACTIONS.findIndex(f => f.id === u.faction); return i < 0 ? 99 : i; };
 
 function renderCatalog() {
-  const f = state.faction, cat = CATEGORIES.find(c => c.id === state.category);
-  document.title = `${factionName(f)} ${cat.name} - BAR Unit Comparer`;
-  app.innerHTML = `<div class="f-${f}">
+  const f = state.faction, cat = CATEGORIES.find(c => c.id === state.category), all = f === 'all';
+  document.title = `${all ? 'All factions' : factionName(f)} ${cat.name} - BAR Unit Comparer`;
+  app.innerHTML = `<div class="f-${all ? 'none' : f}">
     ${load('intro', 'yes') === 'yes' ? `<p class="intro"><span><b>New here?</b> Click the units you want to compare, then press <b>Compare</b> at the bottom of the page. Hold a unit (or right-click it) to see its values.${state.versions.length > 1 ? '<br>What a patch changed: <a href="#/changes">Changes</a>' : ''}<br><a href="#/help">How it works</a></span><button data-a="intro-close" title="Hide this line" aria-label="Hide this line">&#10005;</button></p>` : ''}
-    <div class="title"><b>${factionName(f)}</b><h1>${cat.name}</h1></div>
-    ${filterHtml({ faction: f, category: state.category, tiers: state.tiers, factions: (state.vanilla ? FACTIONS.filter(x => VANILLA_FACTIONS.includes(x.id)) : FACTIONS).map(x => ({ ...x, n: catalogCount(x.id, state.category) })),
+    <div class="title"><b>${all ? 'All factions' : factionName(f)}</b><h1>${cat.name}</h1></div>
+    ${filterHtml({ faction: f, category: state.category, tiers: state.tiers, allFactions: 'All factions', allN: catalogCount('all', state.category), factions: (state.vanilla ? FACTIONS.filter(x => VANILLA_FACTIONS.includes(x.id)) : FACTIONS).map(x => ({ ...x, n: catalogCount(x.id, state.category) })),
       cats: CATEGORIES.filter(c => c.id === state.category || hasUnits(f, c.id, state.vanilla)).map(c => ({ ...c, n: catalogCount(f, c.id) })), tier: 'tier',
       href: (kind, v) => kind === 'faction' ? `#/catalog/${v}/${state.category}` : `#/catalog/${f}/${v}` })}
     <div class="controls">
@@ -511,18 +512,18 @@ function renderCatalogUnits() {
   // under the name: the description; a unit without a name says so; two units with the same name also show their code names
   const descOf = n => isInternal(n) ? 'Internal unit (the game has no name for it)' : state.units[n].description;
   const codeOf = n => names[state.units[n].name] > 1 && !isInternal(n) ? `<small class="code">${esc(n)}</small>` : '';
-  if (!list.length) { box.innerHTML = `<p class="empty">${state.vanilla && !VANILLA_FACTIONS.includes(state.faction) ? 'Vanilla shows only Armada, Cortex and Legion.' : 'No units here.'}</p>`; return; }
+  if (!list.length) { box.innerHTML = `<p class="empty">${state.vanilla && !['all', ...VANILLA_FACTIONS].includes(state.faction) ? 'Vanilla shows only Armada, Cortex and Legion.' : 'No units here.'}</p>`; return; }
   if (state.view === 'list') {
     box.innerHTML = `<div class="list"><div class="row head"><span>Tech</span><span></span><span></span><span>Name</span><span class="opt">Description</span><span class="num opt">Metal</span><span class="num opt">Energy</span><span class="num opt">Hitpoints</span><span class="num">DPS</span></div>${list.map(n => {
       const u = state.units[n];
-      return `<div class="row ${chosen.has(n) ? 'selected' : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(chosen.has(n))} title="${chosen.has(n) ? 'In the comparison: press to take it out' : 'Add to the comparison'}"><span class="tier t${u.tech}">T${u.tech}</span>${iconTag(u) || '<span></span>'}${pictureTag(n)}
+      return `<div class="row ${chosen.has(n) ? 'selected' : ''}${state.faction === 'all' ? ` f-${u.faction}` : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(chosen.has(n))} title="${chosen.has(n) ? 'In the comparison: press to take it out' : 'Add to the comparison'}"><span class="tier t${u.tech}">T${u.tech}</span>${iconTag(u) || '<span></span>'}${pictureTag(n)}
         <span>${esc(u.name)} ${codeOf(n)} ${optionTag(n, u)}${versionsTag(n)}</span><span class="desc">${esc(descOf(n))}</span><span class="num opt">${whole(u.metal)}</span><span class="num opt">${whole(u.energy)}</span><span class="num opt">${whole(u.hitpoints)}</span><span class="num">${u.dps ? whole(u.dps) : ''}</span></div>`;
     }).join('')}</div>`;
     return;
   }
   box.innerHTML = `<div class="grid">${list.map(n => {
     const u = state.units[n], on = chosen.has(n);
-    return `<div class="card ${on ? 'selected' : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(on)} title="${esc(u.name)}: ${on ? 'in the comparison, press to take it out' : 'add to the comparison'}${isOptionUnit(n, u) ? ' (Option: not in a normal game, only with a game option such as Tech Split)' : ''}"><span class="tier t${u.tech}">T${u.tech}</span>${optionTag(n, u)}${versionsTag(n)}${iconTag(u)}${on ? '<span class="check">&#10003;</span>' : ''}${pictureTag(n)}
+    return `<div class="card ${on ? 'selected' : ''}${state.faction === 'all' ? ` f-${u.faction}` : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(on)} title="${esc(u.name)}: ${on ? 'in the comparison, press to take it out' : 'add to the comparison'}${isOptionUnit(n, u) ? ' (Option: not in a normal game, only with a game option such as Tech Split)' : ''}"><span class="tier t${u.tech}">T${u.tech}</span>${optionTag(n, u)}${versionsTag(n)}${iconTag(u)}${on ? '<span class="check">&#10003;</span>' : ''}${pictureTag(n)}
       <div class="name">${esc(u.name)}</div><div class="desc">${esc(descOf(n))}${codeOf(n)}</div></div>`;
   }).join('')}</div>`;
 }
@@ -1702,7 +1703,7 @@ const actions = {
     state.vanilla = !state.vanilla;
     if (state.vanilla && !VANILLA_FACTIONS.includes(state.pick.faction)) { state.pick.faction = 'arm'; state.pick.category = 'bots'; }
     if (state.vanilla && !['all', ...VANILLA_FACTIONS].includes(state.changes.faction)) state.changes.faction = 'all';
-    if (state.page === 'catalog' && state.vanilla && !VANILLA_FACTIONS.includes(state.faction)) { location.hash = `#/catalog/arm/${state.category}`; return; }   // the address change shows the page
+    if (state.page === 'catalog' && state.vanilla && !['all', ...VANILLA_FACTIONS].includes(state.faction)) { location.hash = `#/catalog/arm/${state.category}`; return; }   // the address change shows the page
     keepAddress(); render();
   },
   'col-counters'(v, el) {

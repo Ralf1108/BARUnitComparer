@@ -10,9 +10,9 @@ Look up and compare the units of [Beyond All Reason](https://www.beyondallreason
 
 ### Catalog
 
-Pick a faction, a tech level and a kind of unit, click the units you want, press **Compare**. The search finds units of all factions; **Changed** lists just the units that some patch changed, **Vanilla** only the units of the plain game (Armada, Cortex and Legion, no Epic units).
+Pick a faction (or **All factions**, the start), a tech level and a kind of unit, click the units you want, press **Compare**. The search finds units of all factions; **Changed** lists just the units that some patch changed, **Vanilla** only the units of the plain game (Armada, Cortex and Legion, no Epic units).
 
-[![The catalog: the bots of Armada](docs/catalog.png)](https://ralf1108.github.io/BARUnitComparer/)
+[![The catalog: the bots of all factions](docs/catalog.png)](https://ralf1108.github.io/BARUnitComparer/)
 
 <img src="docs/unitcard.png" width="230" align="right" alt="The unit card of Pawn: all values, the link to its Lua file, counterparts and counters">
 

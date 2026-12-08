@@ -239,7 +239,7 @@ try {
   await fresh.goto(base + '#/catalog/arm/bots');
   await fresh.waitForSelector('.filt .tabs a');
   const inCatalog = await parts();
-  check([inCompare, inCatalog].every(x => x[0] === 5 && x[1] === 3 && x[2] > 3 && x[3]), 'catalog and compare: the same choice of units (5 factions, 3 tech levels, the kinds of units in the next line)', `${inCompare} / ${inCatalog}`);
+  check([inCompare, inCatalog].every(x => x[1] === 3 && x[2] > 3 && x[3]) && inCompare[0] === 5 && inCatalog[0] === 6, 'catalog and compare: the same choice of units (5 factions, the catalog also All factions; 3 tech levels, the kinds of units in the next line)', `${inCompare} / ${inCatalog}`);
   if (versions.length > 1) {
     check(await fresh.locator('.intro a[href="#/changes"]').count() === 1, 'catalog: the line for the first visit links to Changes', '');
     await fresh.goto(base + '#/changes');
@@ -569,10 +569,10 @@ try {
   await page.goto(base + '#/catalog/scv/bots');
   await page.waitForSelector('.card');
   {
-    const look = () => page.evaluate(() => [location.hash, document.querySelectorAll('#units .card').length, [...document.querySelectorAll('.filt-fac a')].map(a => a.firstChild.textContent.trim()).join('/'), document.querySelectorAll('#units .mod-opt').length,
+    const look = () => page.evaluate(() => [location.hash, document.querySelectorAll('#units .card').length, [...document.querySelectorAll('.filt-fac a:not(.f-none)')].map(a => a.firstChild.textContent.trim()).join('/'), document.querySelectorAll('#units .mod-opt').length,
       Number(document.querySelector('.filt-fac a.active small')?.textContent), Number(document.querySelector('.tabs a.active small')?.textContent)]);
     await page.click('.controls [data-a="vanilla"]');
-    await page.waitForFunction(() => location.hash === '#/catalog/arm/bots' && document.querySelectorAll('.filt-fac a').length === 3);   // the page of Armada is drawn
+    await page.waitForFunction(() => location.hash === '#/catalog/arm/bots' && document.querySelectorAll('.filt-fac a:not(.f-none)').length === 3);   // the page of Armada is drawn
     const on = await look();
     await page.click('.card >> nth=0');
     const link = await page.getAttribute('.tray a.go', 'href');
@@ -868,6 +868,11 @@ try {
   await page.click('.detail [data-a="detail-toggle"]');
   check(await page.locator('.detail').count() === 0 && (await page.textContent('.tray span')).length > 0 && await page.evaluate(() => state.columns.length) === marked + 1, 'the unit shown can be added to the comparison from there', await page.evaluate(() => state.columns.length));
   await page.keyboard.press('Control+z');
+  // the catalog with all factions: more cards than one faction, each faction in it, the number behind the button is the number of cards
+  await page.goto(base + '#/catalog/all/bots'); await page.waitForSelector('.card');
+  const allCat = await page.evaluate(() => [document.querySelectorAll('#units .card').length, new Set([...document.querySelectorAll('#units .card')].map(c => [...c.classList].find(k => /^f-/.test(k)))).size,
+    Number(document.querySelector('.filt-fac a.active small')?.textContent), document.querySelector('.filt-fac a.active')?.firstChild.textContent.trim()]);
+  check(allCat[0] > 100 && allCat[1] >= 4 && allCat[2] === allCat[0] && allCat[3] === 'All factions', 'catalog: All factions lists the units of every faction, the number is the number of cards', allCat.join(' '));
   // the compare: a right-click on the picture of a column shows the card of that unit, with the links to its Lua file and its page on beyondallreason.info
   await page.goto(base + '#/compare/armpw,corak_scav'); await page.waitForSelector('.c-pic img');
   await page.locator('.c-pic img').nth(1).click({ button: 'right' });
