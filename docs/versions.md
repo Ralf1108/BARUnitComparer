@@ -123,7 +123,7 @@ turn rate, acceleration, and of the main weapon and each weapon edge effectivene
 (checked against the patch notes of 7 December 2026, beyondallreason.info microblog 215). 230 game versions exported (about 2.5 hours with the fast
 compression), 60 versions shown instead of 56: 4 changed only in the new values (projectile speed, air DPS), and a change now stands in the version in which
 it happened (before: in the next version shown). 56 pictures rendered again (their fingerprint did not match one in `website/assets`).
-**December 2026, second run** (`--folder cache/reexport2`): the damage of the self-destruct and the death explosion of every unit (`selfDDamage`,
+**December 2026, second run** (into `cache/reexport2`, then renamed to `cache/reexport`, the old run deleted; the full exports now about 5.4 GB): the damage of the self-destruct and the death explosion of every unit (`selfDDamage`,
 `deathDamage`); the game exporter writes both explosions with all their fields (`editor.selfDExplosion`, `editor.deathExplosion`), so that a later field of
 them needs only `reduce`.
 
