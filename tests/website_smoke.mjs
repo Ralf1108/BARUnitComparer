@@ -146,8 +146,8 @@ try {
       await page.click('.chooser [data-a="versions"]');   // in the unit selection, the only list it changes
       check(/versions=1/.test(await hash()), 'Changed units only: the link has versions=1', await hash());
       const n = await page.locator('[data-a="pick-add"]').count();
-      check(n > 0 && n < all && (await page.locator('.pick .pick-ver').count()) === n, 'Changed units only: the selection shows only units with at least 2 versions', `${n} / ${all}`);
-      const counts = await page.$$eval('.pick .pick-ver', e => e.map(x => Number(x.textContent)));
+      check(n > 0 && n < all && (await page.locator('.pick .ver-n').count()) === n, 'Changed units only: the selection shows only units with at least 2 versions', `${n} / ${all}`);
+      const counts = await page.$$eval('.pick .ver-n', e => e.map(x => Number(x.textContent)));
       check(counts.every(c => c >= 2), 'Changed units only: every unit shown has at least 2 versions', counts.slice(0, 8).join(','));
       await page.fill('[data-input="pick-search"]', `<${single[0]}>`);
       check(await page.locator('[data-a="pick-add"]').count() === 0, 'Changed units only: a unit with only one version is not listed', single[0]);
@@ -157,8 +157,9 @@ try {
       await page.click('.controls [data-a="versions"]');   // off: all units
       const catalogAll = await page.locator('.card').count();
       check(catalogFiltered < catalogAll, 'Changed units only: the catalog shows fewer units than without the filter', `${catalogFiltered} / ${catalogAll}`);
-      check(badges.length === catalogFiltered && badges.every(c => c >= 2) && await page.locator('.card .ver-n').count() === 0,
-        'Changed units only: each card of the catalog has a badge with its number of versions (off: none)', badges.slice(0, 8).join(','));
+      const badgesAll = await page.locator('.card .ver-n').count();
+      check(badges.length === catalogFiltered && badges.every(c => c >= 2) && badgesAll === catalogFiltered && await page.locator('.card .chg').count() === 0,
+        'Changed: each card of a unit with several versions has a gold circle with their number (also with the filter off), no tag "changed"', badges.slice(0, 8).join(','));
 
       // the button of a unit: grey without another version; with one it adds every newer version right of the unit
       await page.goto(base + `#/compare/${single[0]}?view=graphic`);

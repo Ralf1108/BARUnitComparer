@@ -169,7 +169,6 @@ img { display: block; }
 .pick img { width: 100%; max-width: 150px; aspect-ratio: 1; height: auto; object-fit: contain; margin: 0 auto; }
 .pick .tier { position: absolute; top: 3px; left: 3px; font-size: 11px; padding: 1px 4px; }
 .pick img.role { position: absolute; top: 4px; right: 5px; z-index: 1; width: 18px; height: 18px; max-width: none; aspect-ratio: auto; margin: 0; }   /* the role icon as on a card of the catalog */
-.pick .pick-ver ~ img.role { top: 24px; }   /* below the number of versions */
 
 .c-unit { text-align: center; }
 /* the picture shrinks with the height of the window, so that the stats and the footer fit without a scrollbar */
@@ -300,12 +299,12 @@ img { display: block; }
 .c-title .c-ver, th .c-ver { margin-left: 0; width: 100%; min-width: 0; max-width: 100%; background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-size: 12px; padding: 2px 4px; }
 th .c-ver { margin: 4px 0 0; display: block; }
 span.c-ver { border: 0; background: none; }
-.chg { position: absolute; top: 34px; left: 8px; z-index: 1; font-size: 11px; padding: 1px 5px; background: #3a2c10; color: var(--gold); }
-.row .chg { position: static; margin-left: 6px; }
 /* Changed: the number of versions of a unit (the catalog), below the icon at the right; in the list after the name */
-.ver-n { position: absolute; top: 34px; right: 8px; z-index: 1; font-size: 11px; padding: 1px 5px; background: #3a2c10; color: var(--gold); white-space: nowrap; }
-.row .ver-n { position: static; margin-left: 6px; }
-.pick-ver { position: absolute; top: 3px; right: 3px; font-size: 11px; padding: 1px 5px; background: #3a2c10; color: var(--gold); border-radius: 6px; }
+.ver-n { position: absolute; top: 36px; right: 11px; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--gold); color: #000; font-size: 11px; font-weight: 600; line-height: 1; cursor: help; }   /* the number of versions, below the role icon */
+.row .ver-n { position: static; margin-left: 6px; vertical-align: 1px; }
+.help .ver-n.help-ver { position: static; vertical-align: -4px; }
+.pick .ver-n { top: 26px; right: 4px; width: 18px; height: 18px; font-size: 10px; }
 .stat.changed label { color: var(--gold); }
 .stat.changed label::before { content: "\25CF  "; font-size: 9px; vertical-align: 2px; }
 .cmp-table th.changed { color: var(--gold); }
@@ -387,7 +386,7 @@ b.good { color: #5fdc7e; } b.bad { color: #ff6b62; }
   .controls { gap: 8px; padding: 8px; } .controls .search { order: -1; width: 100%; }
   .seg button { padding: 6px 10px; font-size: 13px; gap: 6px; } .seg.small button { padding: 6px 10px; } .toggle { font-size: 13px; gap: 6px; } .controls .btn { padding: 5px 10px; font-size: 13px; }
   .grid { padding: 4px 4px 90px; gap: 2px; } .card { width: calc(33.33% - 2px); min-height: 0; padding: 4px 2px 6px; } .card .pic { width: 100%; height: auto; aspect-ratio: 1; max-width: 120px; }
-  .card .name { margin-top: -14px; font-size: 12px; line-height: 1.15; } .card .desc { display: none; } .card .tier { top: 4px; left: 4px; font-size: 11px; padding: 1px 4px; } .card .role { top: 4px; right: 4px; width: 16px; height: 16px; } .check { top: 22px; right: 5px; } .chg { top: 22px; left: 4px; }
+  .card .name { margin-top: -14px; font-size: 12px; line-height: 1.15; } .card .desc { display: none; } .card .tier { top: 4px; left: 4px; font-size: 11px; padding: 1px 4px; } .card .role { top: 4px; right: 4px; width: 16px; height: 16px; } .card .ver-n { top: 24px; right: 3px; width: 18px; height: 18px; font-size: 10px; } .check { top: 22px; right: 5px; } .chg { top: 22px; left: 4px; }
   /* compare: two columns fit on the screen; the name of a value is above its bar */
   .cmp-kicker { display: none; } .cmp-clear { padding-top: 8px; }
   .cmp-body { padding: 8px 8px 70px; }

@@ -514,20 +514,19 @@ function renderCatalogUnits() {
     box.innerHTML = `<div class="list"><div class="row head"><span>Tech</span><span></span><span></span><span>Name</span><span class="opt">Description</span><span class="num opt">Metal</span><span class="num opt">Energy</span><span class="num opt">Hitpoints</span><span class="num">DPS</span></div>${list.map(n => {
       const u = state.units[n];
       return `<div class="row ${chosen.has(n) ? 'selected' : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(chosen.has(n))} title="${chosen.has(n) ? 'In the comparison: press to take it out' : 'Add to the comparison'}"><span class="tier t${u.tech}">T${u.tech}</span>${iconTag(u) || '<span></span>'}${pictureTag(n)}
-        <span>${esc(u.name)} ${codeOf(n)} ${changedTag(n)}${optionTag(n, u)}${versionsTag(n)}</span><span class="desc">${esc(descOf(n))}</span><span class="num opt">${whole(u.metal)}</span><span class="num opt">${whole(u.energy)}</span><span class="num opt">${whole(u.hitpoints)}</span><span class="num">${u.dps ? whole(u.dps) : ''}</span></div>`;
+        <span>${esc(u.name)} ${codeOf(n)} ${optionTag(n, u)}${versionsTag(n)}</span><span class="desc">${esc(descOf(n))}</span><span class="num opt">${whole(u.metal)}</span><span class="num opt">${whole(u.energy)}</span><span class="num opt">${whole(u.hitpoints)}</span><span class="num">${u.dps ? whole(u.dps) : ''}</span></div>`;
     }).join('')}</div>`;
     return;
   }
   box.innerHTML = `<div class="grid">${list.map(n => {
     const u = state.units[n], on = chosen.has(n);
     return `<div class="card ${on ? 'selected' : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(on)} title="${esc(u.name)}: ${on ? 'in the comparison, press to take it out' : 'add to the comparison'}${isOptionUnit(n, u) ? ' (Option: not in a normal game, only with a game option such as Tech Split)' : ''}"><span class="tier t${u.tech}">T${u.tech}</span>${optionTag(n, u)}${versionsTag(n)}${iconTag(u)}${on ? '<span class="check">&#10003;</span>' : ''}${pictureTag(n)}
-      ${changedTag(n)}<div class="name">${esc(u.name)}</div><div class="desc">${esc(descOf(n))}${codeOf(n)}</div></div>`;
+      <div class="name">${esc(u.name)}</div><div class="desc">${esc(descOf(n))}${codeOf(n)}</div></div>`;
   }).join('')}</div>`;
 }
-// Changed: how many game versions of the unit there are (each one a change of its values)
-const versionsTag = n => { const v = state.versionsMode ? versionsOf(n) : []; return v.length > 1 ? `<span class="ver-n" title="${v.length} versions of this unit: ${esc(v.map(shortVersion).join(', '))}">${v.length} versions</span>` : ''; };
-// a unit that changed in the version shown (against the version before)
-const changedTag = n => changedIn(state.versionDir, n) ? `<span class="chg" title="A value of this unit changed in this game version (against the version before, ${esc(shortVersion(versionBefore(state.versionDir)))})">changed</span>` : '';
+// how many game versions of the unit there are (each one a change of its values): a number in a gold circle below the role icon
+// (catalog and Select units, always; the tooltip names them)
+const versionsTag = n => { const v = versionsOf(n); return v.length > 1 ? `<span class="ver-n" title="${v.length} versions of this unit (its values changed ${v.length - 1} time${v.length > 2 ? 's' : ''}): ${esc(v.map(shortVersion).join(', '))}">${v.length}</span>` : ''; };
 
 function renderTray() {
   const units = chosenUnits(), tray = document.getElementById('tray');
@@ -702,7 +701,7 @@ function renderHelp() {
       ${item('List / Grid', 'pictures in a grid, or a list with the most important values in columns.')}
       ${item('Changed', '(in the catalog and in the unit selection of the compare) lists only the units that changed in some game version.')}
       ${item(`${ICONS.vanilla} Vanilla`, '(next to it) only the units of the plain game, Armada, Cortex and Legion; the same switch as in the compare.')}
-      ${item('changed', '(a tag on a unit) a value of this unit changed in the game version shown.')}
+      ${item('<span class="ver-n help-ver">3</span>', '(a gold circle below the icon of a unit, in the catalog and in Select units) the number of game versions of the unit: its values changed in some patch. Point at it to see the versions.')}
       ${item('Ctrl+Z', 'takes back the last click (Ctrl+Y: repeats it).')}</ul>
     <h2>The compare</h2>
     <ul>${[
@@ -1146,9 +1145,8 @@ function pickerHtml() {
   if (!list.length) return `<p class="empty">${state.pick.weapon ? 'No unit with this weapon here.' : state.versionsMode ? 'No unit with more than one version here.' : 'No units here.'}</p>`;
   return list.map(n => {
     const u = pickUnit(n), on = isShown(n);
-    const versions = state.versionsMode ? versionsOf(n) : [];
-    const what = (on ? 'is already in the comparison' : 'add a column') + (versions.length ? ` - ${versions.length} versions: ${versions.map(shortVersion).join(', ')}` : '');
-    return `<button class="pick ${on ? 'chosen' : ''}" data-a="pick-add" data-v="${esc(n)}" title="${esc(u.name)}: ${esc(u.description)} - ${esc(what)}"><span class="tier t${u.tech}">T${u.tech}</span>${versions.length ? `<span class="pick-ver">${versions.length}</span>` : ''}${iconTag(u)}${pictureTag(n, '', u)}${esc(u.name)}</button>`;
+    const what = on ? 'is already in the comparison' : 'add a column';
+    return `<button class="pick ${on ? 'chosen' : ''}" data-a="pick-add" data-v="${esc(n)}" title="${esc(u.name)}: ${esc(u.description)} - ${esc(what)}"><span class="tier t${u.tech}">T${u.tech}</span>${iconTag(u)}${versionsTag(n)}${pictureTag(n, '', u)}${esc(u.name)}</button>`;
   }).join('');
 }
 
