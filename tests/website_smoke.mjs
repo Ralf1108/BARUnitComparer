@@ -568,7 +568,8 @@ try {
   await page.goto(base + '#/catalog/scv/bots');
   await page.waitForSelector('.card');
   {
-    const look = () => page.evaluate(() => [location.hash, document.querySelectorAll('#units .card').length, [...document.querySelectorAll('.filt-fac a')].map(a => a.textContent.trim()).join('/'), document.querySelectorAll('#units .mod-opt').length]);
+    const look = () => page.evaluate(() => [location.hash, document.querySelectorAll('#units .card').length, [...document.querySelectorAll('.filt-fac a')].map(a => a.firstChild.textContent.trim()).join('/'), document.querySelectorAll('#units .mod-opt').length,
+      Number(document.querySelector('.filt-fac a.active small')?.textContent), Number(document.querySelector('.tabs a.active small')?.textContent)]);
     await page.click('.controls [data-a="vanilla"]');
     await page.waitForFunction(() => location.hash === '#/catalog/arm/bots' && document.querySelectorAll('.filt-fac a').length === 3);   // the page of Armada is drawn
     const on = await look();
@@ -580,6 +581,7 @@ try {
     check(on[2] === 'Armada/Cortex/Legion' && on[1] < off[1] && /vanilla=1/.test(link) && off[2].includes('Scavengers') && on[3] === 0 && off[3] > 0,
       'catalog: Vanilla shows only Armada, Cortex and Legion and fewer units, Compare takes it along; the tag Option only with Vanilla off',
       `${on} | ${link} | ${off}`);
+    check(off[4] === off[1] && off[5] === off[1] && on[4] === on[1], 'catalog: the numbers behind the faction and the kind shown are its number of cards (also with Vanilla)', `${off[4]} ${off[5]} ${off[1]} / ${on[4]} ${on[1]}`);
   }
   // a narrow window used with the mouse: the columns do not snap into place (that is for a swipe), the bar stays where it is dragged to
   await page.setViewportSize({ width: 800, height: 800 });

@@ -475,6 +475,9 @@ function catalogUnits() {
 }
 // does the faction have a unit of this category in the version shown (a category without units is not offered)
 const hasUnits = (faction, category, vanilla = false) => Object.entries(state.units).some(([n, u]) => u.faction === faction && u.category === category && (!vanilla || isVanilla(n)));
+// the number behind a faction and a kind of unit in the catalog: its units with the other filters as they are (tech levels, Changed, Vanilla; not the search)
+const catalogCount = (faction, category) => Object.keys(state.units).filter(n => { const u = state.units[n];
+  return u.faction === faction && u.category === category && (!state.tiers.size || state.tiers.has(u.tech)) && (!state.versionsMode || hasVersions(n)) && vanillaOk(n); }).length;
 // a unit the game has no name for (its name is its code name): test and helper units, listed last
 const isInternal = n => state.units[n].name === n;
 
@@ -484,7 +487,8 @@ function renderCatalog() {
   app.innerHTML = `<div class="f-${f}">
     ${load('intro', 'yes') === 'yes' ? `<p class="intro"><span><b>New here?</b> Click the units you want to compare, then press <b>Compare</b> at the bottom of the page. Hold a unit (or right-click it) to see its values.${state.versions.length > 1 ? '<br>What a patch changed: <a href="#/changes">Changes</a>' : ''}<br><a href="#/help">How it works</a></span><button data-a="intro-close" title="Hide this line" aria-label="Hide this line">&#10005;</button></p>` : ''}
     <div class="title"><b>${factionName(f)}</b><h1>${cat.name}</h1></div>
-    ${filterHtml({ faction: f, category: state.category, tiers: state.tiers, factions: state.vanilla ? FACTIONS.filter(x => VANILLA_FACTIONS.includes(x.id)) : FACTIONS, cats: CATEGORIES.filter(c => c.id === state.category || hasUnits(f, c.id, state.vanilla)), tier: 'tier',
+    ${filterHtml({ faction: f, category: state.category, tiers: state.tiers, factions: (state.vanilla ? FACTIONS.filter(x => VANILLA_FACTIONS.includes(x.id)) : FACTIONS).map(x => ({ ...x, n: catalogCount(x.id, state.category) })),
+      cats: CATEGORIES.filter(c => c.id === state.category || hasUnits(f, c.id, state.vanilla)).map(c => ({ ...c, n: catalogCount(f, c.id) })), tier: 'tier',
       href: (kind, v) => kind === 'faction' ? `#/catalog/${v}/${state.category}` : `#/catalog/${f}/${v}` })}
     <div class="controls">
       <span class="seg"><button data-a="view" data-v="list" class="${state.view === 'list' ? 'active' : ''}"><svg viewBox="0 0 26 20"><path d="M0 1h5v4H0zM8 1h18v4H8zM0 8h5v4H0zM8 8h18v4H8zM0 15h5v4H0zM8 15h18v4H8z"/></svg>List</button><button data-a="view" data-v="grid" class="${state.view === 'grid' ? 'active' : ''}"><svg viewBox="0 0 26 20"><path d="M0 1h5v4H0zM7 1h5v4H7zM14 1h5v4h-5zM21 1h5v4h-5zM0 8h5v4H0zM7 8h5v4H7zM14 8h5v4h-5zM21 8h5v4h-5zM0 15h5v4H0zM7 15h5v4H7zM14 15h5v4h-5zM21 15h5v4h-5z"/></svg>Grid</button></span>
