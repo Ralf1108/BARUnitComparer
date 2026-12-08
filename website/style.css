@@ -310,6 +310,7 @@ span.c-ver { border: 0; background: none; }
 .changes { max-width: 1400px; margin: 0 auto; padding: 0 16px 40px; }
 .chg-intro, .chg-sum, .chg-note { color: var(--muted); font-size: 13px; margin: 8px 24px; }
 .chg-sum b { color: var(--text); }
+.chg-copies { background: none; border: 0; padding: 0; font: inherit; color: var(--gold); text-decoration: underline; cursor: pointer; } .chg-copies:hover { color: #ffd28a; }
 .chg-note { color: var(--gold); }
 .controls label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .controls select { background: #0b0b0b; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; max-width: 240px; }

@@ -774,11 +774,17 @@ try {
     const codes = await page.$$eval('.chg-row small', s => s.map(x => x.textContent));
     check(withCopies >= plain && codes.length > 0 && codes.length < plain && codes.every(c => c.includes('arm')), 'Changes: the switch + Scav and the search', `${plain} / ${withCopies} / ${codes.length}`);
     await page.fill('[data-input="chg-search"]', '');
+    if (withCopies > plain) {   // the note "n Scavenger copies not listed" is a link that switches + Scav on
+      await page.click('.chg-copies');
+      check(await page.locator('.chg-row').count() === withCopies && await page.locator('.chg-tg [data-a="chg-scav"].on').count() === 1 && await page.locator('.chg-copies').count() === 0,
+        'Changes: the note of the Scavenger copies not listed switches + Scav on', await page.locator('.chg-row').count());
+      await page.click('.chg-tg [data-a="chg-scav"]');
+    }
     // Vanilla on the page Changes (the same switch as in the compare): only units of the plain game, no tag Option, Scavenger copies grey, no faction Scavengers
     await page.click('.changes [data-a="vanilla"]');
     const van = await page.evaluate(() => [document.querySelectorAll('.chg-row').length, document.querySelectorAll('.chg-row .mod-opt').length, document.querySelector('[data-a="chg-scav"]').disabled, [...document.querySelectorAll('.changes .filt-fac a')].map(a => a.textContent).join()]);
     await page.click('.changes [data-a="vanilla"]');
-    check(van[0] <= plain && van[1] === 0 && van[2] && !van[3].includes('Scavengers') && !(await page.locator('[data-a="chg-scav"]').isDisabled()), 'Changes: Vanilla lists only units of the plain game, Scavenger copies grey; off: back', van.join(' | '));
+    check(van[0] <= plain && van[1] === 0 && van[2] && !van[3].includes('Scavengers') && !(await page.locator('.chg-tg [data-a="chg-scav"]').isDisabled()), 'Changes: Vanilla lists only units of the plain game, Scavenger copies grey; off: back', van.join(' | '));
 
     // the game version at the top: an older one is gold and a step of Undo; it is not in the link, a page loaded again shows the newest one
     await page.goto(base + '#/compare/armpw?view=graphic');

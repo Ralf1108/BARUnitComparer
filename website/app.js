@@ -641,7 +641,7 @@ function changesListHtml() {
     body = `<div class="chg-grid" style="--n:${cols.length}">${cols.map(f => `<div class="chg-head f-${f.id}">${f.name} ${num(list.filter(c => c.u.faction === f.id).length)}</div>`).join('')}
       ${sorted.map(r => cols.map(f => `<div class="chg-cell">${(r[f.id] || []).map(c => changeRow(c, state.changesFrom, state.changesTo)).join('')}</div>`).join('')).join('')}</div>`;
   }
-  return `${filters}<p class="chg-sum"><b>${count('changed')}</b> changed · <b>${count('new')}</b> new · <b>${count('gone')}</b> gone, in ${range.length} version${range.length === 1 ? '' : 's'} with changes${copies ? ` · <span title="A Scavenger copy changes with its unit. Switch on + Scav to list them.">${copies} Scavenger cop${copies === 1 ? 'y' : 'ies'} not listed</span>` : ''}</p>
+  return `${filters}<p class="chg-sum"><b>${count('changed')}</b> changed · <b>${count('new')}</b> new · <b>${count('gone')}</b> gone, in ${range.length} version${range.length === 1 ? '' : 's'} with changes${copies ? ` · <button class="chg-copies" data-a="chg-scav" title="A Scavenger copy changes with its unit. Click to list them (the same as + Scav).">${copies} Scavenger cop${copies === 1 ? 'y' : 'ies'} not listed: show ${copies === 1 ? 'it' : 'them'}</button>` : ''}</p>
     ${engine.length ? `<p class="chg-note" title="Values that differ only because the engine of the game was changed: not a change of the game, not listed above">Engine only, not a change of the game: ${esc(engine.join(', '))}</p>` : ''}
     ${body}`;
 }
@@ -711,16 +711,7 @@ function renderHelp() {
       ['&#8942;&#8942;', 'drag it to move a column (on a phone: Move left / Move right in the menu of the column).'],
       ['&#8249; &#8250;', '(at the edges) more columns are hidden there: a click scrolls to the next one.'],
     ].map(([n, text]) => item(n, text)).join('')}</ul>
-    <h2>On a phone</h2>
-    <ul>${item('+ Add units', '(bottom right of the compare) opens the unit selection from the bottom; <b>Done</b> closes it.')}
-      ${item('Swipe', 'sideways to see more columns: two units fit on the screen.')}
-      ${item('The buttons at the top', 'a short word below each icon; <i>Bars</i> is Graphic, <i>Scav</i> is + Scav, <i>Saved</i> a favorite.')}
-      ${item(`${ICONS.menu} Menu`, '(the three dots above a unit) everything that can be done with this unit, each entry with a line that says what happens: all values, versions, counterparts, counters, move, the game version, remove. The balance next to it is Ref.')}
-      ${item('Hold a unit', 'in the catalog or the unit selection: shows all its values.')}
-      ${item('Scrolled down', 'a line at the top of the screen keeps the names of the units above their values.')}</ul>
-    <h2>The values</h2>
-    <ul>${STATS.map(s => item(s.label, esc(s.tip))).join('')}${item('T1, T2, T3', 'the tech level: T1 units come from the first factories, T2 and T3 from the advanced ones.')}</ul>
-    <h2>Changes</h2>
+    <h2>The changes</h2>
     <ul>${item('&#9664; Older / Newer &#9654;', 'move From and To by one version: click through the patches one by one.')}
       ${item(`${ICONS.latest} Latest`, 'back to the newest change: the newest version against the one before (the filters stay). Grey while it is shown.')}
       ${item('From / To', 'the two game versions that are compared. At first: the newest version against the one before. A wider range shows the total of all changes in between.')}
@@ -732,6 +723,15 @@ function renderHelp() {
       ${item('+ Scav', 'every unit has a Scavenger copy that changes with it. Off, the copies are left out; the faction Scavengers lists them.')}
       ${item('Click a unit', 'opens the compare with the unit in exactly the versions From and To, side by side; the version From is the reference, so the other column shows the differences.')}
       ${item('Save, Export, Share', 'as in the compare: Save keeps the two versions with the filters as a favorite, Export writes the units listed as a CSV or Excel file (one row per value that changed: before, after, the difference), Share copies the link. The link holds the versions and the filters.')}</ul>
+    <h2>On a phone</h2>
+    <ul>${item('+ Add units', '(bottom right of the compare) opens the unit selection from the bottom; <b>Done</b> closes it.')}
+      ${item('Swipe', 'sideways to see more columns: two units fit on the screen.')}
+      ${item('The buttons at the top', 'a short word below each icon; <i>Bars</i> is Graphic, <i>Scav</i> is + Scav, <i>Saved</i> a favorite.')}
+      ${item(`${ICONS.menu} Menu`, '(the three dots above a unit) everything that can be done with this unit, each entry with a line that says what happens: all values, versions, counterparts, counters, move, the game version, remove. The balance next to it is Ref.')}
+      ${item('Hold a unit', 'in the catalog or the unit selection: shows all its values.')}
+      ${item('Scrolled down', 'a line at the top of the screen keeps the names of the units above their values.')}</ul>
+    <h2>The values</h2>
+    <ul>${STATS.map(s => item(s.label, esc(s.tip))).join('')}${item('T1, T2, T3', 'the tech level: T1 units come from the first factories, T2 and T3 from the advanced ones.')}</ul>
     <h2>Game versions</h2>
     <ul>${item('Game version', '(at the top) the catalog and the compare show the newest version of the game. Choose an older one to see the units as they were then. Only versions in which a unit value changed are listed.')}
       ${item('The list of a unit', '(above a unit in the compare) its versions: the first one and each one in which its values changed.')}</ul>
