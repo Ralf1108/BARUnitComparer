@@ -36,7 +36,7 @@ const STATS = [
   // the same rate the other way round (worked out here, derive): for those who think in the time between two shots
   { key: 'secondsPerShot', label: 'Seconds per shot', fill: 'dps', show: v => v >= 10 ? v.toFixed(1) : v.toFixed(2), lower: true, derived: true, tip: 'Seconds from one shot to the next: 1 / shots per second (with several weapons: the time that gives their DPS together). Lower is better.' },
   { key: 'dps', label: 'DPS', fill: 'dps', show: whole, tip: 'Damage per second of its weapons together (or of the weapon chosen): damage per shot times shots per second. Left out of the total: D-gun, nukes, anti-nukes and EMP weapons, and the high trajectory of a cannon that switches between two (choose them above the unit).' },
-  { key: 'airDps', label: 'DPS vs air', fill: 'dps', show: whole, tip: 'Damage per second against aircraft: only the weapons that can aim at them (no bombs, no torpedoes), with their damage to aircraft.' },
+  { key: 'airDps', label: 'DPS vs air', fill: 'air', show: whole, tip: 'Damage per second against aircraft: only the weapons that can aim at them (no bombs, no torpedoes), with their damage to aircraft.' },
   { key: 'range', label: 'Weapon range', fill: 'range', show: whole, tip: 'Longest range of its weapons (or the range of the weapon chosen), in the length unit of the game (elmos).' },
   { key: 'aoe', label: 'Area of effect', fill: 'range', show: tenths, tip: 'Size of the explosion of a shot, its diameter in elmos (areaofeffect, as the unit files and the patch notes have it): the largest of its weapons (or that of the weapon chosen). Small: the shot hits one target.' },
   // how the weapon fires: the values of its main weapon (the one with the most DPS), or of the weapon chosen above the unit
@@ -532,7 +532,8 @@ function renderCatalogUnits() {
 }
 // how many game versions of the unit there are (each one a change of its values): a number in a gold circle below the role icon
 // (catalog and Select units, always; the tooltip names them)
-const versionsTag = n => { const v = versionsOf(n); return v.length > 1 ? `<span class="ver-n" title="${v.length} versions of this unit (its values changed ${v.length - 1} time${v.length > 2 ? 's' : ''}): ${esc(v.map(shortVersion).join(', '))}">${v.length}</span>` : ''; };
+// pick: in the unit selection of the compare the circle is a button of its own: all versions of the unit at once
+const versionsTag = (n, pick) => { const v = versionsOf(n); return v.length > 1 ? `<span class="ver-n${pick ? ' ver-pick' : ''}"${pick ? ` data-a="pick-versions" data-v="${esc(n)}"` : ''} title="${v.length} versions of this unit (its values changed ${v.length - 1} time${v.length > 2 ? 's' : ''}): ${esc(v.map(shortVersion).join(', '))}${pick ? `. Click: add all ${v.length} versions at once` : ''}">${v.length}</span>` : ''; };
 
 function renderTray() {
   const units = chosenUnits(), tray = document.getElementById('tray');
@@ -605,7 +606,7 @@ function changeRow(c, from, to) {
   const verdict = s => { const a = fieldOf(c.a, s), b = fieldOf(c.u, s); return !s.fill || typeof a !== 'number' || typeof b !== 'number' || a === b ? '' : (s.lower ? b < a : b > a) ? 'good' : 'bad'; };
   const pills = c.fields.map(s => `<span class="pill${s.val ? ' w' : ''}" title="${esc(s.label)}: ${esc(shownOf(c.a, s))} → ${esc(shownOf(c.u, s))}${verdict(s) ? ` (${verdict(s) === 'good' ? 'better' : 'worse'} for the unit)` : ''}">${esc(s.label)} <s>${esc(shownOf(c.a, s))}</s> → <b class="${verdict(s)}">${esc(shownOf(c.u, s))}</b></span>`);
   if (c.picture) pills.push('<span class="pill" title="The picture changed">Picture</span>');
-  return `<a class="chg-row f-${esc(c.u.faction)}" href="#/compare/${tokens.map(esc).join(',')}?view=graphic${c.kind === 'changed' ? `&amp;ref=${esc(tokens[0])}` : ''}" title="Open in the unit compare: ${c.kind === 'changed' ? 'the version before (the Ref, with its values as they are) and the changed version with the differences to it' : 'the unit in this version'}">
+  return `<a class="chg-row f-${esc(c.u.faction)}" data-v="${esc(c.unit)}" data-dir="${esc(c.kind === 'gone' ? from : to)}" href="#/compare/${tokens.map(esc).join(',')}?view=graphic${c.kind === 'changed' ? `&amp;ref=${esc(tokens[0])}` : ''}" title="Open in the unit compare: ${c.kind === 'changed' ? 'the version before (the Ref, with its values as they are) and the changed version with the differences to it' : 'the unit in this version'}">
     ${pictureTag(c.unit, 'pic', c.u)}<span class="chg-main"><span class="chg-name"><b>${esc(c.u.name)}</b><small>${esc(c.unit)}</small>${optionTag(c.unit, c.u, c.kind === 'gone' ? from : to)}${c.kind === 'changed' ? '' : `<span class="chg-kind k-${c.kind}">${c.kind === 'new' ? 'new unit' : 'removed'}</span>`}</span><span class="pills">${pills.join('') || (c.kind === 'changed' ? '<span class="pill muted">a value that is not listed here</span>' : '')}</span></span></a>`;
 }
 // the units of one row: a unit and its counterparts in the other factions (a Scavenger copy belongs to the row of its unit)
@@ -719,7 +720,7 @@ function renderHelp() {
       ['&#9734; Save', 'saves the selection as a favorite (in your browser), with + Scav and the Ref. Under Favorites a click loads it; the middle mouse button or Ctrl+click opens it in a new tab.'],
       [`${ICONS.export} Export`, 'saves the units shown with their values as a file, CSV or Excel (.xlsx): one row per value, one column per unit, numbers as numbers (with a Ref also the differences to it), to work with them in a spreadsheet.'],
       [`${ICONS.share} Share`, '(gold, at the right end) copies the link of the comparison, to send it to someone (on a phone: opens the share menu). The link holds the exact game version of every unit, so it shows the same values also after a new patch.'],
-      ['The picture', 'of a unit opens its definition in the game (the Lua file on GitHub, in the game version of the column), with all its values. The same in the unit card: its picture and the line below the values.'],
+      ['The picture', 'of a unit opens its unit card in the game version of the column: all its values, its Lua file on GitHub (that version), its page on beyondallreason.info, counterparts and counters.'],
       [`${ICONS.ref} Ref`, 'the block of a column: the balance, <b>±</b> and <b>%</b>. <b>±</b> makes a unit the reference: the values of all other units turn green (better) or red (worse); equal values are greyed out, so you see at once where they differ. The other units show the difference to the reference instead of the value: <b>+</b> more, <b>&minus;</b> less, ±0 equal (green or red says whether that is better or worse: 86 metal more is +86 in red); the value itself stands small at the other end of the bar. The values of the reference itself are yellow. The column stays where it is; scrolled to the left edge, it stays in view as a narrow strip of its values.'],
       [`${ICONS.ref} Ref %`, 'the same, but the differences are in percent of the value of the reference: 86 metal more than 54 is +159%. Press the other half to switch between ± and %; the lit one pressed again switches the reference off. The balance itself takes the mode chosen last (at first ±), or switches the reference off.'],
       [`${ICONS.counterparts} Counterparts`, 'adds the units of the other factions that do the same job (also under the picture: a click adds one).'],
@@ -1152,7 +1153,7 @@ function pickerHtml() {
   return list.map(n => {
     const u = pickUnit(n), on = isShown(n);
     const what = on ? 'is already in the comparison' : 'add a column';
-    return `<button class="pick ${on ? 'chosen' : ''}" data-a="pick-add" data-v="${esc(n)}" title="${esc(u.name)}: ${esc(u.description)} - ${esc(what)}"><span class="tier t${u.tech}">T${u.tech}</span>${iconTag(u)}${versionsTag(n)}${pictureTag(n, '', u)}${esc(u.name)}</button>`;
+    return `<button class="pick ${on ? 'chosen' : ''}" data-a="pick-add" data-v="${esc(n)}" title="${esc(u.name)}: ${esc(u.description)} - ${esc(what)}"><span class="tier t${u.tech}">T${u.tech}</span>${iconTag(u)}${versionsTag(n, true)}${pictureTag(n, '', u)}${esc(u.name)}</button>`;
   }).join('');
 }
 
@@ -1215,9 +1216,9 @@ function sourceLink(unit, dir = state.versionDir) {
 }
 const sourceName = url => decodeURIComponent(url.split('/').pop());
 // the picture of a column (graphic and table view): a link to that file, in the game version of the column
+// the picture of a column: a click opens the unit card of the column (its values in its game version, the link to its Lua file of that version and more)
 function sourcePicture(c, u) {
-  const v = state.versions[verOf(c)], src = v && sourceLink(c.unit, v.dir);
-  return src ? `<a href="${esc(src)}" target="_blank" rel="noopener" title="Open ${esc(sourceName(src))}, the definition of this unit in the game (GitHub, this game version)">${pictureTag(c.unit, '', u)}</a>` : pictureTag(c.unit, '', u);
+  return `<button class="pic-btn" data-a="col-detail" title="All values of this unit, its Lua file on GitHub (this game version), counterparts and counters">${pictureTag(c.unit, '', u)}</button>`;
 }
 
 // Vanilla (the compare and the catalog): only the units of the plain game, Armada, Cortex and Legion, what the commanders can build (vanilla.json: the list of the first version, then
@@ -1549,7 +1550,7 @@ function unitPageLink(n) {
   return state.unitPages && state.unitPages.has(base) ? `<a class="d-src" href="${SITE}/unit/${esc(base)}" target="_blank" rel="noopener" title="The page of this unit on beyondallreason.info, the official site of the game">&#8599; Unit page on beyondallreason.info</a>` : '';
 }
 function detailHtml(n) {
-  const u = pickUnit(n), on = state.columns.some(c => c.unit === n && !c.version);
+  const dir = state.detailDir || '', u = (dir && unitsOf(dir)[n]) || pickUnit(n), on = state.columns.some(c => c.unit === n && !c.version);
   const rows = STATS.map(s => {
     const v = s.key === 'weapons' ? (u.weapons || []).join(', ') : u[s.key];
     return v ? `<div class="d-row" title="${esc(s.tip)}"><span>${s.label}</span><b>${esc(s.key === 'weapons' ? v : s.show(v))}</b></div>` : '';
@@ -1558,9 +1559,9 @@ function detailHtml(n) {
   const parts = counterpartsOf(n), counters = countersOf(n);
   return `<div class="sheet-back" data-a="overlay-close"></div><div class="detail f-${u.faction}" role="dialog" aria-label="${esc(u.name)}">
     <button class="d-close" data-a="overlay-close" title="Close" aria-label="Close">&#10005;</button>
-    <div class="d-head">${(src => src ? `<a class="d-piclink" href="${esc(src)}" target="_blank" rel="noopener" title="Open ${esc(sourceName(src))}, the definition of this unit in the game (GitHub, this game version)">${pictureTag(n, 'd-pic', u)}</a>` : pictureTag(n, 'd-pic', u))(sourceLink(n))}<div><div class="d-fac">${factionName(u.faction)} <span class="tier t${u.tech}">T${u.tech}</span>${optionTag(n, u)}</div><h3>${esc(u.name)}</h3><p>${esc(u.description)}</p></div></div>
+    <div class="d-head">${(src => src ? `<a class="d-piclink" href="${esc(src)}" target="_blank" rel="noopener" title="Open ${esc(sourceName(src))}, the definition of this unit in the game (GitHub, this game version)">${pictureTag(n, 'd-pic', u)}</a>` : pictureTag(n, 'd-pic', u))(sourceLink(n, dir || state.versionDir))}<div><div class="d-fac">${factionName(u.faction)} <span class="tier t${u.tech}">T${u.tech}</span>${optionTag(n, u)}</div><h3>${esc(u.name)}</h3><p>${esc(u.description)}</p>${dir ? `<p class="d-ver">Game version ${esc(shortVersion(dir))}</p>` : ''}</div></div>
     <div class="d-rows">${rows}</div>
-    <div class="d-links">${(src => src ? `<a class="d-src" href="${esc(src)}" target="_blank" rel="noopener" title="The definition of this unit in the game, this game version">${ICONS.code} ${esc(sourceName(src))} on GitHub</a>` : '')(sourceLink(n))}${unitPageLink(n)}</div>
+    <div class="d-links">${(src => src ? `<a class="d-src" href="${esc(src)}" target="_blank" rel="noopener" title="The definition of this unit in the game, this game version">${ICONS.code} ${esc(sourceName(src))} on GitHub</a>` : '')(sourceLink(n, dir || state.versionDir))}${unitPageLink(n)}</div>
     ${parts.length ? `<div class="d-more"><span>Counterparts</span>${chips(parts)}</div>` : ''}${counters.length ? `<div class="d-more"><span>Countered by</span>${chips(counters)}</div>` : ''}
     <div class="d-actions"><button class="btn go" data-a="detail-toggle" ${state.units[n] ? '' : 'disabled'}>${on ? 'Take out of the comparison' : 'Add to the comparison'}</button><button class="btn" data-a="overlay-close">Close</button></div></div>`;
 }
@@ -1580,6 +1581,7 @@ function displayColumns() {
   return list;   // the reference column stays where it is (it sticks to the left edge only when it is scrolled there)
 }
 const columnOf = el => displayColumns().find(c => c.id === Number(el.closest('[data-col]').dataset.col));
+const colUnit = c => (c && c.unit) || '';   // the unit of a column (a Scavenger copy of + Scav: its _scav unit)
 
 const showLastColumn = () => { const s = app.querySelector('.cmp-scroll'); s.scrollLeft = s.scrollWidth; };   // the new column is at the right end
 
@@ -1587,7 +1589,12 @@ const actions = {
   'col-menu'(v, el) { state.menu = columnOf(el).id; renderOverlay(); },
   'help-jump'(v) { app.querySelectorAll('.help h2')[v].scrollIntoView({ behavior: 'smooth' }); },
   'overlay-close'() { state.menu = state.detail = state.ask = null; renderOverlay(); },
-  detail(v) { state.detail = v; state.menu = null; renderOverlay(); },
+  detail(v, dir) { state.detail = v; state.detailDir = typeof dir === 'string' ? dir : ''; state.menu = null; renderOverlay(); },   // dir: a game version (a column, a row of Changes)
+  'col-detail'(v, el) {   // the picture of a column: the card of the unit in the game version of the column
+    const c = columnOf(el), n = colUnit(c);
+    if (!n) return;
+    state.detail = n; state.detailDir = c.version || ''; state.menu = null; renderOverlay();
+  },
   'detail-toggle'() {
     const n = state.detail;
     state.detail = null;
@@ -1667,6 +1674,21 @@ const actions = {
     if (isShown(v)) return;
     remember(); addUnit(v);
     keepAddress(); renderCompare(); showLastColumn(); renderNav();
+  },
+  'pick-versions'(v, el) {   // the circle of a unit in the selection: the unit in every version at once, as the button Versions of its column (pressed again there: taken out)
+    let c = state.columns.find(o => o.unit === v);
+    if (c) {
+      if (activeOf(c, 'versions') || !missingVersions(c).length) { note(el, 'All versions of this unit are shown already.'); return; }
+      toggleTool(c, 'versions', () => addOtherVersions(c));
+    } else {
+      remember();   // the unit and its versions: one step of Undo
+      c = newColumn(v); state.columns.push(c);
+      const ids = new Set(state.columns.map(o => o.id));
+      addOtherVersions(c);
+      for (const o of state.columns) if (o.active) o.active = null;
+      c.active = { kind: 'versions', added: state.columns.filter(o => !ids.has(o.id)).map(o => o.id), removed: [] };
+    }
+    keepAddress(); renderCompare(); app.querySelector(`.c-head[data-col="${c.id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); renderNav();
   },
   versions() { state.versionsMode = !state.versionsMode; keepAddress(); render(); },
   'col-versions'(v, el) {
@@ -1803,17 +1825,25 @@ document.addEventListener('keydown', e => {
 // Android sends "contextmenu" for a long press, iOS does not: a timer
 const detailUnit = t => {
   if (!t.closest) return '';
-  const el = t.closest('.card[data-v], .row[data-v], .pick[data-v]');
+  const el = t.closest('.card[data-v], .row[data-v], .pick[data-v], .chg-row[data-v]');
   if (el) return el.dataset.v;
-  const pic = t.closest('.c-pic'), c = pic && pic.closest('[data-col]') && columnOf(pic);
-  return c ? c.unit : '';
+  const pic = t.closest('.c-pic, .t-pic'), c = pic && pic.closest('[data-col]') && columnOf(pic);
+  return c ? colUnit(c) : '';
+};
+// the game version of the card: that of a column of the compare, of a row of Changes (To; a unit that is gone: From); else the one chosen at the top
+const detailDirOf = t => {
+  const row = t.closest('.chg-row[data-dir]');
+  if (row) return row.dataset.dir;
+  const pic = t.closest('.c-pic, .t-pic'), c = pic && pic.closest('[data-col]') && columnOf(pic);
+  return (c && c.version) || '';
 };
 let holdTimer = 0, held = false, quietUntil = 0;
-document.addEventListener('contextmenu', e => { const n = detailUnit(e.target); if (n) { e.preventDefault(); actions.detail(n); } });
+document.addEventListener('contextmenu', e => { const n = detailUnit(e.target); if (n) { e.preventDefault(); actions.detail(n, detailDirOf(e.target)); } });
 document.addEventListener('touchstart', e => {
   const n = detailUnit(e.target);
   clearTimeout(holdTimer); held = false;
-  if (n) holdTimer = setTimeout(() => { held = true; actions.detail(n); }, 550);
+  const dir = n ? detailDirOf(e.target) : '';
+  if (n) holdTimer = setTimeout(() => { held = true; actions.detail(n, dir); }, 550);
 }, { passive: true });
 document.addEventListener('touchmove', () => clearTimeout(holdTimer), { passive: true });
 for (const kind of ['touchend', 'touchcancel']) document.addEventListener(kind, () => { clearTimeout(holdTimer); if (held) { held = false; quietUntil = Date.now() + 500; } }, { passive: true });

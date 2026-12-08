@@ -149,6 +149,17 @@ try {
       check(n > 0 && n < all && (await page.locator('.pick .ver-n').count()) === n, 'Changed units only: the selection shows only units with at least 2 versions', `${n} / ${all}`);
       const counts = await page.$$eval('.pick .ver-n', e => e.map(x => Number(x.textContent)));
       check(counts.every(c => c >= 2), 'Changed units only: every unit shown has at least 2 versions', counts.slice(0, 8).join(','));
+      // the circle of a unit in the selection: all its versions at once, one step of Undo
+      {
+        const pick = page.locator('.pick .ver-pick').first();
+        const unit = await pick.getAttribute('data-v'), want = Number(await pick.textContent());
+        const before = await page.locator('.c-head').count();
+        await pick.click(); await page.waitForTimeout(300);
+        const vers = await page.$$eval('select.c-ver', s => s.length);
+        check((await page.locator('.c-head').count()) === before + want, 'selection: a click on the circle adds every version of the unit at once', `${unit}: ${(await page.locator('.c-head').count()) - before} / ${want} (${vers})`);
+        await page.click('[data-a="undo"]'); await page.waitForTimeout(200);
+        check((await page.locator('.c-head').count()) === before, 'selection: one Undo takes all of them out again', await page.locator('.c-head').count());
+      }
       await page.fill('[data-input="pick-search"]', `<${single[0]}>`);
       check(await page.locator('[data-a="pick-add"]').count() === 0, 'Changed units only: a unit with only one version is not listed', single[0]);
       await page.goto(base + '#/catalog/arm/bots'); await page.waitForSelector('.card');
@@ -536,19 +547,36 @@ try {
     const steady = range > 60 && seen.every(([at, w], i) => Math.abs(at - i * 30) < 2 && w === seen[0][1]);
     check(steady && await page.locator('.cmp-scroll.scrolled').count() === 1, `table with a Ref, scrolled step by step: the width and the position stay (${width} px)`, `range ${range}: ${seen.slice(0, 6).join(' / ')}`);
   }
-  // the picture of a column opens the Lua file of the unit on GitHub, at the commit of the game version of the column; a Scavenger copy: the file of its unit
+  // the picture of a column opens the unit card in the game version of the column, with the Lua file of that version; a Scavenger copy: the file of its unit
   await page.setViewportSize({ width: 1400, height: 900 });
   {
     const old = await page.evaluate(() => state.versions[0].dir);
     await page.goto(base + `#/compare/armpw,armpw_scav,armpw@${old}?view=graphic`);
     await page.waitForSelector('.c-head');
-    const links = await page.evaluate(() => [...document.querySelectorAll('.c-pic a')].map(a => a.getAttribute('href')));
+    const cardLinks = async sel => { const out = [];
+      for (let i = 0; i < await page.locator(sel).count(); i++) {
+        await page.locator(sel).nth(i).click(); await page.waitForSelector('.detail');
+        out.push(await page.locator('.detail .d-src').first().getAttribute('href'));
+        await page.keyboard.press('Escape'); await page.waitForSelector('.detail', { state: 'detached' });
+      }
+      return out; };
+    const links = await cardLinks('.c-pic .pic-btn');
     await page.click('[data-a="view-table"]');
-    const tableLinks = await page.evaluate(() => [...document.querySelectorAll('.t-pic a')].map(a => a.getAttribute('href')));
-    check(tableLinks.join() === links.join(), 'the table view: the pictures link the same files', tableLinks.join(' '));
+    const tableLinks = await cardLinks('.t-pic .pic-btn');
+    check(tableLinks.join() === links.join(), 'the table view: the pictures open the same cards', tableLinks.join(' '));
     const sha = v => v.split('-').pop(), newest = await page.evaluate(() => state.versions[state.versions.length - 1].dir);
     check(links.length === 3 && links[0].endsWith(`/blob/${sha(newest)}/units/ArmBots/armpw.lua`) && links[1] === links[0] && links[2].endsWith(`/blob/${sha(old)}/units/ArmBots/armpw.lua`),
-      'the picture links the Lua file of the unit on GitHub, at the commit of its game version', links.join(' '));
+      'a click on the picture opens the unit card, its Lua file at the commit of the game version of the column', links.join(' '));
+    await page.click('[data-a="view-table"]');
+  }
+  // Changes: a right-click on a unit shows its card in the version To
+  {
+    await page.goto(base + '#/changes'); await page.waitForSelector('.chg-row');
+    const row = page.locator('.chg-row').first(), dir = await row.getAttribute('data-dir');
+    await row.click({ button: 'right' }); await page.waitForSelector('.detail');
+    const href = await page.locator('.detail .d-src').first().getAttribute('href');
+    check(/#\/changes/.test(await hash()) && href.includes(`/blob/${dir.split('-').pop()}/`), 'Changes: a right-click on a unit shows its card in the version To (the page stays)', href);
+    await page.keyboard.press('Escape');
   }
   // Vanilla: only the units of the plain game; the others are put aside (the badge counts them), + Scav is grey, the selection has only Armada, Cortex and Legion; off: all back
   await page.goto(base + '#/compare/armpw,corak,leggob,armpwt4?view=graphic&scav=1');

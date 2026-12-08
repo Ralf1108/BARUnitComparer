@@ -199,6 +199,7 @@ img { display: block; }
 .fill-radar { background: #b79cf0; }
 .fill-speed { background: #3da5e8; }
 .fill-dps { background: #ef5b5b; }
+.fill-air { background: #8f9dff; }   /* DPS vs air: between the red of damage and the light blue of the sky */
 .fill.diff-good { background: #3fbf5f; }
 .fill.diff-bad { background: #e0443c; }
 /* equal to the reference: greyed out, so that only the differences stand out */
@@ -306,6 +307,9 @@ span.c-ver { border: 0; background: none; }
 .row .ver-n { position: static; margin-left: 6px; vertical-align: 1px; }
 .help .ver-n.help-ver { position: static; vertical-align: -4px; }
 .pick .ver-n { top: 26px; right: 4px; width: 18px; height: 18px; font-size: 10px; }
+/* the circle of the selection is a button: all versions of the unit at once; a larger area to hit than it shows */
+.pick .ver-pick { cursor: pointer; } .pick .ver-pick::after { content: ''; position: absolute; inset: -8px; }
+.pick .ver-pick:hover { box-shadow: 0 0 0 2px #fff; }
 .stat.changed label { color: var(--gold); }
 .stat.changed label::before { content: "\25CF  "; font-size: 9px; vertical-align: 2px; }
 .cmp-table th.changed { color: var(--gold); }
@@ -521,6 +525,7 @@ body.modal { overflow: hidden; }
 .d-head { display: flex; align-items: center; gap: 12px; padding-right: 36px; }
 .d-pic { width: 110px; height: 110px; object-fit: contain; flex: none; }
 .d-fac { color: var(--accent-text); font-weight: 700; } .d-head h3 { margin: 2px 0; font-size: 22px; font-weight: 300; } .d-head p { margin: 0; color: var(--gold); font-size: 14px; }
+.d-head .d-ver { margin-top: 2px; color: var(--muted); font-size: 12px; }   /* the card of a column: its game version */
 .d-rows { margin: 12px 0; }
 .d-row { display: flex; justify-content: space-between; gap: 16px; padding: 5px 2px; border-bottom: 1px solid #1c1c1c; font-size: 14px; }
 .d-row span { color: var(--muted); } .d-row b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
@@ -718,7 +723,7 @@ select.c-wpn.on:disabled { color: #a08a5a; border-color: #5a4a28; }
 @media (max-width: 1399px) and (min-width: 1101px) { .v-label { display: none; } #version select { max-width: 260px; } .nav { gap: 18px; } }
 @media (max-width: 1180px) { .gh span, #nav-help a span { display: none; } }
 /* the picture of a column and the line in the unit card open the Lua file of the unit on GitHub (sourceLink) */
-.c-pic a, .t-pic a { display: block; cursor: pointer; } .c-pic a:hover img, .t-pic a:hover img { filter: brightness(1.15); }
+.c-pic .pic-btn, .t-pic .pic-btn { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; } .pic-btn:hover img { filter: brightness(1.15); }   /* the picture of a column: opens the unit card */
 .d-links { display: flex; flex-wrap: wrap; gap: 4px 18px; } .d-links:empty { display: none; }
 .d-src { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 12px; color: var(--muted); text-decoration: underline; } .d-src:hover { color: var(--text); }
 .d-src svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }

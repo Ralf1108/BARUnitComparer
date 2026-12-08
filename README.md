@@ -16,7 +16,7 @@ Pick a faction (or **All factions**, the start), a tech level and a kind of unit
 
 <img src="docs/unitcard.png" width="230" align="right" alt="The unit card of Pawn: all values, the link to its Lua file, counterparts and counters">
 
-**The unit card:** right-click a unit (on a phone: hold it), in the catalog, in the unit selection of the compare or on the picture of a column. It shows all values of the unit, a link to its **Lua file** in the game's source on GitHub (also a click on its picture), a link to its **unit page** on beyondallreason.info, its **counterparts** in the other factions and the units that **counter** it; a click on one of them shows that unit. From here it goes into the comparison, too.
+**The unit card:** right-click a unit (on a phone: hold it), in the catalog, in the unit selection of the compare, on a unit of Changes or on the picture of a column (there a plain click is enough; the card is in the game version of the column). It shows all values of the unit, a link to its **Lua file** in the game's source on GitHub (also a click on its picture), a link to its **unit page** on beyondallreason.info, its **counterparts** in the other factions and the units that **counter** it; a click on one of them shows that unit. From here it goes into the comparison, too.
 
 <br clear="right">
 
@@ -52,7 +52,7 @@ What a patch changed: every unit whose values differ between two game versions, 
 | **Counterparts** (arrows) | the same job in the other factions |
 | **Counters** (swords) | the units that are good against it |
 
-A click on the **picture** opens the unit's Lua file in the game's source on GitHub, in the game version of the column. A lit button pressed again takes back what it did. Drag a column by its grip to move it; click the name of a value to sort by it. Besides cost, hitpoints, speed, **turn rate**, **acceleration** and range there are **damage per shot**, **shots per second**, **seconds per shot**, **DPS**, **DPS vs air**, **area of effect** (its diameter, as in the patch notes), **edge effect** (edge effectiveness), **inaccuracy**, **moving aim error**, **projectile speed**, the damage of its **self-destruct** and its **death explosion** (for crawling bombs the self-destruct is the attack), **HP per metal** and **DPS per metal**. The **game version** at the top shows an older patch.
+A click on the **picture** opens the unit card in the game version of the column, with its Lua file on GitHub. In the unit selection a click on the gold circle adds every version of the unit at once. A lit button pressed again takes back what it did. Drag a column by its grip to move it; click the name of a value to sort by it. Besides cost, hitpoints, speed, **turn rate**, **acceleration** and range there are **damage per shot**, **shots per second**, **seconds per shot**, **DPS**, **DPS vs air**, **area of effect** (its diameter, as in the patch notes), **edge effect** (edge effectiveness), **inaccuracy**, **moving aim error**, **projectile speed**, the damage of its **self-destruct** and its **death explosion** (for crawling bombs the self-destruct is the attack), **HP per metal** and **DPS per metal**. The **game version** at the top shows an older patch.
 
 **On a phone:** two units on the screen, swipe sideways for more (the arrow at the edge shows there are more); the menu (three dots) of a unit has all its tools; **+ Add units** opens the selection. On a phone the toolbar shows the icons with a short word below each, in the same order.
 
