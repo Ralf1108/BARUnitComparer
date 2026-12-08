@@ -10,13 +10,13 @@ Look up and compare the units of [Beyond All Reason](https://www.beyondallreason
 
 ### Catalog
 
-Pick a faction (or **All factions**, the start), a tech level and a kind of unit, click the units you want, press **Compare**. The search finds units of all factions; **Changed** lists just the units that some patch changed, **Vanilla** only the units of the plain game (Armada, Cortex and Legion, no Epic units).
+Pick a faction (or **All factions**, the start), a tech level and a kind of unit, click the units you want, press **Compare**. The numbers on the buttons say how many units each faction and kind has. A gold circle on a unit gives the number of its versions (how often a patch changed it). The search finds units of all factions; **Changed** lists just the units that some patch changed, **Vanilla** only the units of the plain game (Armada, Cortex and Legion, no Epic units).
 
 [![The catalog: the bots of all factions](docs/catalog.png)](https://ralf1108.github.io/BARUnitComparer/)
 
 <img src="docs/unitcard.png" width="230" align="right" alt="The unit card of Pawn: all values, the link to its Lua file, counterparts and counters">
 
-**The unit card:** right-click a unit (on a phone: hold it), in the catalog or in the unit selection of the compare. It shows all values of the unit, a link to its **Lua file** in the game's source on GitHub (also a click on its picture), its **counterparts** in the other factions and the units that **counter** it; a click on one of them shows that unit. From here it goes into the comparison, too.
+**The unit card:** right-click a unit (on a phone: hold it), in the catalog, in the unit selection of the compare or on the picture of a column. It shows all values of the unit, a link to its **Lua file** in the game's source on GitHub (also a click on its picture), a link to its **unit page** on beyondallreason.info, its **counterparts** in the other factions and the units that **counter** it; a click on one of them shows that unit. From here it goes into the comparison, too.
 
 <br clear="right">
 

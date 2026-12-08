@@ -21,7 +21,7 @@ const out = file => path.join(root, file);
 
 // [file, address, width, height]: a phone (under 500 px) with twice the pixels
 const COMPARE = '#/compare/armpw,corak,leggob?view=graphic&ref=armpw';
-const shots = [['docs/compare.png', COMPARE, 1400, 1060], ['docs/catalog.png', '#/catalog/all/bots', 1400, 900], ['docs/changes.png', '#/changes', 1400, 900],
+const shots = [['docs/compare.png', COMPARE, 1400, 1100], ['docs/catalog.png', '#/catalog/all/bots', 1400, 900], ['docs/changes.png', '#/changes', 1400, 900],
   ['website/preview.png', COMPARE, 1900, 1000], ['docs/phone.png', COMPARE, 390, 844]];
 
 const browser = await chromium.launch({ executablePath: browserExe, headless: true });
