@@ -253,6 +253,8 @@ async function start() {
     for (const [unit, id] of Object.entries(eq)) (state.counterpart[id] = state.counterpart[id] || []).push(unit);
     state.counterpartOf = eq;
   } catch { state.counterpartOf = {}; }
+  // the units with a page on beyondallreason.info (exporter/export_counterparts.py; the unit card links it); without the file no link
+  try { state.unitPages = new Set((await loadJson('unitpages.json')).pages); } catch { state.unitPages = new Set(); }
   try { state.counters = (await loadJson('counters.json')).counters; } catch { state.counters = {}; }   // unit -> the units that counter it (exporter/export_counters.py)
   try { state.unitFiles = await loadJson('unitfiles.json'); } catch { state.unitFiles = null; }   // unit -> its Lua file in the game's repository (exporter/export_unitfiles.py)
   try { state.vanillaSteps = (await loadJson('vanilla.json')).versions; } catch { state.vanillaSteps = null; }   // the units of the plain game (exporter/export_vanilla.py)
@@ -1536,6 +1538,12 @@ function menuHtml(c) {
     ${item('&#10005;', 'remove-column', 'Remove', 'Take this unit out of the comparison.', { danger: true })}</div>`;
 }
 // all values of one unit, without adding it to the comparison (hold a unit or right-click it; the menu of a column)
+// the page of a unit on beyondallreason.info, the official site (a Scavenger copy: the page of its unit); only units the site has a page for
+const SITE = 'https://www.beyondallreason.info';
+function unitPageLink(n) {
+  const base = n.replace(/_scav$/, '');
+  return state.unitPages && state.unitPages.has(base) ? `<a class="d-src" href="${SITE}/unit/${esc(base)}" target="_blank" rel="noopener" title="The page of this unit on beyondallreason.info, the official site of the game">&#8599; Unit page on beyondallreason.info</a>` : '';
+}
 function detailHtml(n) {
   const u = pickUnit(n), on = state.columns.some(c => c.unit === n && !c.version);
   const rows = STATS.map(s => {
@@ -1548,7 +1556,7 @@ function detailHtml(n) {
     <button class="d-close" data-a="overlay-close" title="Close" aria-label="Close">&#10005;</button>
     <div class="d-head">${(src => src ? `<a class="d-piclink" href="${esc(src)}" target="_blank" rel="noopener" title="Open ${esc(sourceName(src))}, the definition of this unit in the game (GitHub, this game version)">${pictureTag(n, 'd-pic', u)}</a>` : pictureTag(n, 'd-pic', u))(sourceLink(n))}<div><div class="d-fac">${factionName(u.faction)} <span class="tier t${u.tech}">T${u.tech}</span>${optionTag(n, u)}</div><h3>${esc(u.name)}</h3><p>${esc(u.description)}</p></div></div>
     <div class="d-rows">${rows}</div>
-    ${(src => src ? `<a class="d-src" href="${esc(src)}" target="_blank" rel="noopener" title="The definition of this unit in the game, this game version">${ICONS.code} ${esc(sourceName(src))} on GitHub</a>` : '')(sourceLink(n))}
+    <div class="d-links">${(src => src ? `<a class="d-src" href="${esc(src)}" target="_blank" rel="noopener" title="The definition of this unit in the game, this game version">${ICONS.code} ${esc(sourceName(src))} on GitHub</a>` : '')(sourceLink(n))}${unitPageLink(n)}</div>
     ${parts.length ? `<div class="d-more"><span>Counterparts</span>${chips(parts)}</div>` : ''}${counters.length ? `<div class="d-more"><span>Countered by</span>${chips(counters)}</div>` : ''}
     <div class="d-actions"><button class="btn go" data-a="detail-toggle" ${state.units[n] ? '' : 'disabled'}>${on ? 'Take out of the comparison' : 'Add to the comparison'}</button><button class="btn" data-a="overlay-close">Close</button></div></div>`;
 }
@@ -1787,8 +1795,15 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-a]')) { e.preventDefault(); e.target.click(); }
 });
 
-// all values of a unit: hold it (a phone) or right-click it, in the catalog and in the unit selection. Android sends "contextmenu" for a long press, iOS does not: a timer
-const detailUnit = t => { const el = t.closest && t.closest('.card[data-v], .row[data-v], .pick[data-v]'); return el ? el.dataset.v : ''; };
+// all values of a unit: hold it (a phone) or right-click it, in the catalog, in the unit selection and on the picture of a column of the compare.
+// Android sends "contextmenu" for a long press, iOS does not: a timer
+const detailUnit = t => {
+  if (!t.closest) return '';
+  const el = t.closest('.card[data-v], .row[data-v], .pick[data-v]');
+  if (el) return el.dataset.v;
+  const pic = t.closest('.c-pic'), c = pic && pic.closest('[data-col]') && columnOf(pic);
+  return c ? c.unit : '';
+};
 let holdTimer = 0, held = false, quietUntil = 0;
 document.addEventListener('contextmenu', e => { const n = detailUnit(e.target); if (n) { e.preventDefault(); actions.detail(n); } });
 document.addEventListener('touchstart', e => {

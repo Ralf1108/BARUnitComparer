@@ -868,6 +868,15 @@ try {
   await page.click('.detail [data-a="detail-toggle"]');
   check(await page.locator('.detail').count() === 0 && (await page.textContent('.tray span')).length > 0 && await page.evaluate(() => state.columns.length) === marked + 1, 'the unit shown can be added to the comparison from there', await page.evaluate(() => state.columns.length));
   await page.keyboard.press('Control+z');
+  // the compare: a right-click on the picture of a column shows the card of that unit, with the links to its Lua file and its page on beyondallreason.info
+  await page.goto(base + '#/compare/armpw,corak_scav'); await page.waitForSelector('.c-pic img');
+  await page.locator('.c-pic img').nth(1).click({ button: 'right' });
+  await page.waitForSelector('.detail');
+  const links = await page.$$eval('.detail .d-links a', l => l.map(a => a.href));
+  check(await page.locator('.detail h3').textContent() === 'Scavenger Grunt' && links.some(h => /github\.com.*corak\.lua/.test(h)) && links.includes('https://www.beyondallreason.info/unit/corak'),
+    'compare: a right-click on the picture of a column shows its unit card, with the Lua file and the unit page (a Scavenger copy: of its unit)', links.join(' '));
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { state.columns = []; });   // the next checks start with nothing marked
   // a phone: the bar at the bottom of the catalog lies over the cards, a long press shows the values of a unit
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(base + '#/catalog/arm/bots');

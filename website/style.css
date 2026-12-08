@@ -718,6 +718,7 @@ select.c-wpn.on:disabled { color: #a08a5a; border-color: #5a4a28; }
 @media (max-width: 1180px) { .gh span, #nav-help a span { display: none; } }
 /* the picture of a column and the line in the unit card open the Lua file of the unit on GitHub (sourceLink) */
 .c-pic a, .t-pic a { display: block; cursor: pointer; } .c-pic a:hover img, .t-pic a:hover img { filter: brightness(1.15); }
+.d-links { display: flex; flex-wrap: wrap; gap: 4px 18px; } .d-links:empty { display: none; }
 .d-src { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 12px; color: var(--muted); text-decoration: underline; } .d-src:hover { color: var(--text); }
 .d-src svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .d-piclink { display: block; flex: none; cursor: pointer; } .d-piclink:hover img { filter: brightness(1.15); }   /* the picture of the unit card: its Lua file on GitHub */

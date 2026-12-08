@@ -1,6 +1,6 @@
 """export_counterparts.py: makes counterparts.json, the units of the different factions that belong together (Grunt - Pawn - Goblin).
 
-    python exporter/export_counterparts.py [--out website/assets/counterparts.json] [--threads 6] [--no-web]
+    python exporter/export_counterparts.py [--out website/assets/counterparts.json] [--threads 6] [--no-web] [--pages-only]
 
 The result maps a unit name to a counterpart id; units with the same id are counterparts. Where the ids come from:
   1. the file that is already there (corrected by hand), else the name without the faction letters (armllt, corllt, legllt -> llt);
@@ -10,6 +10,9 @@ The result maps a unit name to a counterpart id; units with the same id are coun
   3. a Scavenger copy (<name>_scav) always gets the id of its unit.
 The unit pages to read come from the sitemap of the website; only units that the unit data of the newest game version knows are used. Without --no-web nothing is
 changed for a unit that has no counterpart on its page. Groups with two units of one faction are reported, they are probably not wanted.
+Next to it, unitpages.json lists the units that have a page on beyondallreason.info (from the sitemap; the unit card of the website links them):
+{"pages": ["armaak", ...]}. A file of its own: the game export rewrites counterparts.json and keeps only "units". `--pages-only` renews only this
+list, without reading the pages; `--no-web` leaves it as it is.
 """
 import argparse, json, re, sys
 from collections import defaultdict
@@ -66,6 +69,7 @@ def main():
     ap.add_argument('--out', default=str(ROOT / 'website' / 'assets' / 'counterparts.json'))
     ap.add_argument('--threads', type=int, default=6)
     ap.add_argument('--no-web', action='store_true', help='only the file and the names, do not read the website')
+    ap.add_argument('--pages-only', action='store_true', help='only the list of unit pages from the sitemap; the counterparts stay')
     args = ap.parse_args()
     out = Path(args.out)
     units = sorted(newest_units(out.parent))
@@ -80,7 +84,12 @@ def main():
         names = set(units)
         sitemap = fetch(SITE + '/sitemap.xml')
         pages = sorted({s for s in re.findall(r'<loc>[^<]*/unit/([^<]+)</loc>', sitemap) if s in names and not s.endswith('_scav')})
-        print(f'{len(pages)} unit pages to read')
+        page_file = out.parent / 'unitpages.json'
+        page_file.write_text('{"pages": ' + json.dumps(pages) + '}\n', encoding='utf-8', newline='\n')
+        print(f'{len(pages)} unit pages written to {page_file}')
+        if args.pages_only:
+            return
+    if not args.no_web:
         found = {}
         def read(name):
             return name, counterparts_on_page(fetch(f'{SITE}/unit/{name}'))
