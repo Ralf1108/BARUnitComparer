@@ -16,7 +16,7 @@ import unit_rules as ru  # noqa: E402   (category, dps, texts, reduce_unit, natu
 import reduce_units  # noqa: E402   (the chain: compare)
 import bar_common  # noqa: E402
 
-FIELDS = {'name', 'description', 'faction', 'category', 'tech', 'metal', 'energy', 'buildTime', 'buildPower', 'energyMake', 'hitpoints', 'radar', 'speed', 'weapons', 'shotDamage', 'shotsPerSecond', 'dps', 'airDps', 'range', 'aoe', 'weaponList', 'turnRate', 'acceleration', 'edge', 'inaccuracy', 'moveError', 'velocity'}
+FIELDS = {'name', 'description', 'faction', 'category', 'tech', 'metal', 'energy', 'buildTime', 'buildPower', 'energyMake', 'hitpoints', 'radar', 'speed', 'weapons', 'shotDamage', 'shotsPerSecond', 'dps', 'airDps', 'range', 'aoe', 'weaponList', 'turnRate', 'acceleration', 'edge', 'inaccuracy', 'moveError', 'velocity', 'selfDDamage', 'deathDamage'}
 CATEGORIES = {'bots', 'vehicles', 'air', 'sea', 'hover', 'factories', 'defense', 'buildings'}
 
 
@@ -55,6 +55,10 @@ class Rules(unittest.TestCase):
         self.assertEqual([ru.targets(weapon(onlyTargets=t)) for t in (['vtol'], ['notsub'], ['surface'], ['t4air', 'vtol'])], ['air', 'both', 'ground', 'air'])
         ws = [weapon(damages={'default': 100, 'vtol': 20}, onlyTargets=['notsub']), weapon(damages={'default': 50, 'vtol': 50}, onlyTargets=['surface'], damageAreaOfEffect=48)]
         self.assertEqual((ru.air_dps(ws), ru.area(ws)), (20, 96))   # the area of effect as the diameter (the engine has the radius)
+
+    def test_blast(self):
+        self.assertEqual(ru.blast({'damages': {'default': 2700.0, 'vtol': 5}}), 2700)   # the damage against the default armour
+        self.assertEqual(ru.blast(None), 0)   # an export without the explosions
 
     def test_aim(self):
         w = weapon(edgeEffectiveness=0.15, accuracy=0.041825, sprayAngle=0, targetMoveError=0.1, projectilespeed=18.333334, damageAreaOfEffect=37.5)

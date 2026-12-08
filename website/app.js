@@ -44,6 +44,9 @@ const STATS = [
   { key: 'inaccuracy', label: 'Inaccuracy', fill: 'range', show: v => `${places(2)(v)}°`, lower: true, tip: 'Spread of its shots in degrees (accuracy and sprayangle of the weapon): 0 every shot flies straight to the point aimed at. Of its main weapon or the weapon chosen. Lower is better.' },
   { key: 'moveError', label: 'Moving aim error', fill: 'range', show: places(2), lower: true, tip: 'Aim error against a moving target: how far the aim is off a moving target, as a share of its speed (targetmoveerror): 0 no error. Of its main weapon or the weapon chosen. Lower is better.' },
   { key: 'velocity', label: 'Projectile speed', fill: 'range', show: whole, tip: 'Speed of its shots, in elmos per second (weaponvelocity): a fast shot is harder to dodge. Of its main weapon or the weapon chosen.' },
+  // the explosions of the unit itself (not of a weapon): the same whatever weapon is chosen
+  { key: 'selfDDamage', label: 'Self-destruct', fill: 'dps', show: whole, tip: 'Damage of the explosion when the unit blows itself up (Self-destruct, the key Ctrl+D; selfdestructas in the unit file), against normal armour. For crawling bombs (Tumbleweed, Bedbug and others) this is their attack.' },
+  { key: 'deathDamage', label: 'Death explosion', fill: 'dps', show: whole, tip: 'Damage of the explosion when the unit is destroyed (explodeas in the unit file), against normal armour: what it does to the units around it.' },
   // what a unit gives for its cost (worked out here, derive): not part of the page Changes
   { key: 'hpPerMetal', label: 'HP per metal', fill: 'hp', show: ratio, derived: true, tip: 'Hitpoints per metal: how much staying power the unit gives for its cost. Higher is better.' },
   { key: 'dpsPerMetal', label: 'DPS per metal', fill: 'dps', show: ratio, derived: true, tip: 'Damage per second per metal: how much firepower the unit gives for its cost. Higher is better.' },

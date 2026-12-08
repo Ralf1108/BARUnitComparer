@@ -149,7 +149,7 @@
    "dir": "test-30118-9d6e932",
    "file": "units-test-30118-9d6e932.diff.json.gz",
    "date": "2026-05-17",
-   "changed": 4,
+   "changed": 8,
    "engine": "2025.06.19"
   },
   {
@@ -221,7 +221,7 @@
    "dir": "test-30637-a4755ca",
    "file": "units-test-30637-a4755ca.diff.json.gz",
    "date": "2026-07-14",
-   "changed": 22,
+   "changed": 34,
    "engineOnly": {
     "armcomboss": {
      "buildTime": [
@@ -364,7 +364,7 @@
    "dir": "test-31108-679aa21",
    "file": "units-test-31108-679aa21.diff.json.gz",
    "date": "2026-08-26",
-   "changed": 2,
+   "changed": 5,
    "engine": "2026.07.04"
   },
   {

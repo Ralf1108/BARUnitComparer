@@ -184,6 +184,12 @@ def raw(value):
     return int(value) if value == int(value) else value
 
 
+def blast(explosion):
+    """The damage of an explosion of the unit (editor.deathExplosion / selfDExplosion: a weapon definition of its own, exported since December 2026):
+    its damage against the default armour; 0 without one (an export before has none)."""
+    return raw(((explosion or {}).get('damages') or {}).get('default') or 0)
+
+
 def reduce_unit(unit_name, unit):
     game, editor = unit['game'], unit['editor']
     weapons = editor.get('weapons') or []
@@ -199,6 +205,7 @@ def reduce_unit(unit_name, unit):
         'range': game.get('maxWeaponRange') or 0, 'aoe': raw(area(weapons)), 'weaponList': weapon_list(unit_name, weapons),
         'turnRate': raw(game.get('turnRate')) if game.get('speed') else 0, 'acceleration': round(game.get('maxAcc') or 0, 4) if game.get('speed') else 0,
         **(aim(main) if (main := main_weapon(weapons)) else {'edge': 0, 'inaccuracy': 0, 'moveError': 0, 'velocity': 0}),
+        'selfDDamage': blast(editor.get('selfDExplosion')), 'deathDamage': blast(editor.get('deathExplosion')),
     }
 
 

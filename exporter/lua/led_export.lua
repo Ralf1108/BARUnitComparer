@@ -247,8 +247,18 @@ return function(host)
 		return text:sub(1, -2) .. ',"damages":{' .. table.concat(dmg, ",") .. '},"onlyTargets":[' .. table.concat(targets, ",") .. "]}"
 	end
 
+	-- an explosion of a unit (ud.deathExplosion: when it is destroyed, ud.selfDExplosion: when it blows itself up): a weapon definition of its own, which
+	-- the unit does not carry; all its fields as weaponEntry gives them, or null
+	local function explosionEntry(name)
+		if type(name) ~= "string" or name == "" then
+			return "null"
+		end
+		local wd = WeaponDefNames[name] or WeaponDefNames[name:lower()]
+		return (wd and weaponEntry(wd, nil)) or "null"
+	end
+
 	-- one unit: "game" = the fields of the unit definition as they are, plus what the editor adds ("editor"): faction, type, tech level, the weapons with all
-	-- their values, the names of what it builds, the best damage per second figure (the one of the info under the preview)
+	-- their values, the explosions (deathExplosion, selfDExplosion), the names of what it builds, the best damage per second figure (the one of the info under the preview)
 	local function unitText(e)
 		local ud = UnitDefs[e.id]
 		local game = fields(ud, UNIT_FIELDS)
@@ -271,10 +281,11 @@ return function(host)
 		local cp = ud.customParams or {}
 		local human = ud.translatedHumanName or ud.humanName or e.name
 		local descr = ud.translatedTooltip or ud.tooltip or ""
-		local editor = string.format('{"faction":%s,"group":%s,"tech":%d,"water":%s,"filler":%s,"humanName":%s,"description":%s,"author":%s,"model":%s,"buildpic":%s,"shotDamage":%s,"shotsPerSecond":%s,"antiAir":%s,"weapons":[%s],"builds":[%s]}',
+		local editor = string.format('{"faction":%s,"group":%s,"tech":%d,"water":%s,"filler":%s,"humanName":%s,"description":%s,"author":%s,"model":%s,"buildpic":%s,"shotDamage":%s,"shotsPerSecond":%s,"antiAir":%s,"weapons":[%s],"deathExplosion":%s,"selfDExplosion":%s,"builds":[%s]}',
 			quote(e.faction), quote(e.group), e.tech, tostring(e.water), tostring(e.filler), quote(human), quote(descr), quote(tostring(cp.model_author or "")),
 			quote(tostring(ud.modelpath or "")), quote(tostring(ud.buildpicname or "")),
-			number(dmg), number(sps), tostring(aa and true or false), table.concat(weapons, ","), table.concat(builds, ","))
+			number(dmg), number(sps), tostring(aa and true or false), table.concat(weapons, ","), explosionEntry(ud.deathExplosion), explosionEntry(ud.selfDExplosion),
+			table.concat(builds, ","))
 		return '{"game":' .. raw .. ',"editor":' .. editor .. "}"
 	end
 
