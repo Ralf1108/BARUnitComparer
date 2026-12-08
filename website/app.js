@@ -125,7 +125,9 @@ const isPhone = () => window.innerWidth <= 600;   // a phone: the tools of a col
 const gripHtml = () => isNarrow()
   ? '<button class="mv" data-a="move" data-v="-1" title="Move this column to the left" aria-label="Move this column to the left">&#8249;</button><button class="mv" data-a="move" data-v="1" title="Move this column to the right" aria-label="Move this column to the right">&#8250;</button>'
   : GRIP;
-const iconTag = u => u.icon ? `<img class="role" loading="lazy" alt="" src="${folderOf(u, 'iconAt')}images/icons/${esc(u.icon)}">` : '';
+// the role icon: the symbol the game draws for the unit when the camera is far away (and on the minimap); it tells what the unit does
+const ICON_TIP = 'Its icon in the game: the symbol drawn for this unit when you zoom out and on the minimap; it shows what the unit does';
+const iconTag = u => u.icon ? `<img class="role" loading="lazy" alt="" title="${ICON_TIP}" src="${folderOf(u, 'iconAt')}images/icons/${esc(u.icon)}">` : '';
 
 // a missing picture: the next format; after the last one all formats once more a moment later (a failed request is not always a missing file); a missing icon: nothing.
 // Error events do not bubble, so they are caught on the way down.
@@ -473,11 +475,11 @@ function catalogUnits() {
     return search ? matchUnit(n, u, search) : u.category === state.category;
   }).sort((a, b) => isInternal(a) - isInternal(b) || byTech(state.units[a], state.units[b]));
 }
-// does the faction have a unit of this category in the version shown (a category without units is not offered)
-const hasUnits = (faction, category, vanilla = false) => Object.entries(state.units).some(([n, u]) => u.faction === faction && u.category === category && (!vanilla || isVanilla(n)));
 // the number behind a faction and a kind of unit in the catalog: its units with the other filters as they are (tech levels, Changed, Vanilla; not the search)
 const catalogCount = (faction, category) => Object.keys(state.units).filter(n => { const u = state.units[n];
   return u.faction === faction && u.category === category && (!state.tiers.size || state.tiers.has(u.tech)) && (!state.versionsMode || hasVersions(n)) && vanillaOk(n); }).length;
+// does the faction have a unit of this category in the version shown (a category without units is not offered)
+const hasUnits = (faction, category, vanilla = false) => Object.entries(state.units).some(([n, u]) => u.faction === faction && u.category === category && (!vanilla || isVanilla(n)));
 // a unit the game has no name for (its name is its code name): test and helper units, listed last
 const isInternal = n => state.units[n].name === n;
 
@@ -1146,7 +1148,7 @@ function pickerHtml() {
     const u = pickUnit(n), on = isShown(n);
     const versions = state.versionsMode ? versionsOf(n) : [];
     const what = (on ? 'is already in the comparison' : 'add a column') + (versions.length ? ` - ${versions.length} versions: ${versions.map(shortVersion).join(', ')}` : '');
-    return `<button class="pick ${on ? 'chosen' : ''}" data-a="pick-add" data-v="${esc(n)}" title="${esc(u.name)}: ${esc(u.description)} - ${esc(what)}"><span class="tier t${u.tech}">T${u.tech}</span>${versions.length ? `<span class="pick-ver">${versions.length}</span>` : ''}${pictureTag(n, '', u)}${esc(u.name)}</button>`;
+    return `<button class="pick ${on ? 'chosen' : ''}" data-a="pick-add" data-v="${esc(n)}" title="${esc(u.name)}: ${esc(u.description)} - ${esc(what)}"><span class="tier t${u.tech}">T${u.tech}</span>${versions.length ? `<span class="pick-ver">${versions.length}</span>` : ''}${iconTag(u)}${pictureTag(n, '', u)}${esc(u.name)}</button>`;
   }).join('');
 }
 
