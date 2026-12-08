@@ -316,6 +316,16 @@ try {
     await page.waitForSelector('.chg-row');
     const wide = await page.locator('.chg-row').count();
     check(wide >= rows, 'Changes: a range from the base shows at least as many units', `${wide} / ${rows}`);
+    // Latest: back to the newest change (grey while it is shown); the filters stay
+    const latestOff = await page.locator('[data-a="chg-latest"]:disabled').count();
+    await page.click('[data-a="chg-tier"][data-v="2"]');
+    await page.click('[data-a="chg-latest"]');
+    await page.waitForFunction(r => indexOf(state.changesFrom) === r[0] && indexOf(state.changesTo) === r[1], range0);
+    check(latestOff === 0 && await page.locator('[data-a="chg-latest"]:disabled').count() === 1 && /tiers=2/.test(await hash()), 'Changes: Latest shows the newest change again, the filters stay (then grey)', await hash());
+    await page.click('[data-a="chg-tier"][data-v="2"]');
+    await page.selectOption('[data-change="chg-from"]', versions[0].dir);
+    await page.waitForFunction(() => /from=/.test(location.hash) && state.changesFrom === state.versions[0].dir);
+    await page.waitForSelector('.chg-row');
     // one column per faction, a unit and its counterparts in one row; the rows by the name of the unit at the left
     const grid = await page.evaluate(() => {
       const g = document.querySelector('.chg-grid');
@@ -347,6 +357,40 @@ try {
     await page.selectOption('[data-change="chg-key"]', 'metal');
     const metal = await page.$$eval('.chg-row', r => [r.length, r.every(x => /Metal/.test(x.querySelector('.pills').textContent))]);
     check(metal[0] <= wide && metal[1], 'Changes: the value filter keeps only the units in which that value changed', metal.join(' '));
+    // the address carries the filters; Save, Export and Share right of Vanilla (as in the compare)
+    const filtered = await hash(), fq = new URLSearchParams(filtered.split('?')[1]);
+    check(fq.get('faction') === 'arm' && fq.get('value') === 'metal' && fq.has('from'), 'Changes: the address carries the filters', filtered);
+    const tools = await page.evaluate(() => { const t = document.getElementById('chg-tools').getBoundingClientRect(), v = document.querySelector('.changes [data-a="vanilla"]');
+      return [[...document.querySelectorAll('#chg-tools [data-a]')].map(b => b.dataset.a).join(','), !v || (Math.abs(v.getBoundingClientRect().top - t.top) < 4 && t.left >= v.getBoundingClientRect().right)]; });
+    check(tools[0] === 'fav-save,export,share' && tools[1], 'Changes: Save, Export and Share right of Vanilla', tools.join(' '));
+    await page.reload(); await page.waitForSelector('#chg-tools');
+    check(await page.locator('[data-a="chg-faction"][data-v="arm"].active').count() === 1 && await page.$eval('[data-change="chg-key"]', s => s.value) === 'metal', 'Changes: a link with filters opens with them', await hash());
+    // Save: a favorite with the versions and the filters; another filter is not that favorite; the favorite opens them again
+    await page.click('#chg-tools [data-a="fav-save"]');
+    check(await page.locator('#chg-tools [data-a="fav-save"].on').count() === 1, 'Changes: Save makes these changes a favorite (lit)', '');
+    await page.click('[data-a="chg-faction"][data-v="all"]');
+    check(await page.locator('#chg-tools [data-a="fav-save"].on').count() === 0, 'Changes: with another filter Save is not lit', await hash());
+    await page.click('[data-a="fav-menu"]');
+    const favItem = page.locator('.fav-item', { hasText: 'Changes' }).last(), favText = (await favItem.textContent()).trim();
+    check(/Armada/.test(favText) && /Metal/.test(favText), 'Changes: the favorite is listed with its versions and filters', favText);
+    await favItem.locator('[data-a="fav-load"]').click();
+    await page.waitForTimeout(300);
+    check((await hash()) === filtered && await page.locator('[data-a="chg-faction"][data-v="arm"].active').count() === 1, 'Changes: the favorite opens the versions and the filters again', await hash());
+    // Export: the units listed, one row per value that changed
+    await page.evaluate(() => { window.__files = []; const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () { if (!this.download) return click.call(this);
+        const name = this.download; window.__files.push(fetch(this.href).then(r => r.arrayBuffer()).then(b => ({ name, bytes: [...new Uint8Array(b)] }))); }; });
+    await page.click('#chg-tools [data-a="export"]');
+    await page.click('[data-a="export-csv"]');
+    await page.click('#chg-tools [data-a="export"]');
+    await page.click('[data-a="export-xlsx"]');
+    const [chgCsv, chgXlsx] = await page.evaluate(() => Promise.all(window.__files));
+    const lines = Buffer.from(chgCsv.bytes).toString('utf8').replace(/^﻿/, '').trim().split('\r\n');
+    check(/^bar-changes-.+-to-.+\.csv$/.test(chgCsv.name) && /^Unit[,;]Name[,;]Faction[,;]Tier[,;]Change[,;]Value/.test(lines[0]) && lines.length > 1 && lines.slice(1).every(l => /[,;]Armada[,;]/.test(l)) && lines.some(l => /[,;]Metal[,;]-?\d/.test(l)),
+      'Changes: Export writes the units listed, one row per value that changed', `${chgCsv.name}: ${lines.slice(0, 2).join(' | ')}`);
+    check(/\.xlsx$/.test(chgXlsx.name) && Buffer.from(chgXlsx.bytes).includes('sheet name="Changes"'), 'Changes: Export as Excel', chgXlsx.name);
+    await page.click('#chg-tools [data-a="fav-save"]');   // the favorite out again
+    check(await page.locator('#chg-tools [data-a="fav-save"].on').count() === 0, 'Changes: Save pressed again removes the favorite', '');
     await page.click('[data-a="chg-faction"][data-v="all"]'); await page.selectOption('[data-change="chg-key"]', '');
     const first = page.locator('.chg-row.f-arm, .chg-row.f-cor, .chg-row.f-leg').first();
     await first.click();
@@ -356,7 +400,28 @@ try {
       const h = await hash(), toks = h.replace(/^#\/compare\//, '').split('?')[0].split(','), q = new URLSearchParams(h.split('?')[1]);
       const refs = await page.$$eval('.cmp-grid .c-head', h => h.map(x => x.classList.contains('is-ref')));
       check(toks.length !== 2 || (q.get('ref') === toks[0] && !q.has('diff') && refs[0] && !refs[1]), 'Changes: a changed unit opens with the version before as the Ref (differences as they are)', h + ' ' + JSON.stringify(refs));
+      const shownVers = await page.$$eval('select.c-ver', l => l.map(x => x.value));
+      check(shownVers.join() === toks.map(t => t.split('@')[1]).join(), 'Changes: the compare shows exactly the versions From and To (not the version of the last change before them)', shownVers.join(', '));
     }
+  }
+
+  // Share: the link always holds the exact game versions (a column of the page version gets it too; the address bar leaves it out)
+  {
+    const dirs = await page.evaluate(() => state.versions.map(v => v.dir)), newest = dirs.at(-1), older = dirs.length > 1 ? dirs.at(-2) : newest;
+    const grab = async () => { await page.evaluate(() => { window.__shared = null; navigator.clipboard.writeText = async t => { window.__shared = t; }; });
+      await page.click('[data-a="share"]'); await page.waitForTimeout(200); return page.evaluate(() => window.__shared); };
+    await page.goto(base + `#/compare/armpw,corak@${older}?view=graphic&ref=armpw&scav=1`);
+    await page.waitForSelector('.c-head');
+    const shared = await grab(), sh = shared ? shared.split('#')[1] : '', sq = new URLSearchParams((sh || '').split('?')[1]);
+    check(sh && sh.startsWith(`/compare/armpw@${newest},corak@${older}?`) && sq.get('ref') === `armpw@${newest}` && !(await hash()).includes(`armpw@`),
+      'Share: the link holds the game version of every column (the address does not)', shared);
+    await page.goto(base + '#' + sh);
+    await page.waitForSelector('.c-head');
+    check(await page.locator('.c-head.is-ref').count() === 1 && await page.locator('.c-head').count() === 4, 'Share: the link opens the same columns, the Ref and + Scav', await page.locator('.c-head').count());
+    await page.goto(base + '#/changes');
+    await page.waitForSelector('#chg-tools');
+    const chg = await grab();
+    check(chg && chg.includes(`#/changes/${newest}?from=${older}`), 'Share (Changes): the link holds both versions, also when the page was opened without them', chg);
   }
 
   // keyboard: a column moves with the arrow keys
@@ -707,7 +772,7 @@ try {
     await page.click('[data-a="chg-scav"]');
     await page.fill('[data-input="chg-search"]', '<arm');
     const codes = await page.$$eval('.chg-row small', s => s.map(x => x.textContent));
-    check(withCopies >= plain && codes.length > 0 && codes.length < plain && codes.every(c => c.includes('arm')), 'Changes: the switch Scavenger copies and the search', `${plain} / ${withCopies} / ${codes.length}`);
+    check(withCopies >= plain && codes.length > 0 && codes.length < plain && codes.every(c => c.includes('arm')), 'Changes: the switch + Scav and the search', `${plain} / ${withCopies} / ${codes.length}`);
     await page.fill('[data-input="chg-search"]', '');
     // Vanilla on the page Changes (the same switch as in the compare): only units of the plain game, no tag Option, Scavenger copies grey, no faction Scavengers
     await page.click('.changes [data-a="vanilla"]');
@@ -828,7 +893,7 @@ try {
   // a phone, Changes: the filters are behind one button, the text shows its first line
   await page.goto(base + '#/changes');
   await page.waitForSelector('.chg-filt-btn');
-  check(!(await page.isVisible('[data-change="chg-key"]')) && await page.isVisible('.chg-filt-btn'), 'phone, Changes: Value, Scavenger copies and Vanilla are behind the button Filter', '');
+  check(!(await page.isVisible('[data-change="chg-key"]')) && await page.isVisible('.chg-filt-btn'), 'phone, Changes: Value, Vanilla and + Scav are behind the button Filter', '');
   await page.click('.chg-filt-btn');
   check(await page.isVisible('[data-change="chg-key"]') && await page.isVisible('[data-a="vanilla"]'), 'phone, Changes: the button Filter shows them', '');
   await page.click('[data-a="chg-filters"]');

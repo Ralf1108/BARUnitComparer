@@ -4,7 +4,7 @@ A project that shows the units of Beyond All Reason next to each other. These do
 
 | Document | What is in it |
 |---|---|
-| [website.md](website.md) | the website: the data it reads (`website/assets/`), catalog, compare, game versions, publishing with GitHub Pages |
+| [website.md](website.md) | the website: the data it reads (`website/assets/`), catalog, compare, Changes, phones, game versions, publishing with GitHub Pages |
 | [exporter.md](exporter.md) | the exporter (`exporter/`): data of all units from the running game, `units-<version>.json`, `counterparts.json`, the start script |
 | [versions.md](versions.md) | several game versions: the base version and the changes step by step; the year run (built) |
 | [plan-versions-2026.md](plan-versions-2026.md) | the plan for every version of the year from 2026-01-01, and the version compare page (built; the plan is the reasoning) |

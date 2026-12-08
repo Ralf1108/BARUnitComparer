@@ -28,7 +28,7 @@ Every unit is a column, every value a bar (or a row of the table). Add more unit
 
 ### Changes
 
-What a patch changed: every unit whose values differ between two game versions, old value → new value, for a unit with several weapons also per weapon. One column per faction, so a unit and its counterparts in the other factions stand side by side. **◀ Older / Newer ▶** steps through the patches one by one; the search, the kind of value and the same choice of faction, tech level and kind of unit as in the catalog narrow the list.
+What a patch changed: every unit whose values differ between two game versions, old value → new value, for a unit with several weapons also per weapon. One column per faction, so a unit and its counterparts in the other factions stand side by side. **◀ Older / Newer ▶** steps through the patches one by one, **▶| Latest** goes back to the newest one; the search, the kind of value and the same choice of faction, tech level and kind of unit as in the catalog narrow the list. A click on a unit opens it in the compare in exactly these two versions, the older one as the reference. **Save** keeps the range with its filters as a favorite, **Export** writes the list as CSV or Excel (before, after, difference), **Share** copies the link.
 
 [![The page Changes: the units that changed between two game versions](docs/changes.png)](https://ralf1108.github.io/BARUnitComparer/#/changes)
 
@@ -42,19 +42,19 @@ What a patch changed: every unit whose values differ between two game versions, 
 | **Undo / Redo / Clear** | take back or repeat a change (Ctrl+Z / Ctrl+Y); Clear starts again |
 | **Save** | keep the selection as a favorite |
 | **Export** | download the values as **CSV** or **Excel**: one row per value, one column per unit |
-| **Share** (gold) | copy the link of the comparison to send it (on a phone: the share menu) |
+| **Share** (gold) | copy the link of the comparison to send it (on a phone: the share menu); it holds the exact game version of every unit |
 
 | Above each unit | |
 |---|---|
 | **Ref** (balance, **±**, **%**) | this unit is the reference: the others show the difference to it, green if better, red if worse; **±** as it is (+86), **%** in percent (−20%) |
-| **Versions** (clock) | the unit's other game versions next to it, the changes marked |
+| **Versions** (clock) | all game versions of the unit side by side, sorted by date, the changes marked |
 | **Weapon list** | all weapons together or one of them; the signs beside it say what it hits (ground, air) |
 | **Counterparts** (arrows) | the same job in the other factions |
 | **Counters** (swords) | the units that are good against it |
 
 A click on the **picture** opens the unit's Lua file in the game's source on GitHub, in the game version of the column. A lit button pressed again takes back what it did. Drag a column by its grip to move it; click the name of a value to sort by it. Besides cost, hitpoints, speed and range there are **damage per shot**, **shots per second**, **seconds per shot**, **DPS**, **DPS vs air**, **area of effect**, **HP per metal** and **DPS per metal**. The **game version** at the top shows an older patch.
 
-**On a phone:** two units on the screen, swipe sideways for more (the arrow at the edge shows there are more); the menu (three dots) of a unit has all its tools; **+ Add units** opens the selection. On a phone the toolbar shows only the icons, in the same order.
+**On a phone:** two units on the screen, swipe sideways for more (the arrow at the edge shows there are more); the menu (three dots) of a unit has all its tools; **+ Add units** opens the selection. On a phone the toolbar shows the icons with a short word below each, in the same order.
 
 <a href="https://ralf1108.github.io/BARUnitComparer/"><img src="docs/phone.png" width="260" alt="The compare page on a phone: two units, Pawn as the reference"></a>
 

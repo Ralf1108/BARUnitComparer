@@ -613,6 +613,7 @@ body.modal { overflow: hidden; }
   .tb-group .btn { min-width: 38px; justify-content: center; padding: 4px 9px; }
 }
 .chg-step .btn { min-height: 34px; padding: 5px 12px; font-size: 13px; }
+.chg-step .chg-latest { display: inline-flex; align-items: center; gap: 6px; } .chg-step .chg-latest svg { width: 14px; height: 14px; }
 .chg-br { flex-basis: 100%; height: 0; }
 .changes .controls select[data-change="chg-from"], .changes .controls select[data-change="chg-to"] { max-width: min(330px, 100%); }   /* the whole name with "(9 changed)" or "(base)" */   /* the search, Value and the two buttons start a new line under the versions */
 @media (max-width: 600px) { .chg-br { display: none; } }

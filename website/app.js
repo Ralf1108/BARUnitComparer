@@ -50,18 +50,21 @@ const state = {
 let nextColumn = 1;
 
 // favorites: saved selections of units, kept in the browser: { units: [names], scav: + Scav on, ref: the unit of the reference column or '' }
-// (a favorite saved before + Scav and Ref were kept is a plain list of names)
+// (a favorite saved before + Scav and Ref were kept is a plain list of names); a favorite of the page Changes: { page: 'changes', link } (its versions and filters)
 function loadFavorites() {
-  try { return JSON.parse(load('favorites', '[]')).map(f => Array.isArray(f) ? { units: f, scav: false, ref: '' } : f).filter(f => f && Array.isArray(f.units)); } catch { return []; }
+  try { return JSON.parse(load('favorites', '[]')).map(f => Array.isArray(f) ? { units: f, scav: false, ref: '' } : f)
+    .filter(f => f && (f.page === 'changes' ? typeof f.link === 'string' && f.link.startsWith('#/changes/') : Array.isArray(f.units))); } catch { return []; }
 }
 state.favorites = loadFavorites();
 state.favOpen = false;
 const refUnit = () => { const c = state.columns.length && displayColumns().find(o => o.ref); return c ? tokenOf(c) : ''; };
-const currentSetting = () => ({ units: state.columns.map(tokenOf), scav: state.scav, ref: refUnit(), pct: !!refUnit() && state.refPct, vanilla: state.vanilla });
-const favKey = f => `${f.units.join(',')}|${f.scav ? 1 : 0}|${f.ref || ''}|${f.ref && f.pct ? 1 : 0}${f.vanilla ? '|v' : ''}`;   // (an older favorite has no Vanilla: the same key)
+const currentSetting = () => state.page === 'changes' ? { page: 'changes', link: changesLink() }
+  : { units: state.columns.map(tokenOf), scav: state.scav, ref: refUnit(), pct: !!refUnit() && state.refPct, vanilla: state.vanilla };
+const favKey = f => f.page === 'changes' ? `changes|${f.link}` : `${f.units.join(',')}|${f.scav ? 1 : 0}|${f.ref || ''}|${f.ref && f.pct ? 1 : 0}${f.vanilla ? '|v' : ''}`;   // (an older favorite has no Vanilla: the same key)
 const currentFavorite = () => state.favorites.findIndex(f => favKey(f) === favKey(currentSetting()));
 // the link of a favorite (its units, + Scav and Ref, the view of now): a favorite is a real link, so the middle mouse button or Ctrl+click opens it in a new tab
 function favLink(f) {
+  if (f.page === 'changes') return f.link;
   const params = new URLSearchParams({ view: state.table ? 'table' : 'graphic' });
   if (f.scav) params.set('scav', '1');
   if (f.vanilla) params.set('vanilla', '1');
@@ -92,6 +95,7 @@ const ICONS = {
 };
 // the balance with the sign of the mode beside it, ± (the difference as it is) or % (in percent): the help page and the menu of a phone, as in the block of a column
 const refBadge = pct => `<span class="ref-ico">${ICONS.ref}<i>${pct ? '%' : '±'}</i></span>`;
+ICONS.latest = svgIcon('M3 3.5l6.5 4.5L3 12.5zM12.5 3v10');                                 // play to the end: the newest change (Changes)
 ICONS.menu = svgIcon('M3 8h.01M8 8h.01M13 8h.01');                                         // three dots: the menu of a column (phone)
 ICONS.info = svgIcon('M8 7.2v4.3M8 4.6h.01M2 8a6 6 0 1 0 12 0A6 6 0 0 0 2 8z');           // i in a circle: all values of a unit
 ICONS.undo = svgIcon('M5.5 3L2.5 6l3 3M2.5 6h7a4 4 0 0 1 0 8H7');                          // the toolbar of the compare: undo, redo,
@@ -256,6 +260,15 @@ function route() {
     state.changesTo = indexOf(a) > 0 ? a : last;   // not the base: there is no version before it
     state.changesFrom = versionOf(params.get('from')) ? params.get('from') : versionBefore(state.changesTo);
     if (indexOf(state.changesFrom) >= indexOf(state.changesTo)) state.changesFrom = versionBefore(state.changesTo);
+    // the filters of the link (a link without them: all off)
+    const ch = state.changes, get = k => params.get(k) || '';
+    state.vanilla = get('vanilla') === '1';
+    ch.faction = FACTIONS.some(f => f.id === get('faction')) && (!state.vanilla || VANILLA_FACTIONS.includes(get('faction'))) ? get('faction') : 'all';
+    ch.category = CATEGORIES.some(k => k.id === get('kind')) ? get('kind') : '';
+    ch.tiers = new Set(get('tiers').split(',').map(Number).filter(t => [1, 2, 3].includes(t)));
+    ch.key = CHANGE_KEYS.some(s => s.key === get('value')) ? get('value') : '';
+    ch.search = get('q');
+    ch.scav = get('scav') === '1';
   } else if (page === 'compare') {
     state.page = 'compare';
     // the game version at the top is not part of the link: a page loaded or a link opened starts with the newest version (an older one chosen stays while one
@@ -336,16 +349,22 @@ const tokenUnit = t => t.split(/[@~]/)[0];
 const chosenUnits = () => state.columns.map(tokenOf);
 const newestDir = () => state.versions[state.versions.length - 1].dir;
 // the link of the comparison carries the units and how they are shown, so that a shared link looks the same for the other one
-function compareLink() {
+// pinned (the link of Share): every column with its game version, also one that shows the version of the page (else a link opened later would show the
+// newest version then); the address and a favorite leave that version out
+function compareLink(pinned = false) {
+  const token = c => tokenOf(pinned && !c.version ? { ...c, version: state.versionDir } : c), ref = displayColumns().find(o => o.ref);
   const params = new URLSearchParams({ view: state.table ? 'table' : 'graphic' });
   if (state.scav) params.set('scav', '1');
   if (state.vanilla) params.set('vanilla', '1');
-  if (refUnit()) params.set('ref', refUnit());
-  if (refUnit() && state.refPct) params.set('diff', 'pct');   // the differences to the Ref in percent
+  if (ref) params.set('ref', token(ref));
+  if (ref && state.refPct) params.set('diff', 'pct');   // the differences to the Ref in percent
   if (state.versionsMode) params.set('versions', '1');
-  return '#/compare/' + chosenUnits().join(',') + '?' + params;
+  return '#/compare/' + state.columns.map(token).join(',') + '?' + params;
 }
-function keepAddress() { if (state.page === 'compare') { history.replaceState(layerUp ? { layer: true } : null, '', compareLink()); if (layerUp) layerHref = location.href; } }
+function keepAddress() {
+  const href = state.page === 'compare' ? compareLink() : state.page === 'changes' ? changesLink() : null;
+  if (href) { history.replaceState(layerUp ? { layer: true } : null, '', href); if (layerUp) layerHref = location.href; }
+}
 
 // an iPhone or iPad zooms into the page when a field with a font under 16 px gets the focus (the search, the version lists): maximum-scale stops only that
 // zoom there (Safari still lets the user zoom with two fingers); other browsers are left alone, where maximum-scale would stop the zoom with two fingers
@@ -382,13 +401,14 @@ function render() {
 function favPanelHtml() {
   if (!state.favOpen) return '';
   const items = state.favorites.map((f, i) => {
+    if (f.page === 'changes') return `<div class="fav-item"><a class="fav-load" href="${esc(f.link)}" data-a="fav-load" data-v="${i}" title="Open these changes (versions and filters; middle mouse button or Ctrl+click: in a new tab)">${changesFavLabel(f.link)}</a><button class="fav-del" data-a="fav-del" data-v="${i}" title="Remove this favorite" aria-label="Remove this favorite">&#10005;</button></div>`;
     const named = t => { const c = columnFromToken(t); return c && `${esc(unitOf(c).name)}${c.version ? ` <small>${esc(versionLabel(versionOf(c.version)).split(' · ')[0])}</small>` : ''}`; };
     const names = f.units.map(t => [t, named(t)]).filter(([, n]) => n).map(([t, n]) => `<span class="f-${columnFromToken(t).faction}">${n}</span>`);
     const ref = f.ref && named(f.ref);
     const extras = [f.vanilla ? 'Vanilla' : '', f.scav ? '+ Scav' : '', ref ? `Ref${f.pct ? ' %' : ''} ${ref}${tokenUnit(f.ref).endsWith('_scav') ? ' (Scav)' : ''}` : ''].filter(Boolean);
     return names.length ? `<div class="fav-item"><a class="fav-load" href="${esc(favLink(f))}" data-a="fav-load" data-v="${i}" title="Load these units into the comparison (Undo brings the old selection back; middle mouse button or Ctrl+click: in a new tab)">${names.join(', ')}${extras.length ? ` <em class="fav-extra">${extras.join(' · ')}</em>` : ''}</a><button class="fav-del" data-a="fav-del" data-v="${i}" title="Remove this favorite" aria-label="Remove this favorite">&#10005;</button></div>` : '';
   }).join('');
-  return `<div class="fav-panel">${items || '<p class="empty">No favorites yet: press the star on the Compare page.</p>'}</div>`;
+  return `<div class="fav-panel">${items || '<p class="empty">No favorites yet: press Save on the Compare or the Changes page.</p>'}</div>`;
 }
 
 // the pages in the header, each with an icon
@@ -402,7 +422,7 @@ function renderNav() {
   const link = (page, href, label, tip = '') => `<a href="${href}" class="${state.page === page ? 'active' : ''}"${tip ? ` title="${tip}"` : ''}>${NAV_ICONS[page]}<span>${label}</span></a>`;
   document.getElementById('nav-links').innerHTML = `${link('catalog', `#/catalog/${state.faction}/${state.category}`, 'Catalog', 'All units by faction and kind')}
     ${link('compare', compareLink(), 'Compare', 'Units side by side')}
-    ${state.versions.length > 1 ? link('changes', '#/changes', 'Changes', 'What changed in the game: the units that changed between two game versions') : ''}
+    ${state.versions.length > 1 ? link('changes', state.changesTo ? changesLink() : '#/changes', 'Changes', 'What changed in the game: the units that changed between two game versions') : ''}
     <span class="fav-wrap"><button class="fav-open ${state.favOpen ? 'active' : ''}" data-a="fav-menu" title="The saved selections of units">&#9733;<span class="fav-word"> Favorites</span></button>${favPanelHtml()}</span>`;
   document.getElementById('nav-help').innerHTML = link('help', '#/help', 'Help', 'How this page works, in a few lines');   // at the right end of the header, right of GitHub
   const note = v => v.base ? ' (base)' : v.changed !== undefined ? ` (${v.changed} changed)` : '';
@@ -534,7 +554,28 @@ function rangeChanges(from, to) {
   const order = { changed: 0, new: 1, gone: 2 };
   return out.sort((x, y) => order[x.kind] - order[y.kind] || byTech(x.u, y.u));
 }
-const changesLink = (to, from) => `#/changes/${to}?from=${from}`;
+// the link of Changes: the two versions and the filters (a faction, the kind of units, the tech levels, Value, the search, + Scav, Vanilla), so that a
+// shared link or a favorite shows the same list; a filter that is off is left out
+function changesLink(to = state.changesTo, from = state.changesFrom) {
+  const ch = state.changes, p = new URLSearchParams({ from });
+  if (ch.faction !== 'all') p.set('faction', ch.faction);
+  if (ch.category) p.set('kind', ch.category);
+  if (ch.tiers.size) p.set('tiers', [...ch.tiers].sort().join(','));
+  if (ch.key) p.set('value', ch.key);
+  if (ch.search.trim()) p.set('q', ch.search.trim());
+  if (ch.scav) p.set('scav', '1');
+  if (state.vanilla) p.set('vanilla', '1');
+  return `#/changes/${to}?${p}`;
+}
+// the name of a favorite of Changes in the list of favorites: the two dates, then the filters
+function changesFavLabel(link) {
+  const [path, query = ''] = link.replace(/^#\/changes\//, '').split('?'), p = new URLSearchParams(query), day = d => versionOf(d) ? shortVersion(d) : d;
+  const value = p.get('value') && CHANGE_KEYS.find(s => s.key === p.get('value'));
+  const extras = [p.get('faction') && factionName(p.get('faction')), p.get('kind') && (CATEGORIES.find(k => k.id === p.get('kind')) || {}).name,
+    p.get('tiers') && p.get('tiers').split(',').map(t => `T${t}`).join(' '), value && value.label, p.get('q') && `"${p.get('q')}"`,
+    p.get('vanilla') === '1' && 'Vanilla', p.get('scav') === '1' && '+ Scav'].filter(Boolean);
+  return `<span>Changes</span> <small>${esc(day(p.get('from') || ''))} → ${esc(day(path))}</small>${extras.length ? ` <em class="fav-extra">${esc(extras.join(' · '))}</em>` : ''}`;
+}
 function changeRow(c, from, to) {
   // a changed unit: both versions, the one before is the Ref (differences as they are, not in percent), so the compare shows what changed
   const tokens = c.kind === 'new' ? [`${c.unit}@${to}`] : c.kind === 'gone' ? [`${c.unit}@${from}`] : [`${c.unit}@${from}`, `${c.unit}@${to}`];
@@ -547,18 +588,36 @@ function changeRow(c, from, to) {
 }
 // the units of one row: a unit and its counterparts in the other factions (a Scavenger copy belongs to the row of its unit)
 const changeGroup = c => { const n = c.unit.replace(/_scav$/, ''), id = state.counterpartOf[n]; return id === undefined ? n : `#${id}`; };
-function changesListHtml() {
+function refreshChanges() {
+  document.getElementById('chg-body').innerHTML = changesListHtml();
+  keepAddress();
+  const t = document.getElementById('chg-tools');
+  if (t) t.outerHTML = changesToolsHtml();
+}
+// Save, Export and Share of the page Changes (as in the compare): a favorite with the versions and the filters, the list as a file, the link
+function changesToolsHtml() {
+  const fav = currentFavorite() >= 0, btn = (a, icon, label, tip, cls = '') => `<button class="btn${cls ? ' ' + cls : ''}" data-a="${a}" title="${tip}" aria-label="${label}"${a === 'fav-save' ? ` aria-pressed="${fav}"` : ''}>${icon}<span class="lb">${label}</span></button>`;
+  return `<span class="tb-group chg-tools" id="chg-tools">${btn('fav-save', ICONS.star, fav ? 'Favorite' : 'Save', fav ? 'These changes are a favorite: press to remove it' : 'Save these changes as a favorite: the two versions and the filters (list: Favorites at the top)', `fav-star tg${fav ? ' on' : ''}`)}${
+    btn('export', ICONS.export, 'Export', 'Export the changes listed: a CSV or Excel file, one row per value that changed (before, after, the difference)')}${
+    btn('share', ICONS.share, 'Share', 'Share these changes: copies the link with the two versions and the filters (on a phone: the share menu)', 'share')}</span>`;
+}
+// the units of the list with the filters of the page (also for Export): all of the range, the ones listed, the Scavenger copies left out, and the tests
+function changesFiltered() {
   const ch = state.changes, { faction, key, search } = ch, q = search.trim().toLowerCase();
   // Vanilla (the same switch as in the compare and the catalog): only the units of the plain game, a removed one in the version From, the others in To
   const plain = c => !state.vanilla || (VANILLA_FACTIONS.includes(c.u.faction) && isVanilla(c.unit, c.kind === 'gone' ? state.changesFrom : state.changesTo));
   const all = rangeChanges(state.changesFrom, state.changesTo).filter(plain), kinds = Object.fromEntries(all.map(c => [c.unit, c.kind]));
-  // a Scavenger copy changes with its unit: it is left out while its unit is in the list (the switch "Scavenger copies" or the faction Scavengers shows them)
+  // a Scavenger copy changes with its unit: it is left out while its unit is in the list (the switch "+ Scav" or the faction Scavengers shows them)
   const isCopy = c => !ch.scav && faction !== 'scv' && c.unit.endsWith('_scav') && kinds[c.unit.slice(0, -5)] === c.kind;
   const other = c => (!key || c.fields.some(s => s.key === key)) && (!q || matchUnit(c.unit, c.u, q));   // the filters that are not buttons
   const inFaction = c => faction === 'all' || c.u.faction === faction, inTier = c => !ch.tiers.size || ch.tiers.has(c.u.tech), inCategory = c => !ch.category || c.u.category === ch.category;
   const match = c => other(c) && inFaction(c) && inTier(c) && inCategory(c);
   const byName = (x, y) => x.u.name.localeCompare(y.u.name) || x.unit.localeCompare(y.unit);
   const list = all.filter(c => match(c) && !isCopy(c)).sort(byName), copies = all.filter(c => match(c) && isCopy(c)).length;
+  return { ch, faction, all, list, copies, isCopy, other, inFaction, inTier, inCategory, byName };
+}
+function changesListHtml() {
+  const { ch, faction, all, list, copies, isCopy, other, inFaction, inTier, inCategory, byName } = changesFiltered();
   const count = kind => list.filter(c => c.kind === kind).length;
   const range = state.versions.slice(indexOf(state.changesFrom) + 1, indexOf(state.changesTo) + 1);
   const engine = range.flatMap(v => Object.keys(v.engineOnly || {}).map(n => `${n} (${shortVersion(v.dir)}: ${v.engine || 'other engine'})`));
@@ -582,7 +641,7 @@ function changesListHtml() {
     body = `<div class="chg-grid" style="--n:${cols.length}">${cols.map(f => `<div class="chg-head f-${f.id}">${f.name} ${num(list.filter(c => c.u.faction === f.id).length)}</div>`).join('')}
       ${sorted.map(r => cols.map(f => `<div class="chg-cell">${(r[f.id] || []).map(c => changeRow(c, state.changesFrom, state.changesTo)).join('')}</div>`).join('')).join('')}</div>`;
   }
-  return `${filters}<p class="chg-sum"><b>${count('changed')}</b> changed · <b>${count('new')}</b> new · <b>${count('gone')}</b> gone, in ${range.length} version${range.length === 1 ? '' : 's'} with changes${copies ? ` · <span title="A Scavenger copy changes with its unit. Switch on Scavenger copies to list them.">${copies} Scavenger cop${copies === 1 ? 'y' : 'ies'} not listed</span>` : ''}</p>
+  return `${filters}<p class="chg-sum"><b>${count('changed')}</b> changed · <b>${count('new')}</b> new · <b>${count('gone')}</b> gone, in ${range.length} version${range.length === 1 ? '' : 's'} with changes${copies ? ` · <span title="A Scavenger copy changes with its unit. Switch on + Scav to list them.">${copies} Scavenger cop${copies === 1 ? 'y' : 'ies'} not listed</span>` : ''}</p>
     ${engine.length ? `<p class="chg-note" title="Values that differ only because the engine of the game was changed: not a change of the game, not listed above">Engine only, not a change of the game: ${esc(engine.join(', '))}</p>` : ''}
     ${body}`;
 }
@@ -594,13 +653,13 @@ function renderChanges() {
     <div class="chg-introrow"><p class="chg-intro${c.intro ? ' open' : ''}">What changed in the game between two versions. Choose <b>From</b> and <b>To</b>: the list shows every unit whose values differ, one column per faction, a unit and its counterparts in the other factions in one row, as <s>old</s> → <b>new</b> (<b class="good">green</b>: better for the unit, <b class="bad">red</b>: worse). A click on a unit opens both versions side by side.</p><button class="chg-more" data-a="chg-intro" aria-expanded="${c.intro}">${c.intro ? 'less' : 'more'}</button></div>
     <div class="controls">${(() => {   // one step older or newer: From and To both move by one version (quick to click through the patches)
       const i = indexOf(state.changesFrom), j = indexOf(state.changesTo), last = state.versions.length - 1;
-      return `<span class="tb-group chg-step"><button class="btn" data-a="chg-step" data-v="-1" title="One version older: From and To one step back" aria-label="One version older" ${i > 0 ? '' : 'disabled'}>&#9664;<span class="lb">Older</span></button><button class="btn" data-a="chg-step" data-v="1" title="One version newer: From and To one step on" aria-label="One version newer" ${j < last ? '' : 'disabled'}><span class="lb">Newer</span>&#9654;</button></span>`;
+      return `<span class="tb-group chg-step"><button class="btn" data-a="chg-step" data-v="-1" title="One version older: From and To one step back" aria-label="One version older" ${i > 0 ? '' : 'disabled'}>&#9664;<span class="lb">Older</span></button><button class="btn" data-a="chg-step" data-v="1" title="One version newer: From and To one step on" aria-label="One version newer" ${j < last ? '' : 'disabled'}><span class="lb">Newer</span>&#9654;</button><button class="btn chg-latest" data-a="chg-latest" title="Latest: the newest change, the newest version against the one before (the filters stay)" aria-label="Latest change" ${j === last && i === last - 1 ? 'disabled' : ''}>${ICONS.latest}<span class="lb">Latest</span></button></span>`;
     })()}${select('chg-from', 'From', versionOptions(v => v.base ? ' (base)' : '', state.changesFrom, state.versions.slice(0, -1)))}${select('chg-to', 'To', versionOptions(v => ` (${v.changed} changed)`, state.changesTo, state.versions.slice(1)))}
       <span class="chg-br"></span><input class="search" data-input="chg-search" placeholder="Search unit, or &lt;codename&gt;" value="${esc(c.search)}">
       ${(() => { const on = [c.key, c.scav && !state.vanilla, state.vanilla].filter(Boolean).length;   // a phone: the filters behind one button (style.css, .chg-filt)
         return `<button class="btn chg-filt-btn${on ? ' on' : ''}" data-a="chg-filters" aria-expanded="${c.filters}">${ICONS.filter}<span>Filter${on ? ` · ${on} on` : ''}</span><span class="chg-arrow">${c.filters ? '&#9650;' : '&#9660;'}</span></button>`; })()}
       <span class="chg-filt${c.filters ? ' open' : ''}"><label>Value <select data-change="chg-key"><option value="">Any</option>${CHANGE_KEYS.map(s => `<option value="${s.key}" ${c.key === s.key ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}</select></label>
-      <span class="tb-group chg-tg"><button class="btn tg${c.scav && !state.vanilla ? ' on' : ''}" data-a="chg-scav" aria-pressed="${c.scav && !state.vanilla}" ${state.vanilla ? 'disabled' : ''} title="${state.vanilla ? 'Scavenger copies: not with Vanilla (they are not units of the plain game)' : 'Every unit has a Scavenger copy that changes with it: on, the copies are listed too; off, they are left out (and counted). Press again to switch.'}">${ICONS.scav}<span class="lb">Scavenger copies</span></button>${state.vanillaSteps ? `<button class="btn tg${state.vanilla ? ' on' : ''}" data-a="vanilla" aria-pressed="${state.vanilla}" title="Vanilla: only the units of the plain game, Armada, Cortex and Legion, as the commanders can build them (no Scavengers, Raptors, no units of a game option such as Tech Split); also in the compare and the catalog. Press again to show all units.">${ICONS.vanilla}<span class="lb">Vanilla</span></button>` : ''}</span></span></div>
+      <span class="tb-group chg-tg">${state.vanillaSteps ? `<button class="btn tg${state.vanilla ? ' on' : ''}" data-a="vanilla" aria-pressed="${state.vanilla}" title="Vanilla: only the units of the plain game, Armada, Cortex and Legion, as the commanders can build them (no Scavengers, Raptors, no units of a game option such as Tech Split); also in the compare and the catalog. Press again to show all units.">${ICONS.vanilla}<span class="lb">Vanilla</span></button>` : ''}<button class="btn tg${c.scav && !state.vanilla ? ' on' : ''}" data-a="chg-scav" aria-pressed="${c.scav && !state.vanilla}" ${state.vanilla ? 'disabled' : ''} title="${state.vanilla ? 'Scavenger copies: not with Vanilla (they are not units of the plain game)' : '+ Scav: every unit has a Scavenger copy that changes with it. On, the copies are listed too; off, they are left out (and counted). Press again to switch.'}">${ICONS.scav}<span class="lb">+ Scav</span></button></span></span>${changesToolsHtml()}</div>
     <div id="chg-body">${changesListHtml()}</div></div>`;
 }
 
@@ -637,14 +696,14 @@ function renderHelp() {
       ['Clear', '(right of Undo and Redo) starts again: removes all units and the Undo and Redo steps. It asks first.'],
       ['&#9734; Save', 'saves the selection as a favorite (in your browser), with + Scav and the Ref. Under Favorites a click loads it; the middle mouse button or Ctrl+click opens it in a new tab.'],
       [`${ICONS.export} Export`, 'saves the units shown with their values as a file, CSV or Excel (.xlsx): one row per value, one column per unit, numbers as numbers (with a Ref also the differences to it), to work with them in a spreadsheet.'],
-      [`${ICONS.share} Share`, '(gold, at the right end) copies the link of the comparison, to send it to someone (on a phone: opens the share menu).'],
+      [`${ICONS.share} Share`, '(gold, at the right end) copies the link of the comparison, to send it to someone (on a phone: opens the share menu). The link holds the exact game version of every unit, so it shows the same values also after a new patch.'],
       ['The picture', 'of a unit opens its definition in the game (the Lua file on GitHub, in the game version of the column), with all its values. The same in the unit card: its picture and the line below the values.'],
       [`${ICONS.ref} Ref`, 'the block of a column: the balance, <b>±</b> and <b>%</b>. <b>±</b> makes a unit the reference: the values of all other units turn green (better) or red (worse); equal values are greyed out, so you see at once where they differ. The other units show the difference to the reference instead of the value: <b>+</b> more, <b>&minus;</b> less, ±0 equal (green or red says whether that is better or worse: 86 metal more is +86 in red); the value itself stands small at the other end of the bar. The values of the reference itself are yellow. The column stays where it is; scrolled to the left edge, it stays in view as a narrow strip of its values.'],
       [`${ICONS.ref} Ref %`, 'the same, but the differences are in percent of the value of the reference: 86 metal more than 54 is +159%. Press the other half to switch between ± and %; the lit one pressed again switches the reference off. The balance itself takes the mode chosen last (at first ±), or switches the reference off.'],
       [`${ICONS.counterparts} Counterparts`, 'adds the units of the other factions that do the same job (also under the picture: a click adds one).'],
       [`${ICONS.counters} Counters`, 'replaces the other columns with the units that are good against this unit (from the counter charts of beyondallreason.info).'],
-      [`${ICONS.versions} Versions`, '(on a unit) adds all other versions of this unit as columns, so you see what the balance changes did; the gold number on the icon says how many versions the unit has (&gt; for more than 9), a unit with only one is grey. The values that changed are marked in gold.'],
-      ['The list of versions', '(above the icons; on a phone in the menu of the column) the versions of this unit: the first one and each one in which its values changed. White: the unit has several versions to choose from; grey: only one. The clock right of it adds all other versions as columns.'],
+      [`${ICONS.versions} Versions`, '(on a unit) adds all other versions of this unit as columns, all of them sorted by date, the oldest left, so you see what the balance changes did; the reference stays as it is. The gold number on the icon says how many versions the unit has (&gt; for more than 9), a unit with only one is grey. The values that changed are marked in gold.'],
+      ['The list of versions', '(above the icons; on a phone in the menu of the column) the versions of this unit: the first one and each one in which its values changed. White: the unit has several versions to choose from; grey: only one. A game version in which the unit did not change (opened from Changes or a shared link) shows its own date, the version of the last change in brackets. The clock right of it adds all other versions as columns.'],
       ['The list of weapons', '(below the version) a unit with one weapon shows its name, grey: there is nothing to choose. With more than one weapon the list is white: <b>All weapons</b> shows the values of its weapons together, as before; two icons right of the list say what it hits: units on the ground and the water (a tank) and aircraft (a plane), green and blue for yes, dim for no; choose one weapon to see its own damage per shot, shots per second, DPS, DPS vs air, range and area of effect, for example the laser of a commander against the laser of another one. D-gun, nukes, anti-nukes and EMP weapons are not part of All weapons, nor the high trajectory of a cannon that can switch between a high and a low one (only one of them fires): choose them to see their values. A chosen weapon is gold; it is part of the link.'],
       ['Press again', 'a lit icon (Versions, Counters, Counterparts) takes out the columns it added and brings back the ones it put aside.'],
       ['Select units', '(at the right; on a phone: <b>+ Add units</b>) a click on a unit adds it as a column. <b>Hide</b> folds the selection away to a strip at the right edge, for more room; a click on the strip brings it back. The list <b>Any weapon</b> next to Changed units only holds every weapon of the game, alphabetical, with the number of units that have it: choose one to see only the units with this weapon, of all factions and kinds.'],
@@ -655,6 +714,7 @@ function renderHelp() {
     <h2>On a phone</h2>
     <ul>${item('+ Add units', '(bottom right of the compare) opens the unit selection from the bottom; <b>Done</b> closes it.')}
       ${item('Swipe', 'sideways to see more columns: two units fit on the screen.')}
+      ${item('The buttons at the top', 'a short word below each icon; <i>Bars</i> is Graphic, <i>Scav</i> is + Scav, <i>Saved</i> a favorite.')}
       ${item(`${ICONS.menu} Menu`, '(the three dots above a unit) everything that can be done with this unit, each entry with a line that says what happens: all values, versions, counterparts, counters, move, the game version, remove. The balance next to it is Ref.')}
       ${item('Hold a unit', 'in the catalog or the unit selection: shows all its values.')}
       ${item('Scrolled down', 'a line at the top of the screen keeps the names of the units above their values.')}</ul>
@@ -662,14 +722,16 @@ function renderHelp() {
     <ul>${STATS.map(s => item(s.label, esc(s.tip))).join('')}${item('T1, T2, T3', 'the tech level: T1 units come from the first factories, T2 and T3 from the advanced ones.')}</ul>
     <h2>Changes</h2>
     <ul>${item('&#9664; Older / Newer &#9654;', 'move From and To by one version: click through the patches one by one.')}
+      ${item(`${ICONS.latest} Latest`, 'back to the newest change: the newest version against the one before (the filters stay). Grey while it is shown.')}
       ${item('From / To', 'the two game versions that are compared. At first: the newest version against the one before. A wider range shows the total of all changes in between.')}
       ${item('The columns', 'one column per faction, Armada at the left. A unit and its counterparts in the other factions stand in one row: you see at once when the same unit was changed for several factions. The rows are sorted by name.')}
       ${item('<s>old</s> → new', 'the values that changed. <b class="good">Green</b>: better for the unit, <b class="bad">red</b>: worse (cost and build time: lower is better). New and removed units are marked.')}
       ${item('A weapon', 'a unit with several weapons also lists what changed in each of them, with the name of the weapon in front (framed with a dashed line), for example <i>J7Laser (BeamLaser): DPS</i>, and the weapons it got or lost.')}
       ${item('Value', 'only the units in which this value changed (for example Hitpoints; DPS also finds a change of the DPS of one weapon).')}
-      ${item('Scavenger copies', 'every unit has a Scavenger copy that changes with it. Off, the copies are left out; the faction Scavengers lists them.')}
       ${item('Vanilla', 'only the units of the plain game (the same switch as in the compare and the catalog). A grey tag <i>Option</i> marks a unit that only a game option such as Tech Split brings.')}
-      ${item('Click a unit', 'opens the compare with the unit before and after the change, side by side.')}</ul>
+      ${item('+ Scav', 'every unit has a Scavenger copy that changes with it. Off, the copies are left out; the faction Scavengers lists them.')}
+      ${item('Click a unit', 'opens the compare with the unit in exactly the versions From and To, side by side; the version From is the reference, so the other column shows the differences.')}
+      ${item('Save, Export, Share', 'as in the compare: Save keeps the two versions with the filters as a favorite, Export writes the units listed as a CSV or Excel file (one row per value that changed: before, after, the difference), Share copies the link. The link holds the versions and the filters.')}</ul>
     <h2>Game versions</h2>
     <ul>${item('Game version', '(at the top) the catalog and the compare show the newest version of the game. Choose an older one to see the units as they were then. Only versions in which a unit value changed are listed.')}
       ${item('The list of a unit', '(above a unit in the compare) its versions: the first one and each one in which its values changed.')}</ul>
@@ -945,7 +1007,7 @@ const columnTools = c => c.scavOf ? refButton(c)
   : `${gripHtml()}${countersButton(c)}${counterpartsButton(c)}${refButton(c)}<button class="x" data-a="remove-column" title="Remove this column" aria-label="Remove this column">&#10005;</button>`;
 // the version list of a column; a phone has it in the menu and shows only a version that the column has of its own
 // wide: the list of the versions of the unit and the button Versions right of it (it adds the other versions as columns)
-const columnVersion = c => !isPhone() ? ((s => s && !c.scavOf ? `<span class="c-verrow">${s}${versionsButton(c)}</span>` : s)(versionSelect(c))) : c.version && !c.scavOf ? `<span class="c-ver">${esc(shortVersion(stateVersion(c) || c.version))}</span>` : '';
+const columnVersion = c => !isPhone() ? ((s => s && !c.scavOf ? `<span class="c-verrow">${s}${versionsButton(c)}</span>` : s)(versionSelect(c))) : c.version && !c.scavOf ? `<span class="c-ver">${esc(shortVersion(c.version))}</span>` : '';
 
 // the weapons of a column, always shown: more than one weapon: a white list, All weapons (the totals) or one of them; one weapon: its name, grey (nothing to
 // choose); none: "No weapons", grey. A Scavenger column shows the weapon of its unit
@@ -971,10 +1033,14 @@ function versionSelect(c) {
   // game version (stateVersion): "29 May 2026" means the unit is the same from that version on (a later version without a change is not listed)
   const list = versionsOf(c.unit), at = stateVersion(c);
   if (!list.length || !at) return '';
-  const tip = list.length > 1 ? `The versions of this unit: the first one and each one in which its values changed (${list.length} in all). Choose one to see the unit as it was then.`
-    : 'This unit has only one version: its values never changed.';
+  // a column with a game version of its own in which the unit did not change (from Changes, a link of Share): that version is shown as it is, by its date,
+  // with the version of the last change in brackets; the list keeps the versions of the unit around it
+  const exact = c.version && !list.includes(c.version) ? c.version : null;
+  const tip = (list.length > 1 ? `The versions of this unit: the first one and each one in which its values changed (${list.length} in all). Choose one to see the unit as it was then.`
+    : 'This unit has only one version: its values never changed.') + (exact ? ` Shown: ${versionLabel(versionOf(exact))}, the same values as in ${shortVersion(at)}.` : '');
+  const dirs = [...list, ...(exact ? [exact] : [])].sort((x, y) => indexOf(y) - indexOf(x));
   return `<select class="c-ver${list.length > 1 ? ' many' : ''}" data-change="col-version" title="${tip}" ${list.length > 1 ? '' : 'disabled'}>${
-    list.slice().reverse().map(d => `<option value="${esc(d)}" ${d === at ? 'selected' : ''}>${esc(versionLabel(versionOf(d)))}</option>`).join('')}</select>`;
+    dirs.map(d => `<option value="${esc(d)}" ${d === (exact || at) ? 'selected' : ''}>${esc(versionLabel(versionOf(d)))}${d === exact ? ` (as ${esc(shortVersion(at))})` : ''}</option>`).join('')}</select>`;
 }
 
 // the version comparison: a value is marked if it differs from the same unit in the nearest older version that is shown (the anchor of the column)
@@ -1299,7 +1365,7 @@ function renderOverlay() {
   const c = state.menu && state.page === 'compare' ? displayColumns().find(o => o.id === state.menu) : null;
   if (!c) state.menu = null;
   if (state.detail && !pickUnit(state.detail)) state.detail = null;
-  if (state.ask && state.page !== 'compare') state.ask = null;
+  if (state.ask && state.page !== 'compare' && !(state.page === 'changes' && state.ask === 'export')) state.ask = null;   // Changes has only Export
   overlay.innerHTML = state.ask === 'export' ? exportHtml() : state.ask ? askHtml() : state.detail ? detailHtml(state.detail) : c ? menuHtml(c) : '';
   if (state.ask) overlay.querySelector('[data-a="clear-yes"], [data-a="export-xlsx"]').focus();
   document.body.classList.toggle('modal', overlay.innerHTML !== '');
@@ -1316,7 +1382,7 @@ function exportRows() {
     return on ? weaponLabel(on, list) : list.length > 1 ? `All weapons (${list.length})` : list.length ? weaponLabel(list[0]) : 'No weapons'; };
   const rows = [['Unit', ...columns.map(c => unitOf(c).name)], ['Name', ...columns.map(c => c.unit)], ['Faction', ...columns.map(c => c.scavOf ? 'Scavengers' : factionName(c.faction))],
     ['Tier', ...columns.map(c => `T${unitOf(c).tech}`)], ['Description', ...columns.map(c => unitOf(c).description)]];
-  if (state.versions.length > 1) rows.push(['Game version', ...columns.map(c => { const v = versionOf(stateVersion(c) || c.version || state.versionDir); return v ? versionLabel(v) : ''; })]);
+  if (state.versions.length > 1) rows.push(['Game version', ...columns.map(c => { const v = versionOf(c.version || stateVersion(c) || state.versionDir); return v ? versionLabel(v) : ''; })]);
   rows.push(['Weapon', ...columns.map(weaponOf)]);
   if (reference) rows.push(['Reference', ...columns.map(c => c.ref ? 'Ref' : '')]);
   const head = rows.length;
@@ -1329,6 +1395,24 @@ function exportRows() {
   }
   return { rows, head, columns };
 }
+// Export of Changes: the units listed (with the filters of the page), one row per value that changed: before, after and the difference (numbers as numbers);
+// a new or a removed unit one row; the units by faction (as the columns of the page), then by name
+function changesExportRows() {
+  const { list } = changesFiltered(), order = f => FACTIONS.findIndex(x => x.id === f);
+  const label = d => versionLabel(versionOf(d)), cell = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v === undefined || v === null ? '' : String(v);
+  const rows = [['Unit', 'Name', 'Faction', 'Tier', 'Change', 'Value', `Before (${label(state.changesFrom)})`, `After (${label(state.changesTo)})`, 'Difference']];
+  for (const c of list.slice().sort((x, y) => order(x.u.faction) - order(y.u.faction) || x.u.name.localeCompare(y.u.name) || x.unit.localeCompare(y.unit))) {
+    const head = [c.u.name, c.unit, factionName(c.u.faction), `T${c.u.tech}`];
+    if (c.kind !== 'changed') { rows.push([...head, c.kind === 'new' ? 'new unit' : 'removed']); continue; }
+    for (const s of c.fields) {
+      const a = fieldOf(c.a, s), b = fieldOf(c.u, s);
+      rows.push([...head, 'changed', s.label, cell(a), cell(b), typeof a === 'number' && typeof b === 'number' ? cell(b - a) : '']);
+    }
+    if (c.picture) rows.push([...head, 'changed', 'Picture']);
+  }
+  return { rows, head: 1, units: list.length, sheet: 'Changes', name: ext => `bar-changes-${shortDir(state.changesFrom)}-to-${shortDir(state.changesTo)}.${ext}` };
+}
+const shortDir = d => d.split('-').slice(0, 2).join('-');   // test-32159-bd98fc0: test-32159
 const exportName = (columns, ext) => `bar-compare-${columns.slice(0, 6).map(c => c.unit).join('-')}${columns.length > 6 ? '-more' : ''}.${ext}`;
 function download(name, blob) {
   const a = document.createElement('a');
@@ -1365,7 +1449,7 @@ function zipOf(files) {   // [[name, text]]: a zip, stored
   putAll(e, [[0, 0x06054b50, 4], [8, files.length, 2], [10, files.length, 2], [12, size, 4], [16, at, 4]]);
   return new Blob([...parts, ...dir, e], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
-function xlsxOf({ rows, head }) {
+function xlsxOf({ rows, head, sheet = 'Compare' }) {
   const x = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
   const col = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
   const width = Math.max(...rows.map(r => r.length));
@@ -1382,7 +1466,7 @@ function xlsxOf({ rows, head }) {
       + `<Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}.worksheet+xml"/>`
       + `<Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/></Types>`],
     ['_rels/.rels', `${xml}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ['xl/workbook.xml', `${xml}<workbook ${ns}><sheets><sheet name="Compare" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/workbook.xml', `${xml}<workbook ${ns}><sheets><sheet name="${x(sheet)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
     ['xl/_rels/workbook.xml.rels', `${xml}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/>`
       + `<Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
     ['xl/styles.xml', `${xml}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>`
@@ -1394,6 +1478,14 @@ function xlsxOf({ rows, head }) {
 }
 // the dialog of Export: what is in the file, then CSV or Excel
 function exportHtml() {
+  const csvNote = `The CSV uses the number format of your browser (${decimalComma() ? '16,5 with semicolons' : '16.5 with commas'}).`;
+  if (state.page === 'changes') {
+    const e = changesExportRows();
+    return `<div class="sheet-back" data-a="overlay-close"></div><div class="detail ask" role="dialog" aria-label="Export">
+    <h3>Export</h3>
+    <p>The ${e.units} unit${e.units === 1 ? '' : 's'} listed, from ${esc(versionLabel(versionOf(state.changesFrom)))} to ${esc(versionLabel(versionOf(state.changesTo)))} with the filters of the page: one row per value that changed, with the value before, after and the difference; a new or a removed unit one row. ${csvNote}</p>
+    <div class="d-actions"><button class="btn" data-a="overlay-close">Cancel</button><button class="btn" data-a="export-csv">${ICONS.export} CSV</button><button class="btn go" data-a="export-xlsx" title="An Excel file (.xlsx)">${ICONS.export} Excel</button></div></div>`;
+  }
   const { columns } = exportRows();
   const ref = columns.find(c => c.ref);
   return `<div class="sheet-back" data-a="overlay-close"></div><div class="detail ask" role="dialog" aria-label="Export">
@@ -1485,26 +1577,27 @@ const actions = {
     const at = app.querySelector(`[data-a="sort"][data-v="${v}"]`);
     if (at) note(at, `Sorted by ${s.label}: the ${dir > 0 ? 'best' : 'worst'} first. Again: the other way round.`);
   },
-  async share(v, el) {   // a phone: the share menu of the system; else the link goes to the clipboard
-    const url = location.href;
+  async share(v, el) {   // a phone: the share menu of the system; else the link goes to the clipboard. Always with the exact game versions
+    const url = location.href.split('#')[0] + (state.page === 'compare' ? compareLink(true) : state.page === 'changes' ? changesLink() : location.hash);
     if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: 'BAR Unit Comparer', url }); } catch { /* closed without sharing */ } return; }
-    try { await navigator.clipboard.writeText(url); note(el, 'Link copied: paste it to show this comparison to someone.'); }
-    catch { note(el, 'Copy the address of this page to share the comparison.'); }
+    try { await navigator.clipboard.writeText(url); note(el, `Link copied: paste it to show ${state.page === 'changes' ? 'these changes' : 'this comparison'} to someone.`); }
+    catch { note(el, `Copy the address of this page to share ${state.page === 'changes' ? 'these changes' : 'the comparison'}.`); }
   },
   view(v) { state.view = v; save('view', v); renderCatalog(); },
   'intro-close'() { save('intro', 'no'); renderCatalog(); },
   // the page Changes: the buttons above the list (a faction, a kind of unit, the tech levels)
   'chg-intro'() { state.changes.intro = !state.changes.intro; renderChanges(); },
   'chg-filters'() { state.changes.filters = !state.changes.filters; renderChanges(); },
-  'chg-scav'() { state.changes.scav = !state.changes.scav; renderChanges(); },
+  'chg-scav'() { state.changes.scav = !state.changes.scav; keepAddress(); renderChanges(); },
+  'chg-latest'() { const to = newestDir(); location.hash = changesLink(to, versionBefore(to)); },   // the newest change again (the filters stay)
   'chg-step'(v) {   // From and To one version older or newer (the filters stay)
     const by = Number(v), i = indexOf(state.changesFrom) + by, j = indexOf(state.changesTo) + by;
     if (i < 0 || j >= state.versions.length) return;
     location.hash = changesLink(state.versions[j].dir, state.versions[i].dir);
   },
-  'chg-faction'(v) { state.changes.faction = v; document.getElementById('chg-body').innerHTML = changesListHtml(); },
-  'chg-category'(v) { state.changes.category = v; document.getElementById('chg-body').innerHTML = changesListHtml(); },
-  'chg-tier'(v) { const t = Number(v), s = state.changes.tiers; if (s.has(t)) s.delete(t); else s.add(t); document.getElementById('chg-body').innerHTML = changesListHtml(); },
+  'chg-faction'(v) { state.changes.faction = v; refreshChanges(); },
+  'chg-category'(v) { state.changes.category = v; refreshChanges(); },
+  'chg-tier'(v) { const t = Number(v), s = state.changes.tiers; if (s.has(t)) s.delete(t); else s.add(t); refreshChanges(); },
   tier(v) { const t = Number(v); if (state.tiers.has(t)) state.tiers.delete(t); else state.tiers.add(t); renderCatalog(); },
   toggle(v) {   // only the units: the search keeps its focus, the page its position; the card keeps the focus (keyboard)
     remember(); toggleUnit(v); renderCatalogUnits(); renderNav(); renderTray();
@@ -1532,8 +1625,8 @@ const actions = {
   move(v, el) { moveColumn(columnOf(el), Number(v)); },
   'clear-all'() { state.ask = 'clear'; renderOverlay(); },
   export() { state.ask = 'export'; renderOverlay(); },
-  'export-csv'() { const e = exportRows(); download(exportName(e.columns, 'csv'), new Blob([csvOf(e.rows)], { type: 'text/csv;charset=utf-8' })); state.ask = null; renderOverlay(); },
-  'export-xlsx'() { const e = exportRows(); download(exportName(e.columns, 'xlsx'), xlsxOf(e)); state.ask = null; renderOverlay(); },   // asks first (askHtml): it cannot be taken back
+  'export-csv'() { const e = state.page === 'changes' ? changesExportRows() : exportRows(); download(e.name ? e.name('csv') : exportName(e.columns, 'csv'), new Blob([csvOf(e.rows)], { type: 'text/csv;charset=utf-8' })); state.ask = null; renderOverlay(); },
+  'export-xlsx'() { const e = state.page === 'changes' ? changesExportRows() : exportRows(); download(e.name ? e.name('xlsx') : exportName(e.columns, 'xlsx'), xlsxOf(e)); state.ask = null; renderOverlay(); },   // asks first (askHtml): it cannot be taken back
   'clear-yes'() {   // start again: no units, no Undo and Redo steps
     state.ask = null; state.sort = null; state.columns = []; undoStack.length = 0; redoStack.length = 0;
     keepAddress(); render(); renderOverlay();
@@ -1559,12 +1652,18 @@ const actions = {
   'fav-save'() {
     const at = currentFavorite();
     if (at >= 0) state.favorites.splice(at, 1); else state.favorites.push(currentSetting());
-    save('favorites', JSON.stringify(state.favorites)); renderNav(); renderCompare();
+    save('favorites', JSON.stringify(state.favorites)); renderNav();
+    if (state.page === 'changes') refreshChanges(); else renderCompare();
   },
-  'fav-del'(v) { state.favorites.splice(Number(v), 1); save('favorites', JSON.stringify(state.favorites)); renderNav(); if (state.page === 'compare') renderCompare(); },
+  'fav-del'(v) { state.favorites.splice(Number(v), 1); save('favorites', JSON.stringify(state.favorites)); renderNav(); if (state.page === 'compare') renderCompare(); if (state.page === 'changes') refreshChanges(); },
   'fav-load'(v) {
-    remember();
     const f = state.favorites[Number(v)];
+    if (f.page === 'changes') {   // the page Changes with its versions and filters (not an Undo step of the compare)
+      state.favOpen = false;
+      if (location.hash === f.link) route(); else { layerUp = false; location.hash = f.link; }
+      return;
+    }
+    remember();
     state.columns = f.units.map(columnFromToken).filter(Boolean);
     state.scav = !!f.scav;
     state.vanilla = !!f.vanilla;
@@ -1711,7 +1810,7 @@ document.addEventListener('input', e => {
   const kind = e.target.dataset.input;
   if (kind === 'catalog-search' || kind === 'pick-search') e.target.classList.toggle('code', isCodeSearch(e.target.value));
   if (kind === 'catalog-search') { state.search = e.target.value; renderCatalogUnits(); }
-  if (kind === 'chg-search') { state.changes.search = e.target.value; e.target.classList.toggle('code', isCodeSearch(e.target.value)); document.getElementById('chg-body').innerHTML = changesListHtml(); }
+  if (kind === 'chg-search') { state.changes.search = e.target.value; e.target.classList.toggle('code', isCodeSearch(e.target.value)); refreshChanges(); }
   if (kind === 'pick-search') {   // only the list is made anew: the input keeps the focus
     state.pick.search = e.target.value;
     app.querySelector('.picker').innerHTML = pickerHtml();
@@ -1727,7 +1826,7 @@ document.addEventListener('change', async e => {
     const from = kind === 'chg-from' ? e.target.value : state.changesFrom, to = kind === 'chg-to' ? e.target.value : state.changesTo;
     location.hash = changesLink(to, indexOf(from) < indexOf(to) ? from : versionBefore(to));
   }
-  if (kind === 'chg-key') { state.changes.key = e.target.value; document.getElementById('chg-body').innerHTML = changesListHtml(); }
+  if (kind === 'chg-key') { state.changes.key = e.target.value; refreshChanges(); }
   if (kind === 'version') {
     remember();
     selectVersion(e.target.value);
