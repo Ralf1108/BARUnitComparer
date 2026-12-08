@@ -16,7 +16,7 @@ import unit_rules as ru  # noqa: E402   (category, dps, texts, reduce_unit, natu
 import reduce_units  # noqa: E402   (the chain: compare)
 import bar_common  # noqa: E402
 
-FIELDS = {'name', 'description', 'faction', 'category', 'tech', 'metal', 'energy', 'buildTime', 'buildPower', 'energyMake', 'hitpoints', 'radar', 'speed', 'weapons', 'shotDamage', 'shotsPerSecond', 'dps', 'airDps', 'range', 'aoe', 'weaponList'}
+FIELDS = {'name', 'description', 'faction', 'category', 'tech', 'metal', 'energy', 'buildTime', 'buildPower', 'energyMake', 'hitpoints', 'radar', 'speed', 'weapons', 'shotDamage', 'shotsPerSecond', 'dps', 'airDps', 'range', 'aoe', 'weaponList', 'turnRate', 'acceleration', 'edge', 'inaccuracy', 'moveError', 'velocity'}
 CATEGORIES = {'bots', 'vehicles', 'air', 'sea', 'hover', 'factories', 'defense', 'buildings'}
 
 
@@ -54,7 +54,15 @@ class Rules(unittest.TestCase):
         self.assertFalse(ru.hits_air(weapon(type='AircraftBomb', onlyTargets=['notsub'])))   # a bomb falls
         self.assertEqual([ru.targets(weapon(onlyTargets=t)) for t in (['vtol'], ['notsub'], ['surface'], ['t4air', 'vtol'])], ['air', 'both', 'ground', 'air'])
         ws = [weapon(damages={'default': 100, 'vtol': 20}, onlyTargets=['notsub']), weapon(damages={'default': 50, 'vtol': 50}, onlyTargets=['surface'], damageAreaOfEffect=48)]
-        self.assertEqual((ru.air_dps(ws), ru.area(ws)), (20, 48))
+        self.assertEqual((ru.air_dps(ws), ru.area(ws)), (20, 96))   # the area of effect as the diameter (the engine has the radius)
+
+    def test_aim(self):
+        w = weapon(edgeEffectiveness=0.15, accuracy=0.041825, sprayAngle=0, targetMoveError=0.1, projectilespeed=18.333334, damageAreaOfEffect=37.5)
+        self.assertEqual(ru.aim(w), {'edge': 0.15, 'inaccuracy': 2.4, 'moveError': 0.1, 'velocity': 550})   # radians to degrees, elmos per frame to per second
+        self.assertEqual(ru.diameter(w), 75)   # a radius of 37.5: 75, not 76 (the radius rounded first)
+        strong, weak = weapon(reload=0.5, edgeEffectiveness=1), weapon(reload=2.0, edgeEffectiveness=0.5)
+        self.assertIs(ru.main_weapon([weak, strong]), strong)   # the weapon with the most DPS stands for the unit
+        self.assertIsNone(ru.main_weapon([weapon(paralyzer=True)]))
 
     def test_weapon_list(self):
         ws = [weapon(name='corcom_laser', description='J7Laser', reload=0.5, onlyTargets=['notsub']), weapon(name='corcom_dgun', description='Disintegrator', type='DGun', manualFire=True),

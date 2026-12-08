@@ -28,6 +28,8 @@ python tests/make_chain_site.py <new folder>  a copy with a made-up chain of ver
 node docs/screenshots.mjs                     the README pictures
 python exporter/update_versions.py --list     new game versions (no game needed); without --list: export them (the game must be installed)
 python exporter/check_new_versions.py         the same check as the daily workflow
+python exporter/reexport.py <step>            all data again after a change of exporter/unit_rules.py: export (the game, ~4 h), reduce (no game),
+                                              pictures, compare, apply (docs/versions.md, "A change of the rules")
 ```
 
 ## Notes for the tools of a session (Windows)

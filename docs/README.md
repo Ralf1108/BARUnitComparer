@@ -31,7 +31,7 @@ A project that shows the units of Beyond All Reason next to each other. These do
 ## Keeping it current
 
 - **New game versions:** GitHub opens an issue *new game version* (an email) when there is one; then `update game versions.bat` (it also brings the table of engines, the counterparts, the counters, `unitfiles.json` and `vanilla.json` up to date), commit and push.
-- **A change of the rules of the reduced data** (`exporter/unit_rules.py`): `update_versions.py --reexport --out <new folder>`, compare, copy the data files (the pictures stay; [versions.md](versions.md)).
+- **A change of the rules of the reduced data** (`exporter/unit_rules.py`): `exporter/reexport.py` export, reduce, pictures, compare, apply (the steps and their times: [versions.md](versions.md)).
 - **A game version that does not start:** name it in `exporter/broken_versions.json` (the run stops at it and prints the reason).
 
 ## Open points

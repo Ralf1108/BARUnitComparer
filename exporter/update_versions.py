@@ -201,11 +201,16 @@ def main():
     ap.add_argument('--cache', default=str(ROOT / 'cache'), help='the cache of the tools: the clone of the game repository and the engines (default cache/)')
     ap.add_argument('--no-prefilter', action='store_true', help='export every version, also the ones for which Git shows no change of the units')
     ap.add_argument('--no-lists', action='store_true', help='do not refresh counterparts.json and counters.json from beyondallreason.info at the end')
+    ap.add_argument('--control-dir', default='', help='the folder of the control exports of an engine change (default <cache>/control; exporter/reexport.py gives its own, so that no '
+                    'control export of an older exporter is used)')
     ap.add_argument('--keep-exports', action='store_true', help='keep the full export (15 MB) of every version')
+    ap.add_argument('--all-versions', action='store_true', help='with --reexport: every version of the year again from the base (also the ones the website does not show '
+                    'yet), for new fields that may have changed in a version without a change of the values shown so far')
     ap.add_argument('--reexport', action='store_true', help='export again the versions that website/assets shows, into --out (a new folder; started again it goes on): '
                     'the data only, no pictures, after a change of the rules of the reduced data (docs/versions.md)')
     a = ap.parse_args()
     out, cache = Path(a.out), Path(a.cache)
+    control_dir = Path(a.control_dir) if a.control_dir else cache / 'control'
     repo = git_history.ensure_clone(cache / 'bar.git')
     dates = git_history.commit_dates(repo)
     chain = year_versions(dates)
@@ -222,7 +227,8 @@ def main():
         if out.resolve() == bar_common.ASSETS.resolve():
             sys.exit('ERROR: --reexport needs --out with a new folder (website/assets is the source of the list of versions and keeps its pictures).')
         shown = [v['version'] for v in json.loads((bar_common.ASSETS / 'versions.json').read_text(encoding='utf-8'))['versions']]
-        steps = [(n, v, c, 'base' if v == shown[0] else 'values') for n, v, c in chain if v in shown and n > done]
+        if not a.all_versions:
+            steps = [(n, v, c, 'base' if v == shown[0] else 'values') for n, v, c in chain if v in shown and n > done]
         a.no_lists = True
     hits = [s for s in steps if s[3] != 'none']
     print(f'{len(chain)} versions since {START} (newest test-{chain[-1][0]}); checked up to: {"test-" + str(done) if done else "nothing"}; '
@@ -259,11 +265,11 @@ def main():
         if kind != 'base' and before and before != engine.name:   # a change of the engine: the version before, exported again with the new engine
             prev = names[names.index(version) - 1]
             short = bar_common.version_name(prev)
-            control = cache / 'control' / short / 'data' / f'units-{short}.json'
+            control = control_dir / short / 'data' / f'units-{short}.json'
             if not control.exists():
                 print(f'  the engine changes ({before} -> {engine.name}): {prev} is exported again with the new engine', flush=True)
                 download(prd, data, 'Beyond All Reason ' + prev)
-                code = run_script([ROOT / 'exporter' / 'export_units.ps1', '-Out', cache / 'control', '-Game', 'Beyond All Reason ' + prev, '-Data', data, '-Engine', engine])
+                code = run_script([ROOT / 'exporter' / 'export_units.ps1', '-Out', control_dir, '-Game', 'Beyond All Reason ' + prev, '-Data', data, '-Engine', engine])
                 if code != 0 or not control.exists():
                     sys.exit(f'ERROR: the control export of {prev} with the engine {engine.name} failed; the versions from {version} on are not done. Start again to go on.')
             args += ['-Control', control]
@@ -273,7 +279,8 @@ def main():
                      + (f'\nThe game itself does not load this version: {why}\nIf that is a mistake in the game, name the version in exporter/broken_versions.json.' if why else ''))
         if not a.keep_exports:
             (out / bar_common.version_name(version) / 'data' / f'units-{bar_common.version_name(version)}.json').unlink(missing_ok=True)
-        drop_unused(out, version)
+        if not a.keep_exports:   # kept: the full export of a version without a change stays too (exporter/reexport.py reduce needs every one)
+            drop_unused(out, version)
     if not a.no_lists and any(s[3] != 'none' for s in steps):   # a version was exported: the newest units may have new counterparts and counters
         refresh_lists(out)
     if any(s[3] != 'none' for s in steps) and not a.reexport:   # a new version: where the Lua file of every unit is, and the units of the plain game, at its commit (offline, from the clone)

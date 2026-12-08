@@ -17,6 +17,8 @@ const CATEGORIES = [
 ];
 const whole = v => String(Math.round(v));
 const ratio = v => v >= 100 ? whole(v) : v.toFixed(v >= 10 ? 1 : 2);   // a value per metal: small numbers with decimals
+const tenths = v => String(Math.round(v * 10) / 10);   // one place after the point where the game has one (speed 94.5, turn rate 1214.4), else a whole number
+const places = n => v => String(Number(v.toFixed(n)));   // up to n places, no zeros at the end (acceleration 0.0295, edge effectiveness 0.15)
 const STATS = [
   { key: 'metal', label: 'Metal', fill: 'metal', show: whole, lower: true, tip: 'Metal cost: what the unit costs to build. Lower is better.' },
   { key: 'energy', label: 'Energy', fill: 'energy', show: whole, lower: true, tip: 'Energy cost: what the unit costs to build. Lower is better.' },
@@ -25,7 +27,9 @@ const STATS = [
   { key: 'energyMake', label: 'Energy income', fill: 'make', show: whole, tip: 'Energy the unit makes per second (its own upkeep taken off; wind and tidal generators as the game lists them).' },
   { key: 'hitpoints', label: 'Hitpoints', fill: 'hp', show: whole, tip: 'Hitpoints: how much damage the unit takes before it is destroyed.' },
   { key: 'radar', label: 'Radar range', fill: 'radar', show: whole, tip: 'Radar range, in the length unit of the game (elmos).' },
-  { key: 'speed', label: 'Speed', fill: 'speed', show: v => String(Math.floor(v)), tip: 'Top speed of the unit.' },
+  { key: 'speed', label: 'Speed', fill: 'speed', show: tenths, tip: 'Top speed of the unit, in elmos per second (as the unit file has it: 94.5).' },
+  { key: 'turnRate', label: 'Turn rate', fill: 'speed', show: tenths, tip: 'How fast the unit turns (turnrate of the unit file, in the unit of the game: 1214 is a nimble bot, 270 a big ship). Higher is better.' },
+  { key: 'acceleration', label: 'Acceleration', fill: 'speed', show: places(4), tip: 'How fast the unit gets up to speed (maxacc of the unit file). Higher is better.' },
   { key: 'weapons', label: 'Weapons', tip: 'The kinds of weapons the unit has.' },
   { key: 'shotDamage', label: 'Damage per shot', fill: 'dps', show: whole, tip: 'Damage of one shot of its weapons together, or of the weapon chosen above the unit (all projectiles of a salvo). Damage per shot times shots per second is the DPS.' },
   { key: 'shotsPerSecond', label: 'Shots per second', fill: 'dps', show: v => v >= 10 ? whole(v) : v.toFixed(2), tip: 'How often the unit fires per second (1 / the time to the next shot; with several weapons: the rate that gives their DPS together).' },
@@ -34,7 +38,12 @@ const STATS = [
   { key: 'dps', label: 'DPS', fill: 'dps', show: whole, tip: 'Damage per second of its weapons together (or of the weapon chosen): damage per shot times shots per second. Left out of the total: D-gun, nukes, anti-nukes and EMP weapons, and the high trajectory of a cannon that switches between two (choose them above the unit).' },
   { key: 'airDps', label: 'DPS vs air', fill: 'dps', show: whole, tip: 'Damage per second against aircraft: only the weapons that can aim at them (no bombs, no torpedoes), with their damage to aircraft.' },
   { key: 'range', label: 'Weapon range', fill: 'range', show: whole, tip: 'Longest range of its weapons (or the range of the weapon chosen), in the length unit of the game (elmos).' },
-  { key: 'aoe', label: 'Area of effect', fill: 'range', show: whole, tip: 'Radius of the explosion of a shot, in elmos: the largest of its weapons (or that of the weapon chosen). Small: the shot hits one target.' },
+  { key: 'aoe', label: 'Area of effect', fill: 'range', show: tenths, tip: 'Size of the explosion of a shot, its diameter in elmos (areaofeffect, as the unit files and the patch notes have it): the largest of its weapons (or that of the weapon chosen). Small: the shot hits one target.' },
+  // how the weapon fires: the values of its main weapon (the one with the most DPS), or of the weapon chosen above the unit
+  { key: 'edge', label: 'Edge effectiveness', fill: 'range', show: places(2), tip: 'Damage at the edge of the explosion against its centre, 0 to 1 (edgeeffectiveness): 1 the full damage in the whole area, 0.15 little at the edge. Of its main weapon (the one with the most DPS) or the weapon chosen.' },
+  { key: 'inaccuracy', label: 'Inaccuracy', fill: 'range', show: v => `${places(2)(v)}°`, lower: true, tip: 'Spread of its shots in degrees (accuracy and sprayangle of the weapon): 0 every shot flies straight to the point aimed at. Of its main weapon or the weapon chosen. Lower is better.' },
+  { key: 'moveError', label: 'Aim error vs moving', fill: 'range', show: places(2), lower: true, tip: 'How far the aim is off a moving target, as a share of its speed (targetmoveerror): 0 no error. Of its main weapon or the weapon chosen. Lower is better.' },
+  { key: 'velocity', label: 'Projectile speed', fill: 'range', show: whole, tip: 'Speed of its shots, in elmos per second (weaponvelocity): a fast shot is harder to dodge. Of its main weapon or the weapon chosen.' },
   // what a unit gives for its cost (worked out here, derive): not part of the page Changes
   { key: 'hpPerMetal', label: 'HP per metal', fill: 'hp', show: ratio, derived: true, tip: 'Hitpoints per metal: how much staying power the unit gives for its cost. Higher is better.' },
   { key: 'dpsPerMetal', label: 'DPS per metal', fill: 'dps', show: ratio, derived: true, tip: 'Damage per second per metal: how much firepower the unit gives for its cost. Higher is better.' },
@@ -318,7 +327,7 @@ function withWeapon(u, id) {
   if (!w) return u;
   let m = weaponCache.get(u);
   if (!m) weaponCache.set(u, m = {});
-  return m[id] ||= { ...u, shotDamage: w.shotDamage, shotsPerSecond: w.shotsPerSecond, secondsPerShot: w.secondsPerShot, dps: w.dps, airDps: w.airDps, range: w.range, aoe: w.aoe, weapons: [w.type], dpsPerMetal: u.metal ? w.dps / u.metal : 0, weapon: w };
+  return m[id] ||= { ...u, shotDamage: w.shotDamage, shotsPerSecond: w.shotsPerSecond, secondsPerShot: w.secondsPerShot, dps: w.dps, airDps: w.airDps, range: w.range, aoe: w.aoe, edge: w.edge, inaccuracy: w.inaccuracy, moveError: w.moveError, velocity: w.velocity, weapons: [w.type], dpsPerMetal: u.metal ? w.dps / u.metal : 0, weapon: w };
 }
 // the name of a weapon in the list: the game's name, its kind if the name is one word ("J7Laser (BeamLaser)"), how many are mounted, what the total leaves out;
 // two weapons of the unit with the same name (a cannon with a high and a low trajectory: plasma, plasma_high) get their id in brackets
@@ -527,7 +536,7 @@ const rawOf = (u, key) => key === 'weapons' ? (u.weapons || []).join(', ') : u[k
 const fieldOf = (u, s) => s.val ? s.val(u) : rawOf(u, s.key);
 const shownOf = (u, s) => { const v = fieldOf(u, s), f = STATS.find(o => o.key === s.key); return v === undefined || v === '' ? '–' : s.key === 'weapons' ? String(v) : f && f.show ? f.show(v) : String(v); };
 // the values of each weapon that changed (a unit with more than one weapon; with one weapon its values are the totals already), and the weapons that came or went
-const WEAPON_KEYS = ['shotDamage', 'shotsPerSecond', 'dps', 'airDps', 'range', 'aoe'];
+const WEAPON_KEYS = ['shotDamage', 'shotsPerSecond', 'dps', 'airDps', 'range', 'aoe', 'edge', 'inaccuracy', 'moveError', 'velocity'];
 function weaponFields(a, b) {
   const A = a.weaponList || [], B = b.weaponList || [];
   if (A.length < 2 && B.length < 2) return [];

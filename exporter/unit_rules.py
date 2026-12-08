@@ -1,5 +1,5 @@
 """unit_rules.py: the rules that make the values of the website from the exporter's data of a unit (docs/website.md, section "Fields of a unit in the reduced file").
-Pure functions without files: category, skipped, high_modes, firing, counted, dps, shots, hits_air, targets, air_dps, area, weapon_list, texts, reduce_unit; natural is the sort key of game version names. Used by reduce_units.py; tested in tests/test_data.py.
+Pure functions without files: category, skipped, high_modes, firing, counted, dps, shots, hits_air, targets, air_dps, diameter, area, aim, main_weapon, weapon_list, texts, reduce_unit; natural is the sort key of game version names. Used by reduce_units.py; tested in tests/test_data.py.
 """
 import re
 
@@ -96,9 +96,33 @@ def air_dps(weapons):
     return total
 
 
+def diameter(w):
+    """The area of effect of a weapon as the unit files and the patch notes have it (areaofeffect: the diameter, in elmos); the engine gives the radius."""
+    return 2 * (w.get('damageAreaOfEffect') or 0)
+
+
 def area(weapons):
-    """The largest area of effect (radius, in elmos) of the weapons that dps counts."""
-    return max((w.get('damageAreaOfEffect') or 0 for w in firing(weapons) if (w.get('reload') or 0) > 0), default=0)
+    """The largest area of effect (diameter, in elmos) of the weapons that dps counts."""
+    return max((diameter(w) for w in firing(weapons) if (w.get('reload') or 0) > 0), default=0)
+
+
+RAD = 180 / 3.141592653589793
+
+
+def aim(w):
+    """How a weapon fires (docs/website.md): edge: the damage at the edge of the explosion against its centre (edgeEffectiveness, 0 to 1), inaccuracy: the spread
+    of its shots in degrees (accuracy and sprayAngle, which the engine has in radians), moveError: the aim error against a moving target, as a share of its speed
+    (targetMoveError), velocity: the speed of its projectiles in elmos per second (projectilespeed is per frame, 30 frames a second)."""
+    return {'edge': raw(w.get('edgeEffectiveness')), 'inaccuracy': raw(((w.get('accuracy') or 0) + (w.get('sprayAngle') or 0)) * RAD),
+            'moveError': raw(w.get('targetMoveError')), 'velocity': raw((w.get('projectilespeed') or 0) * 30)}
+
+
+def main_weapon(weapons):
+    """The weapon of the unit with the most DPS among those that dps counts (its aim values stand for the unit); None without one."""
+    best = max(((shot / reload, i) for i, (shot, reload) in enumerate(counted(weapons))), default=None)
+    if best is None:
+        return None
+    return [w for w in firing(weapons) if (w.get('reload') or 0) > 0][best[1]]
 
 
 # the weapons that the total leaves out but the list of weapons shows, marked (in this order of precedence)
@@ -126,7 +150,7 @@ def weapon_list(unit_name, weapons):
         reload, many = w.get('reload') or 0, (w.get('projectiles') or 1) * (w.get('salvoSize') or 1)
         rate = 1 / reload if reload > 0 else 0
         entry = {'id': code, 'name': (w.get('description') or code).strip(), 'type': w.get('type') or '', 'n': 1, 'shot': hit * many, 'air': (damages.get('vtol') or 0) * many if hits_air(w) else 0,
-                 'rate': rate, 'range': w.get('range') or 0, 'aoe': w.get('damageAreaOfEffect') or 0, 'targets': targets(w)}
+                 'rate': rate, 'range': w.get('range') or 0, 'aoe': diameter(w), 'targets': targets(w), **aim(w)}
         kind = next((k for flag, k in KINDS if w.get(flag)), 'high' if id(w) in high else None)   # high: the high trajectory of a cannon (high_modes)
         if kind:
             entry['kind'] = kind
@@ -135,7 +159,7 @@ def weapon_list(unit_name, weapons):
     for e in out.values():
         n = e.pop('n')
         shot, air, rate = e.pop('shot') * n, e.pop('air') * n, e.pop('rate')
-        e.update({'shotDamage': round(shot, 1), 'shotsPerSecond': round(rate, 2), 'dps': round(shot * rate, 1), 'airDps': round(air * rate, 1), 'aoe': round(e['aoe'])})
+        e.update({'shotDamage': round(shot, 1), 'shotsPerSecond': round(rate, 2), 'dps': round(shot * rate, 1), 'airDps': round(air * rate, 1), 'aoe': raw(e['aoe'])})
         if n > 1:
             e['n'] = n
         result.append(e)
@@ -172,7 +196,9 @@ def reduce_unit(unit_name, unit):
         'tech': editor.get('tech') or 1, 'metal': game.get('metalCost') or 0, 'energy': game.get('energyCost') or 0, 'buildTime': raw(game.get('buildTime')),
         'buildPower': game.get('buildSpeed') or 0, 'energyMake': round(energy_make, 1), 'hitpoints': raw(game.get('health')), 'radar': game.get('radarDistance') or 0,
         'speed': round(game.get('speed') or 0, 1), 'weapons': types, 'shotDamage': round(shot, 1), 'shotsPerSecond': round(rate, 2), 'dps': round(dps(weapons), 1), 'airDps': round(air_dps(weapons), 1),
-        'range': game.get('maxWeaponRange') or 0, 'aoe': round(area(weapons)), 'weaponList': weapon_list(unit_name, weapons),
+        'range': game.get('maxWeaponRange') or 0, 'aoe': raw(area(weapons)), 'weaponList': weapon_list(unit_name, weapons),
+        'turnRate': raw(game.get('turnRate')) if game.get('speed') else 0, 'acceleration': round(game.get('maxAcc') or 0, 4) if game.get('speed') else 0,
+        **(aim(main) if (main := main_weapon(weapons)) else {'edge': 0, 'inaccuracy': 0, 'moveError': 0, 'velocity': 0}),
     }
 
 

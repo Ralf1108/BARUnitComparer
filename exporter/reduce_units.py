@@ -21,7 +21,7 @@ repository), and the versions in which nothing changed. A version older than the
 --out: default website/assets/; nothing else in that folder is touched.
 --units: this units-<version>.json has to exist (it is only checked; every version that has an export and no result yet is done).
 """
-import argparse, gzip, json, re, subprocess, sys
+import argparse, gzip, json, os, re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -73,6 +73,8 @@ def text_of(header, units):
 def compress(text):
     """gzip at its maximum: Zopfli writes normal gzip files, smaller than gzip -9 (54.6 KB against 57.8 KB here). Every browser reads gzip without help from the server (DecompressionStream),
     so the file also works on hosts that cannot set headers, such as GitHub Pages; 7-Zip opens it. Without the package zopfli the result is the same format, only larger."""
+    if os.environ.get('BARUNIT_QUICK_GZIP'):   # exporter/reexport.py export: gzip -9 while the chain is made (Zopfli of history.json.gz after every version costs a
+        return gzip.compress(text, 9, mtime=0)   # minute and more as it grows); reexport.py compresses every file with Zopfli once at the end
     try:
         import zopfli.gzip
     except ImportError:

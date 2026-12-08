@@ -24,7 +24,7 @@ The decisions for the whole year from 2026-01-01 (another base, the engine of ea
 
 ## New versions: what `update game versions.bat` does
 
-`update game versions.bat` starts `exporter/update_versions.py`. Options: `--list` only shows the versions, `--max N` takes only the first N, `--data` is passed to every tool. `--reexport --out <new folder>`: the versions that `website/assets` shows exported again, the data only (no pictures), with the rules of now: after a change of `unit_rules.py` (the build time is stored raw since November 2026; before, it was divided by 100 and rounded to one place, which lost the last digit of 209 units). The result is compared with `website/assets` and its data files copied there; the pictures stay. A change that was smaller than the old rounding, in a version that is not shown, is counted for the next version that is shown.
+`update game versions.bat` starts `exporter/update_versions.py`. Options: `--list` only shows the versions, `--max N` takes only the first N, `--data` is passed to every tool. `--reexport --out <new folder>`: the versions that `website/assets` shows exported again, the data only (no pictures), with the rules of now: after a change of `unit_rules.py` (the build time is stored raw since November 2026; before, it was divided by 100 and rounded to one place, which lost the last digit of 209 units). The result is compared with `website/assets` and its data files copied there; the pictures stay. For a change of the rules use `exporter/reexport.py` (section "A change of the rules"). A change that was smaller than the old rounding, in a version that is not shown, is counted for the next version that is shown.
 
 **A message when a new version comes:** the workflow `.github/workflows/check-versions.yml` looks once a day (05:00 UTC, 6:00 in Germany in winter, or by hand: *Run workflow*) with `exporter/check_new_versions.py` whether the BAR server has a game version that changed unit files and is not on the website yet (the same plan as `--list`; no game needed, only the version list of the server and the clone of the game repository). Then it opens an issue with the label *new game version*, which GitHub sends to the owner by email; versions that come later are added as a comment (one more email), and once the data is pushed the next check closes the issue. GitHub switches a scheduled workflow off after 60 days without a commit in the repository (it says so by email; *Enable workflow* starts it again).
 
@@ -95,6 +95,27 @@ The dates that are in `versions.json` already are kept.
 - A diff file made against another version than the one before it now is an error (`before` is checked).
 - A version whose pictures were compared before and whose game is no longer installed is not made again without them (the fingerprints would be lost).
 - If the base version is ever to be changed: make the new base's reduced file with everything (delete the old one, `--force`), then all diff files again. A version older than the base is left out.
+
+## A change of the rules: `exporter/reexport.py`
+
+For a new field, a correction of a value or any other change of `exporter/unit_rules.py` all data of the website is made again. `exporter/reexport.py` does it in
+five steps, each started on its own and each one can be started again; `website/assets` is changed only by the last one. The folder is `cache/reexport`
+(`--folder` for another one).
+
+| Step | What it does | Time |
+|---|---|---|
+| `python exporter/reexport.py export` | every game version of the year from the base, also those the website does not show yet (a new field may change in a version in which no value shown so far changed): `update_versions.py --reexport --all-versions --keep-exports`, data only (`-NoPictures`). The full export of every version is kept (15 MB each, about 3.5 GB). Stopped or failed: the same command goes on where it stopped | about 1 minute per version with a change in the files (230 in 2026: about 4 hours); the game must be installed, about 10 GB of free memory |
+| `python exporter/reexport.py reduce` | only the data again from the kept full exports, in order (`reduce_units.py --redo`, with the control export of an engine change from `cache/control`): for a later change of the rules that needs no value the export does not have yet (the full export has every field of `UnitDefs` and `WeaponDefs`) | minutes, no game |
+| `python exporter/reexport.py pictures` | the pictures: `copy_pictures.py` copies each one needed from `website/assets` by its fingerprint (`pictures.json`); the ones not found are rendered (`export_and_render_all_units.ps1 -Out`, only the missing ones) | seconds; rendering 0.1 to 0.5 s a picture |
+| `python exporter/reexport.py compare` | what differs from `website/assets`: versions now shown or no longer shown, the number of changed units per version, and every value that both have and that differs in the same version (only the new rule may explain them) | seconds |
+| `python exporter/reexport.py apply` | the data files (base file, diff files, `pictures.json`, icons), the pictures, `versions.json` and `history.json.gz` into `website/assets`; a folder of a version no longer shown is only named, not removed; counterparts, counters, `unitfiles.json` and `vanilla.json` stay | seconds |
+
+Then: the tests (`tests/test_data.py` knows the fields: `FIELDS`), the page (Compare, Changes, Help, `STATS` in `app.js`), `docs/website.md` (the fields table), the
+screenshots, commit. A new field needs the page too: a key in `STATS` (and in `WEAPON_KEYS` and `withWeapon` if each weapon has it).
+
+Done so far: **December 2026**: area of effect as the diameter (as the unit files and the patch notes; before the radius, rounded), speed with one place,
+turn rate, acceleration, and of the main weapon and each weapon edge effectiveness, inaccuracy, aim error against moving targets and projectile speed
+(checked against the patch notes of 7 December 2026, beyondallreason.info microblog 215).
 
 ## The year run (done 2026-11-13)
 
