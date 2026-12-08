@@ -30,6 +30,7 @@ python exporter/update_versions.py --list     new game versions (no game needed)
 python exporter/check_new_versions.py         the same check as the daily workflow
 python exporter/reexport.py <step>            all data again after a change of exporter/unit_rules.py: export (the game, ~4 h), reduce (no game),
                                               pictures, compare, apply (docs/versions.md, "A change of the rules")
+python exporter/check_sources.py           the unit files (Lua) against the values of the engine, every exported version (docs/exporter.md)
 ```
 
 ## Notes for the tools of a session (Windows)

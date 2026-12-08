@@ -5,7 +5,7 @@ A project that shows the units of Beyond All Reason next to each other. These do
 | Document | What is in it |
 |---|---|
 | [website.md](website.md) | the website: the data it reads (`website/assets/`), catalog, compare, Changes, phones, game versions, publishing with GitHub Pages |
-| [exporter.md](exporter.md) | the exporter (`exporter/`): data of all units from the running game, `units-<version>.json`, `counterparts.json`, the start script |
+| [exporter.md](exporter.md) | the exporter (`exporter/`): data of all units from the running game (and why: what the unit files alone do not give), `units-<version>.json`, `counterparts.json`, the start script |
 | [versions.md](versions.md) | several game versions: the base version and the changes step by step; the year run (built) |
 | [plan-versions-2026.md](plan-versions-2026.md) | the plan for every version of the year from 2026-01-01, and the version compare page (built; the plan is the reasoning) |
 | [renderer.md](renderer.md) | the pictures of the units rendered from the game's 3D models (`render_unit/`) |
@@ -23,6 +23,7 @@ A project that shows the units of Beyond All Reason next to each other. These do
 | `shared/` | what the Python and PowerShell tools share: data folder, game files, faction and version rules | [game-files.md](game-files.md) |
 | `exporter/export_counterparts.py`, `export_counters.py` | counterparts and counters from beyondallreason.info, without the game | [exporter/README.md](../exporter/README.md) |
 | `exporter/export_unitfiles.py`, `export_vanilla.py` | from the clone of the game repository, without the game: the Lua file of every unit (the link of a picture to GitHub), the units of the plain game (the button Vanilla) | [website.md](website.md), [exporter/README.md](../exporter/README.md) |
+| `exporter/check_sources.py`, `lua_tables.py` | the unit files (Lua) of every exported version against the values of the engine: why the game is started | [exporter.md](exporter.md) |
 | `exporter/check_new_versions.py`, `.github/workflows/check-versions.yml` | a daily check on GitHub: an issue (an email) when a new game version changed unit values | [versions.md](versions.md) |
 | `website/` | the website: unit catalog and comparison | [website.md](website.md) |
 | `docs/screenshots.mjs` | the pictures of the READMEs, taken from the running page | [website.md](website.md), section "Running it" |

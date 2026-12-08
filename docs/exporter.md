@@ -79,6 +79,28 @@ What the script sets (relevant if the game is started another way):
 - game option **`forceallunits=1`** (without it the Scavenger and Raptor units do not exist: 656 instead of 1663 units); `experimentallegionfaction=1` turns Legion on;
 - engine config **`UserWidgetMemoryLimits = 0`** (BAR otherwise stops the widget with `error memory limit exceeded`; the export builds about 15 MB of text; set it only for this game instance).
 
-## Alternative, not built: reading the unit files without the game
+## Why the game is started: reading the unit files without the game
 
-The unit files are Lua files in the pool (`units/<folder>/<name>.lua`) and could be read with a Lua reader (e.g. `lupa`); names and descriptions come from the language files. This would need no started game and could read older versions from their packages. Not the source because the game **changes the data when it loads it**, which a script would have to rebuild: the Scavenger copies (`*_scav`) do not exist as files, the post-processing at game start (game options, balance changes, raptors), and the derived values (damage per second, tech level, type). If it is ever built, compare its numbers with the exporter's file; the exporter stays the reference.
+The unit files are Lua files (`units/<folder>/<name>.lua`, in the pool and in the game repository) and can be read without the game. Not the source,
+because the game **changes or makes data when it loads it**. Measured in December 2026 with `exporter/check_sources.py` over all 227 exported
+versions from the base (every number of a unit file against the engine's value of the same version):
+
+- **The plain units of Armada, Cortex and Legion: the files are enough.** Health, speed, sight, range, metal, energy, build time, damage: no
+  difference in about 190,000 comparisons each (only units that are not raptors). Starting the game is not needed for them.
+- **Raptors:** costs, build time, turn rate, acceleration and sight are computed at game start (`unitbasedefs/raptor_unitdefs_post`,
+  called from `gamedata/alldefs_post.lua`): e.g. `raptor_6legged_l` metal 99 and build time 1875 in the file, 1325 and 26500 in the game.
+- **Scavenger copies** (`*_scav`, over 800 units) and some other units (`raptor_queen_*`, `armrespawn`, ...) have no file: the game makes them.
+- **Files with more Lua than tables** (39 in the newest version: Legion EvoCom commanders that read the game options, drones, the Scavenger boss):
+  their values exist only in the running game.
+- **Post-processing of weapons** (`gamedata/alldefs_post.lua`): from test-31357 a beam laser has an area of effect of 11 and edge effectiveness 1
+  (70 weapons; e.g. the Armada commander's laser 12 and 0.15 in the file); the damage against shields is set to 0 (59 weapons); a few single cases
+  (Repulsor damage 100 -> 1).
+- **The engine rounds times to whole frames** (1/30 s): reload time 2.85 -> 2.833 s (38 weapons), burst rate; these are the numbers the game
+  uses, so damage per second is right only with them.
+- Only other units, not a difference: accuracy and spray angle in radians, start velocity and acceleration per frame, flight time in frames,
+  auto heal per half second, crater area as a radius; `check_sources.py` shows the same ratio for every unit.
+
+So the game start is needed for the raptors, the Scavenger copies, the programmed units and the post-processed values; with the plain factions
+alone the files would do. The exporter stays the reference; `check_sources.py` (with its reader `exporter/lua_tables.py`, no Lua needed) can repeat
+the measurement after a change of the game: `python exporter/check_sources.py` (needs the full exports of `reexport.py` in `cache/reexport` and
+the clone `cache/bar.git`).
