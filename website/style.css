@@ -210,6 +210,9 @@ img { display: block; }
 .stats.is-ref .fill { background: #ffd48a; }
 .stats.is-ref .weapons, .cmp-table td.ref-col { color: #ffd48a; }
 .weapons { color: #ee3b3b; font-weight: 400; font-size: 14px; letter-spacing: -.3px; }
+/* the row Weapons of the graphic view has the height of every row (the rows of the columns stay in line): several kinds in one line, cut off with "…" (all of them
+   in the tooltip); a phone has the name over the value and lets the line break */
+@media (min-width: 601px) { .cmp-grid .stat .weapons { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 
 /* exactly two columns: mirrored, the bars meet in the middle */
 

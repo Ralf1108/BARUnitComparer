@@ -9,6 +9,7 @@
 - [When a picture is new](#when-a-picture-is-new)
 - [Date of a version](#date-of-a-version)
 - [Making versions again](#making-versions-again)
+- [A change of the rules: `exporter/reexport.py`](#a-change-of-the-rules-exporterreexportpy)
 - [The year run](#the-year-run-done-2026-11-13)
 - [A failure stops the run](#a-failure-stops-the-run)
 
@@ -99,13 +100,17 @@ The dates that are in `versions.json` already are kept.
 ## A change of the rules: `exporter/reexport.py`
 
 For a new field, a correction of a value or any other change of `exporter/unit_rules.py` all data of the website is made again. `exporter/reexport.py` does it in
-five steps, each started on its own and each one can be started again; `website/assets` is changed only by the last one. The folder is `cache/reexport`
-(`--folder` for another one).
+steps, each started on its own and each one can be started again; `website/assets` is changed only by the last one. The folder is `cache/reexport`
+(`--folder` for another one); the control exports of the engine changes are its own, in `cache/reexport-control` (never those of `cache/control`: an older
+exporter made them, and in December 2026 they made about 560 units of three engine changes look changed). While a run makes the chain the data files are
+written with gzip -9 (`BARUNIT_QUICK_GZIP`: Zopfli of the growing `history.json.gz` after every version took longer than the game, one to two minutes);
+`export` and `reduce` compress every file once with Zopfli at the end.
 
 | Step | What it does | Time |
 |---|---|---|
 | `python exporter/reexport.py export` | every game version of the year from the base, also those the website does not show yet (a new field may change in a version in which no value shown so far changed): `update_versions.py --reexport --all-versions --keep-exports`, data only (`-NoPictures`). The full export of every version is kept (15 MB each, about 3.5 GB). Stopped or failed: the same command goes on where it stopped | about 1 minute per version with a change in the files (230 in 2026: about 4 hours); the game must be installed, about 10 GB of free memory |
-| `python exporter/reexport.py reduce` | only the data again from the kept full exports, in order (`reduce_units.py --redo`, with the control export of an engine change from `cache/control`): for a later change of the rules that needs no value the export does not have yet (the full export has every field of `UnitDefs` and `WeaponDefs`) | minutes, no game |
+| `python exporter/reexport.py reduce` | only the data again from the kept full exports, in order (`reduce_units.py --redo`, with the control export of every engine change, made first if it is missing (the game, a minute each)): for a later change of the rules that needs no value the export does not have yet (the full export has every field of `UnitDefs` and `WeaponDefs`) | minutes, no game |
+| `python exporter/reexport.py squeeze` | only the Zopfli compression of every data file (after a run that stopped before it) | 1 to 2 minutes |
 | `python exporter/reexport.py pictures` | the pictures: `copy_pictures.py` copies each one needed from `website/assets` by its fingerprint (`pictures.json`); the ones not found are rendered (`export_and_render_all_units.ps1 -Out`, only the missing ones) | seconds; rendering 0.1 to 0.5 s a picture |
 | `python exporter/reexport.py compare` | what differs from `website/assets`: versions now shown or no longer shown, the number of changed units per version, and every value that both have and that differs in the same version (only the new rule may explain them) | seconds |
 | `python exporter/reexport.py apply` | the data files (base file, diff files, `pictures.json`, icons), the pictures, `versions.json` and `history.json.gz` into `website/assets`; a folder of a version no longer shown is only named, not removed; counterparts, counters, `unitfiles.json` and `vanilla.json` stay | seconds |
@@ -115,7 +120,9 @@ screenshots, commit. A new field needs the page too: a key in `STATS` (and in `W
 
 Done so far: **December 2026**: area of effect as the diameter (as the unit files and the patch notes; before the radius, rounded), speed with one place,
 turn rate, acceleration, and of the main weapon and each weapon edge effectiveness, inaccuracy, aim error against moving targets and projectile speed
-(checked against the patch notes of 7 December 2026, beyondallreason.info microblog 215).
+(checked against the patch notes of 7 December 2026, beyondallreason.info microblog 215). 230 game versions exported (about 2.5 hours with the fast
+compression), 60 versions shown instead of 56: 4 changed only in the new values (projectile speed, air DPS), and a change now stands in the version in which
+it happened (before: in the next version shown). 56 pictures rendered again (their fingerprint did not match one in `website/assets`).
 
 ## The year run (done 2026-11-13)
 

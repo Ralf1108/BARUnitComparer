@@ -40,9 +40,9 @@ const STATS = [
   { key: 'range', label: 'Weapon range', fill: 'range', show: whole, tip: 'Longest range of its weapons (or the range of the weapon chosen), in the length unit of the game (elmos).' },
   { key: 'aoe', label: 'Area of effect', fill: 'range', show: tenths, tip: 'Size of the explosion of a shot, its diameter in elmos (areaofeffect, as the unit files and the patch notes have it): the largest of its weapons (or that of the weapon chosen). Small: the shot hits one target.' },
   // how the weapon fires: the values of its main weapon (the one with the most DPS), or of the weapon chosen above the unit
-  { key: 'edge', label: 'Edge effectiveness', fill: 'range', show: places(2), tip: 'Damage at the edge of the explosion against its centre, 0 to 1 (edgeeffectiveness): 1 the full damage in the whole area, 0.15 little at the edge. Of its main weapon (the one with the most DPS) or the weapon chosen.' },
+  { key: 'edge', label: 'Edge effect', fill: 'range', show: places(2), tip: 'Edge effectiveness: damage at the edge of the explosion against its centre, 0 to 1 (edgeeffectiveness): 1 the full damage in the whole area, 0.15 little at the edge. Of its main weapon (the one with the most DPS) or the weapon chosen.' },
   { key: 'inaccuracy', label: 'Inaccuracy', fill: 'range', show: v => `${places(2)(v)}°`, lower: true, tip: 'Spread of its shots in degrees (accuracy and sprayangle of the weapon): 0 every shot flies straight to the point aimed at. Of its main weapon or the weapon chosen. Lower is better.' },
-  { key: 'moveError', label: 'Aim error vs moving', fill: 'range', show: places(2), lower: true, tip: 'How far the aim is off a moving target, as a share of its speed (targetmoveerror): 0 no error. Of its main weapon or the weapon chosen. Lower is better.' },
+  { key: 'moveError', label: 'Moving aim error', fill: 'range', show: places(2), lower: true, tip: 'Aim error against a moving target: how far the aim is off a moving target, as a share of its speed (targetmoveerror): 0 no error. Of its main weapon or the weapon chosen. Lower is better.' },
   { key: 'velocity', label: 'Projectile speed', fill: 'range', show: whole, tip: 'Speed of its shots, in elmos per second (weaponvelocity): a fast shot is harder to dodge. Of its main weapon or the weapon chosen.' },
   // what a unit gives for its cost (worked out here, derive): not part of the page Changes
   { key: 'hpPerMetal', label: 'HP per metal', fill: 'hp', show: ratio, derived: true, tip: 'Hitpoints per metal: how much staying power the unit gives for its cost. Higher is better.' },
@@ -588,7 +588,7 @@ function changesFavLabel(link) {
 function changeRow(c, from, to) {
   // a changed unit: both versions, the one before is the Ref (differences as they are, not in percent), so the compare shows what changed
   const tokens = c.kind === 'new' ? [`${c.unit}@${to}`] : c.kind === 'gone' ? [`${c.unit}@${from}`] : [`${c.unit}@${from}`, `${c.unit}@${to}`];
-  // a number that got better for the unit is green, one that got worse red (cost and build time: lower is better)
+  // a number that got better for the unit is green, one that got worse red (lower is better where `lower` in STATS says so: costs, build time, inaccuracy, aim error)
   const verdict = s => { const a = fieldOf(c.a, s), b = fieldOf(c.u, s); return !s.fill || typeof a !== 'number' || typeof b !== 'number' || a === b ? '' : (s.lower ? b < a : b > a) ? 'good' : 'bad'; };
   const pills = c.fields.map(s => `<span class="pill${s.val ? ' w' : ''}" title="${esc(s.label)}: ${esc(shownOf(c.a, s))} → ${esc(shownOf(c.u, s))}${verdict(s) ? ` (${verdict(s) === 'good' ? 'better' : 'worse'} for the unit)` : ''}">${esc(s.label)} <s>${esc(shownOf(c.a, s))}</s> → <b class="${verdict(s)}">${esc(shownOf(c.u, s))}</b></span>`);
   if (c.picture) pills.push('<span class="pill" title="The picture changed">Picture</span>');
@@ -725,7 +725,7 @@ function renderHelp() {
       ${item(`${ICONS.latest} Latest`, 'back to the newest change: the newest version against the one before (the filters stay). Grey while it is shown.')}
       ${item('From / To', 'the two game versions that are compared. At first: the newest version against the one before. A wider range shows the total of all changes in between.')}
       ${item('The columns', 'one column per faction, Armada at the left. A unit and its counterparts in the other factions stand in one row: you see at once when the same unit was changed for several factions. The rows are sorted by name.')}
-      ${item('<s>old</s> → new', 'the values that changed. <b class="good">Green</b>: better for the unit, <b class="bad">red</b>: worse (cost and build time: lower is better). New and removed units are marked.')}
+      ${item('<s>old</s> → new', 'the values that changed. <b class="good">Green</b>: better for the unit, <b class="bad">red</b>: worse (lower is better for cost, build time, inaccuracy and aim error). New and removed units are marked.')}
       ${item('A weapon', 'a unit with several weapons also lists what changed in each of them, with the name of the weapon in front (framed with a dashed line), for example <i>J7Laser (BeamLaser): DPS</i>, and the weapons it got or lost.')}
       ${item('Value', 'only the units in which this value changed (for example Hitpoints; DPS also finds a change of the DPS of one weapon).')}
       ${item('Vanilla', 'only the units of the plain game (the same switch as in the compare and the catalog). A grey tag <i>Option</i> marks a unit that only a game option such as Tech Split brings.')}
@@ -1258,7 +1258,7 @@ function verdictOf(s, v, ref) {
 }
 
 // with a Ref the other columns show the difference to it instead of the value: + more, − less, ±0 equal (the colour of the bar says better or worse:
-// for the costs and the build time less is better);
+// less is better where `lower` in STATS says so: costs, build time, seconds per shot, inaccuracy, aim error);
 // the value itself is in the tooltip. Without a Ref, in the version comparison, or if the Ref has no such value: the value
 function valueText(s, v, ref) {
   const r = ref && !ref.anchor ? ref[s.key] : 0;
@@ -1284,7 +1284,7 @@ const sortMark = s => state.sort && state.sort.key === s.key ? `<i class="sorted
 function statHtml(s, u, max, ref, changed) {
   const cls = `stat${changed ? ' changed' : ''}`, label = `<label title="${esc(s.tip)}${changed ? ' Changed against the other version of this unit.' : ''}${s.key === 'weapons' ? '' : ' Click: sort the columns by this value.'}"${sortAttr(s)}>${s.label}${sortMark(s)}</label>`;
   // the signs of what they hit, then the kinds of weapons (the signs where the values start, always at the same place) (the weapon chosen, or all together: as right of the list of weapons)
-  if (s.key === 'weapons') return `<div class="${cls}">${label}<div class="weapons-row">${targetIcons(u.weaponList || [], u.weapon)}<div class="weapons${sameWeapons(u, ref) ? ' same' : ''}">${esc(u.weapons.join(', '))}</div></div></div>`;
+  if (s.key === 'weapons') return `<div class="${cls}">${label}<div class="weapons-row">${targetIcons(u.weaponList || [], u.weapon)}<div class="weapons${sameWeapons(u, ref) ? ' same' : ''}" title="${esc(u.weapons.join(', '))}">${esc(u.weapons.join(', '))}</div></div></div>`;
   const v = u[s.key];
   if (!v) return `<div class="${cls}">${label}<div class="none" title="This unit has no such value">–</div></div>`;
   const share = max[s.key] ? 100 * v / max[s.key] : 0;
