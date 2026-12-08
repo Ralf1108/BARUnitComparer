@@ -868,6 +868,12 @@ try {
   await page.click('.detail [data-a="detail-toggle"]');
   check(await page.locator('.detail').count() === 0 && (await page.textContent('.tray span')).length > 0 && await page.evaluate(() => state.columns.length) === marked + 1, 'the unit shown can be added to the comparison from there', await page.evaluate(() => state.columns.length));
   await page.keyboard.press('Control+z');
+  // Changes: the text at the top is a yellow box; its X hides it, also after a reload
+  await page.goto(base + '#/changes'); await page.waitForSelector('.chg-intro');
+  await page.click('[data-a="chg-intro-close"]');
+  await page.reload(); await page.waitForSelector('#chg-body');
+  check(await page.locator('.chg-intro').count() === 0, 'Changes: the X of the text at the top hides it for good', '');
+  await page.evaluate(() => localStorage.removeItem('barunit.chgIntro'));
   // the catalog with all factions: more cards than one faction, each faction in it, the number behind the button is the number of cards
   await page.goto(base + '#/catalog/all/bots'); await page.waitForSelector('.card');
   const allCat = await page.evaluate(() => [document.querySelectorAll('#units .card').length, new Set([...document.querySelectorAll('#units .card')].map(c => [...c.classList].find(k => /^f-/.test(k)))).size,

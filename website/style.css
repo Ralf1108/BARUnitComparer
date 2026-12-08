@@ -312,7 +312,7 @@ span.c-ver { border: 0; background: none; }
 
 /* the page "Changes": what changed between two game versions */
 .changes { max-width: 1400px; margin: 0 auto; padding: 0 16px 40px; }
-.chg-intro, .chg-sum, .chg-note { color: var(--muted); font-size: 13px; margin: 8px 24px; }
+.chg-sum, .chg-note { color: var(--muted); font-size: 13px; margin: 8px 24px; }
 .chg-sum b { color: var(--text); }
 .chg-copies { background: none; border: 0; padding: 0; font: inherit; color: var(--gold); text-decoration: underline; cursor: pointer; } .chg-copies:hover { color: #ffd28a; }
 .chg-note { color: var(--gold); }
@@ -335,7 +335,7 @@ span.c-ver { border: 0; background: none; }
 .pill { font-size: 12px; background: #1a1a1a; border: 1px solid var(--line); border-radius: 12px; padding: 1px 9px; white-space: nowrap; }
 .pill s { color: var(--muted); } .pill b { color: var(--gold); font-weight: 500; } .pill.muted { color: var(--muted); }
 b.good { color: #5fdc7e; } b.bad { color: #ff6b62; }
-.chg-intro b { color: var(--text); font-weight: 500; } .chg-intro b.good { color: #5fdc7e; } .chg-intro b.bad { color: #ff6b62; }
+.chg-intro { margin: 4px auto 10px; } .chg-intro b.good { color: #5fdc7e; } .chg-intro b.bad { color: #ff6b62; }   /* the yellow box of the catalog (.intro) */
 @media (max-width: 700px) { .chg-row { grid-template-columns: 48px 1fr; } .chg-row .pic { width: 48px; height: 48px; } }
 
 .toggle.small { font-size: 13px; color: var(--muted); letter-spacing: 0; } .toggle.small i { width: 34px; height: 18px; } .toggle.small i::after { width: 12px; height: 12px; } .toggle.small input:checked + i { background: var(--gold); } .toggle.small input:checked + i::after { left: 19px; }
@@ -402,7 +402,7 @@ b.good { color: #5fdc7e; } b.bad { color: #ff6b62; }
   .cmp-table thead th { min-width: 118px; } .cmp-table th, .cmp-table td { padding: 4px 6px; } .cmp-table .c-tools { flex-wrap: wrap; }
   .cmp-empty { padding: 20px 8px; } .cmp-empty h3 { font-size: 20px; }
   /* changes */
-  .changes { padding: 0 8px 30px; } .changes .title h1 { font-size: 30px; } .chg-intro, .chg-sum, .chg-note { margin: 6px 4px; font-size: 12px; }
+  .changes { padding: 0 8px 30px; } .changes .title h1 { font-size: 30px; } .chg-sum, .chg-note { margin: 6px 4px; font-size: 12px; } .chg-intro { margin: 4px 0 8px; }
   .changes .controls { justify-content: flex-start; } .changes .controls label { flex: 1 1 45%; } .changes .controls select { flex: 1; min-width: 0; max-width: none; } .changes .controls label.toggle { flex: none; }
   .chg-row { padding: 5px 8px; gap: 8px; }
   .help { padding: 0 12px 40px; } .help .title h1 { font-size: 30px; }
@@ -754,12 +754,9 @@ select.c-wpn.on:disabled { color: #a08a5a; border-color: #5a4a28; }
   .cmp-clear .tb-group .btn .lb, .cmp-clear .tb-group .btn .lb-s { display: block; } .cmp-clear .tb-group .btn .lb.long { display: none; }
 }
 
-/* Changes: the filters Value, Scavenger copies and Vanilla; a phone folds them behind the button Filter and shows the first line of the text with "more" */
-.chg-filt { display: contents; } .chg-filt-btn, .chg-more { display: none; }
+/* Changes: the filters Value, Scavenger copies and Vanilla; a phone folds them behind the button Filter */
+.chg-filt { display: contents; } .chg-filt-btn { display: none; }
 @media (max-width: 600px) {
-  .chg-intro:not(.open) { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 0; }
-  .chg-introrow { display: flex; align-items: flex-start; } .chg-introrow .chg-intro { flex: 1; min-width: 0; }
-  .chg-more { display: block; flex: none; margin: 0; padding: 4px 6px; min-height: 32px; color: var(--gold); font-size: 12px; text-decoration: underline; }
   .chg-filt:not(.open) { display: none; }
   .changes .controls .chg-filt-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px; border-radius: 8px; flex: 1 1 100%; justify-content: center; }
   .chg-filt-btn svg { width: 16px; height: 16px; } .chg-filt-btn .chg-arrow { font-size: 10px; color: var(--muted); }

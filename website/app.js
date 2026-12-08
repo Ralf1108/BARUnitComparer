@@ -669,7 +669,7 @@ function renderChanges() {
   const c = state.changes;
   const select = (kind, label, options) => `<label>${label} <select data-change="${kind}">${options}</select></label>`;
   app.innerHTML = `<div class="changes"><div class="title"><h1>Changes</h1></div>
-    <div class="chg-introrow"><p class="chg-intro${c.intro ? ' open' : ''}">What changed in the game between two versions. Choose <b>From</b> and <b>To</b>: the list shows every unit whose values differ, one column per faction, a unit and its counterparts in the other factions in one row, as <s>old</s> → <b>new</b> (<b class="good">green</b>: better for the unit, <b class="bad">red</b>: worse). A click on a unit opens both versions side by side.</p><button class="chg-more" data-a="chg-intro" aria-expanded="${c.intro}">${c.intro ? 'less' : 'more'}</button></div>
+    ${load('chgIntro', 'yes') === 'yes' ? `<p class="intro chg-intro"><span>What changed in the game between two versions. Choose <b>From</b> and <b>To</b>: the list shows every unit whose values differ, one column per faction, a unit and its counterparts in the other factions in one row, as <s>old</s> → <b>new</b> (<b class="good">green</b>: better for the unit, <b class="bad">red</b>: worse). A click on a unit opens both versions side by side.</span><button data-a="chg-intro-close" title="Hide this text" aria-label="Hide this text">&#10005;</button></p>` : ''}
     <div class="controls">${(() => {   // one step older or newer: From and To both move by one version (quick to click through the patches)
       const i = indexOf(state.changesFrom), j = indexOf(state.changesTo), last = state.versions.length - 1;
       return `<span class="tb-group chg-step"><button class="btn" data-a="chg-step" data-v="-1" title="One version older: From and To one step back" aria-label="One version older" ${i > 0 ? '' : 'disabled'}>&#9664;<span class="lb">Older</span></button><button class="btn" data-a="chg-step" data-v="1" title="One version newer: From and To one step on" aria-label="One version newer" ${j < last ? '' : 'disabled'}><span class="lb">Newer</span>&#9654;</button><button class="btn chg-latest" data-a="chg-latest" title="Latest: the newest change, the newest version against the one before (the filters stay)" aria-label="Latest change" ${j === last && i === last - 1 ? 'disabled' : ''}>${ICONS.latest}<span class="lb">Latest</span></button></span>`;
@@ -1610,7 +1610,7 @@ const actions = {
   view(v) { state.view = v; save('view', v); renderCatalog(); },
   'intro-close'() { save('intro', 'no'); renderCatalog(); },
   // the page Changes: the buttons above the list (a faction, a kind of unit, the tech levels)
-  'chg-intro'() { state.changes.intro = !state.changes.intro; renderChanges(); },
+  'chg-intro-close'() { save('chgIntro', 'no'); renderChanges(); },   // the text at the top of Changes, like New here? of the catalog: gone for good
   'chg-filters'() { state.changes.filters = !state.changes.filters; renderChanges(); },
   'chg-scav'() { state.changes.scav = !state.changes.scav; keepAddress(); renderChanges(); },
   'chg-latest'() { const to = newestDir(); location.hash = changesLink(to, versionBefore(to)); },   // the newest change again (the filters stay)
