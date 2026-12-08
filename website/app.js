@@ -222,7 +222,9 @@ function selectVersion(dir) {
   state.version = versionOf(dir).version;
 }
 // the options of the version list: oldest first, grouped by month ("March 2026 (5 versions)") as soon as there are many versions
+// the newest first: the version usually chosen (the newest) is at the top of the list as soon as it opens, also on a phone
 function versionOptions(note, selected = state.versionDir, versions = state.versions) {
+  versions = [...versions].reverse();
   const option = v => `<option value="${esc(v.dir)}" ${v.dir === selected ? 'selected' : ''}>${esc(versionLabel(v) + note(v))}</option>`;
   if (state.versions.length < 12) return versions.map(option).join('');
   const months = new Map();
@@ -516,7 +518,7 @@ function renderCatalogUnits() {
       ${changedTag(n)}<div class="name">${esc(u.name)}</div><div class="desc">${esc(descOf(n))}${codeOf(n)}</div></div>`;
   }).join('')}</div>`;
 }
-// Changed units only: how many game versions of the unit there are (each one a change of its values)
+// Changed: how many game versions of the unit there are (each one a change of its values)
 const versionsTag = n => { const v = state.versionsMode ? versionsOf(n) : []; return v.length > 1 ? `<span class="ver-n" title="${v.length} versions of this unit: ${esc(v.map(shortVersion).join(', '))}">${v.length} versions</span>` : ''; };
 // a unit that changed in the version shown (against the version before)
 const changedTag = n => changedIn(state.versionDir, n) ? `<span class="chg" title="A value of this unit changed in this game version (against the version before, ${esc(shortVersion(versionBefore(state.versionDir)))})">changed</span>` : '';
@@ -692,7 +694,7 @@ function renderHelp() {
     <ul>${item('Click a unit', 'marks it for the comparison (again: takes it out). The marked units are shown in a bar at the bottom, with the button <b>Compare</b>.')}
       ${item(`${ICONS.info} Hold or right-click`, 'a unit: shows all its values, its counterparts and its counters without adding it to the comparison (also in the unit selection of the compare).')}
       ${item('List / Grid', 'pictures in a grid, or a list with the most important values in columns.')}
-      ${item('Changed units only', '(in the catalog and in the unit selection of the compare) lists only the units that changed in some game version.')}
+      ${item('Changed', '(in the catalog and in the unit selection of the compare) lists only the units that changed in some game version.')}
       ${item(`${ICONS.vanilla} Vanilla`, '(next to it) only the units of the plain game, Armada, Cortex and Legion; the same switch as in the compare.')}
       ${item('changed', '(a tag on a unit) a value of this unit changed in the game version shown.')}
       ${item('Ctrl+Z', 'takes back the last click (Ctrl+Y: repeats it).')}</ul>
@@ -839,7 +841,7 @@ function renderCompare() {
 }
 
 // the buttons above the columns, in groups from the left: the view (graphic or table), Vanilla and + Scav, history (Undo, Redo, Clear), keep (Favorite, Export, Share: the main thing, gold).
-// Every button has an icon; on a phone only the icons are shown (one line). Changed units only is in the unit selection: it changes only that list
+// Every button has an icon; on a phone only the icons are shown (one line). Changed is in the unit selection: it changes only that list
 function toolbarHtml() {
   const fav = currentFavorite() >= 0, any = state.columns.length ? '' : 'disabled';
   const btn = (a, icon, label, tip, { on = false, off = false, cls = '' } = {}) =>
@@ -1145,14 +1147,14 @@ function pickerHtml() {
 }
 
 // the button Versions at the top: only the units with at least 2 versions are listed (the catalog and the unit selection of the compare)
-// Vanilla in the catalog, next to Changed units only: the same switch as in the toolbar of the compare (state.vanilla; the button Compare takes it along)
+// Vanilla in the catalog, next to Changed: the same switch as in the toolbar of the compare (state.vanilla; the button Compare takes it along)
 function vanillaFilterButton() {
   if (!state.vanillaSteps) return '';
   return `<button class="btn tg${state.vanilla ? ' on' : ''}" data-a="vanilla" aria-pressed="${state.vanilla}" title="Vanilla: only the units of the plain game, Armada, Cortex and Legion, as the commanders can build them (no Scavengers, Raptors, no Epic and other extra units); also in the compare. Press again to show all units.">${ICONS.vanilla}<span class="lb">Vanilla</span></button>`;
 }
 function versionsFilterButton(lead = false) {
   if (state.versions.length < 2) return '';
-  return `${lead ? ' ' : ''}<button class="btn tg${state.versionsMode ? ' on' : ''}" data-a="versions" aria-pressed="${state.versionsMode}" title="Only show the units that changed in some game version (they have at least 2 versions). Press again to show all units. The icon Versions of a unit adds its other versions as columns.">${ICONS.filter}<span class="lb">Changed units only</span></button>`;
+  return `${lead ? ' ' : ''}<button class="btn tg${state.versionsMode ? ' on' : ''}" data-a="versions" aria-pressed="${state.versionsMode}" title="Changed: only show the units that changed in some game version (they have at least 2 versions). Press again to show all units. The icon Versions of a unit adds its other versions as columns.">${ICONS.filter}<span class="lb">Changed</span></button>`;
 }
 // the button Versions of a column: every other version of its unit as columns, all in the order of the game versions (the oldest left), the Ref as it was; grey with only one version; all shown already: a note says so
 // pressed once a tool adds columns; pressed again (while it is lit) it takes them out again (activeOf, toggleTool)
