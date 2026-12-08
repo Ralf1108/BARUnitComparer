@@ -80,7 +80,7 @@ Checked against beyondallreason.info: `armwar` (Centurion) 270 metal, 3100 energ
 
 ## 2. Faction colours
 
-As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion green (130, 218, 105), Scavengers purple (175, 105, 225), Raptors black, shown with light text and a light outline (black cannot be read on the black page). An active button in the colour of a faction has dark text (`--on-accent`): white on blue, red or purple is under the contrast of 4.5:1.
+As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion green (130, 218, 105), Scavengers purple (175, 105, 225), Raptors black, shown with light text and a light outline (black cannot be read on the black page). **All factions** (catalog and Changes, `.f-none`) has a colour of its own, teal (64, 196, 196), which no faction has. An active button in the colour of a faction has dark text (`--on-accent`): white on blue, red or purple is under the contrast of 4.5:1.
 
 ## 3. Catalog
 
