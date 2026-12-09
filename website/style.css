@@ -10,7 +10,7 @@
 .f-cor { --accent: var(--cor); --accent-text: var(--cor); --on-accent: #0a0a0a; --accent-line: var(--cor); }
 .f-leg { --accent: var(--leg); --accent-text: var(--leg); --on-accent: #06170a; --accent-line: var(--leg); }
 .f-scv { --accent: var(--scv); --accent-text: var(--scv); --on-accent: #0a0a0a; --accent-line: var(--scv); }
-.f-rap { --accent: var(--rap); --accent-text: #c9c9c9; --on-accent: #fff; --accent-line: #8d8d8d; }  /* black cannot be read on the black page */
+.f-rap { --accent: var(--rap); --accent-text: #9c9c9c; --on-accent: #b4b4b4; --accent-line: #6a6a6a; }  /* black cannot be read on the black page: grey text and outline */
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 400 15px/1.35 Poppins, "Segoe UI", system-ui, sans-serif; }
@@ -602,7 +602,7 @@ body.modal { overflow: hidden; }
   .filt-row { padding: 4px 8px 0; gap: 4px 10px; } .filt-fac :is(a, button) { padding: 5px 9px; font-size: 14px; }
   .filt.small .tabs { padding: 6px 0 2px; }
 }
-.f-none .tabs .active { font-weight: 500; } .f-none .tabs .active svg { fill: var(--on-accent); }   /* on the gold of All factions: dark */
+.f-none .tabs .active { font-weight: 500; } :is(.f-none, .f-rap) .tabs .active svg { fill: var(--on-accent); }   /* on the gold of All factions: dark; Raptors: grey like the word */
 
 /* ------------------------------------------------ the toolbar of the compare (toolbarHtml): groups of buttons with icons, a lit button is a switch that is on */
 .cmp-clear { align-items: center; gap: 10px; padding-top: 10px; }
