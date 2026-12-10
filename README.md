@@ -10,7 +10,7 @@ Look up and compare the units of [Beyond All Reason](https://www.beyondallreason
 
 ### Catalog
 
-Pick a faction (or **All factions**, the start), a tech level and a kind of unit, click the units you want, press **Compare**. The numbers on the buttons say how many units each faction and kind has. A gold circle on a unit gives the number of its versions (how often a patch changed it). The search finds units of all factions; **Changed** lists just the units that some patch changed, **Vanilla** only the units of the plain game (Armada, Cortex and Legion, no Epic units).
+Pick a faction (or **All factions**, the start), a tech level and a kind of unit, click the units you want, press **Compare**. The numbers on the buttons say how many units each faction and kind has. A gold circle on a unit (also on Changes) gives the number of its versions (how often a patch changed it). The search finds units of all factions; **Changed** lists just the units that some patch changed, **Vanilla** only the units of the plain game (Armada, Cortex and Legion, no Epic units).
 
 [![The catalog: the bots of all factions](docs/catalog.png)](https://ralf1108.github.io/BARUnitComparer/)
 

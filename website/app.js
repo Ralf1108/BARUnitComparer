@@ -532,6 +532,7 @@ function renderCatalogUnits() {
 }
 // how many game versions of the unit there are (each one a change of its values): a number in a gold circle below the role icon
 // (catalog and Select units, always; the tooltip names them)
+// (also on the picture of a unit of Changes: how often its values changed)
 // pick: in the unit selection of the compare the circle is a button of its own: all versions of the unit at once
 const versionsTag = (n, pick) => { const v = versionsOf(n); return v.length > 1 ? `<span class="ver-n${pick ? ' ver-pick' : ''}"${pick ? ` data-a="pick-versions" data-v="${esc(n)}"` : ''} title="${v.length} versions of this unit (its values changed ${v.length - 1} time${v.length > 2 ? 's' : ''}): ${esc(v.map(shortVersion).join(', '))}${pick ? `. Click: add all ${v.length} versions at once` : ''}">${v.length}</span>` : ''; };
 
@@ -607,7 +608,7 @@ function changeRow(c, from, to) {
   const pills = c.fields.map(s => `<span class="pill${s.val ? ' w' : ''}" title="${esc(s.label)}: ${esc(shownOf(c.a, s))} → ${esc(shownOf(c.u, s))}${verdict(s) ? ` (${verdict(s) === 'good' ? 'better' : 'worse'} for the unit)` : ''}">${esc(s.label)} <s>${esc(shownOf(c.a, s))}</s> → <b class="${verdict(s)}">${esc(shownOf(c.u, s))}</b></span>`);
   if (c.picture) pills.push('<span class="pill" title="The picture changed">Picture</span>');
   return `<a class="chg-row f-${esc(c.u.faction)}" data-v="${esc(c.unit)}" data-dir="${esc(c.kind === 'gone' ? from : to)}" href="#/compare/${tokens.map(esc).join(',')}?view=graphic${c.kind === 'changed' ? `&amp;ref=${esc(tokens[0])}` : ''}" title="Open in the unit compare: ${c.kind === 'changed' ? 'the version before (the Ref, with its values as they are) and the changed version with the differences to it' : 'the unit in this version'}">
-    ${pictureTag(c.unit, 'pic', c.u)}<span class="chg-main"><span class="chg-name"><b>${esc(c.u.name)}</b><small>${esc(c.unit)}</small>${optionTag(c.unit, c.u, c.kind === 'gone' ? from : to)}${c.kind === 'changed' ? '' : `<span class="chg-kind k-${c.kind}">${c.kind === 'new' ? 'new unit' : 'removed'}</span>`}</span><span class="pills">${pills.join('') || (c.kind === 'changed' ? '<span class="pill muted">a value that is not listed here</span>' : '')}</span></span></a>`;
+    <span class="chg-pic">${pictureTag(c.unit, 'pic', c.u)}${iconTag(c.u)}${versionsTag(c.unit)}</span><span class="chg-main"><span class="chg-name"><b>${esc(c.u.name)}</b><small>${esc(c.unit)}</small>${optionTag(c.unit, c.u, c.kind === 'gone' ? from : to)}${c.kind === 'changed' ? '' : `<span class="chg-kind k-${c.kind}">${c.kind === 'new' ? 'new unit' : 'removed'}</span>`}</span><span class="pills">${pills.join('') || (c.kind === 'changed' ? '<span class="pill muted">a value that is not listed here</span>' : '')}</span></span></a>`;
 }
 // the units of one row: a unit and its counterparts in the other factions (a Scavenger copy belongs to the row of its unit)
 const changeGroup = c => { const n = c.unit.replace(/_scav$/, ''), id = state.counterpartOf[n]; return id === undefined ? n : `#${id}`; };
@@ -708,7 +709,7 @@ function renderHelp() {
       ${item('List / Grid', 'pictures in a grid, or a list with the most important values in columns.')}
       ${item('Changed', '(in the catalog and in the unit selection of the compare) lists only the units that changed in some game version.')}
       ${item(`${ICONS.vanilla} Vanilla`, '(next to it) only the units of the plain game, Armada, Cortex and Legion; the same switch as in the compare.')}
-      ${item('<span class="ver-n help-ver">3</span>', '(a gold circle below the icon of a unit, in the catalog and in Select units) the number of game versions of the unit: its values changed in some patch. Point at it to see the versions.')}
+      ${item('<span class="ver-n help-ver">3</span>', '(a gold circle below the icon of a unit, in the catalog, in Select units and on Changes) the number of game versions of the unit: its values changed in some patch. Point at it to see the versions.')}
       ${item('Ctrl+Z', 'takes back the last click (Ctrl+Y: repeats it).')}</ul>
     <h2>The compare</h2>
     <ul>${[

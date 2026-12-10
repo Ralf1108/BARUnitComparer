@@ -572,6 +572,8 @@ try {
   // Changes: a right-click on a unit shows its card in the version To
   {
     await page.goto(base + '#/changes'); await page.waitForSelector('.chg-row');
+    check(await page.locator('.chg-row .chg-pic .role').count() > 0 && await page.locator('.chg-row .chg-pic .ver-n').count() > 0,
+      'Changes: the picture of a unit has its role icon and the circle with its number of versions', '');
     const row = page.locator('.chg-row').first(), dir = await row.getAttribute('data-dir');
     await row.click({ button: 'right' }); await page.waitForSelector('.detail');
     const href = await page.locator('.detail .d-src').first().getAttribute('href');
