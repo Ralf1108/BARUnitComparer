@@ -1,7 +1,7 @@
 """update_versions.py: every game version of Beyond All Reason from 2026-01-01 into the website (docs/versions.md, docs/plan-versions-2026.md).
 Started by "update game versions.bat".
 
-    python exporter/update_versions.py [--list] [--max N] [--out DIR] [--data DIR] [--format avif] [--no-prefilter] [--keep-exports]
+    python exporter/update_versions.py [--list] [--max N] [--out DIR] [--data DIR] [--format avif] [--no-prefilter] [--keep-exports] [--drop-exports]
 
 1. The versions: the packages of the BAR server (rapid, https://repos-cdn.beyondallreason.dev/byar/versions.gz: one package per commit, "Beyond All Reason
    test-<number>-<short hash>", byar:git:<full hash>) whose commit is on the branch `stable` and dated 2026-01-01 or later (the clone of the game repository,
@@ -15,7 +15,8 @@ Started by "update game versions.bat".
    - a failure stops the run (nothing is skipped); started again, it goes on at checkedUpTo. Only versions named in broken_versions.json (the game itself does
      not start with them) are skipped, with the reason.
    (exporter/engines.json is brought up to date first: make_engine_table.py, from the history of the launcher.)
-3. The full export of a version (15 MB) is removed after the version is done (--keep-exports keeps it).
+3. The full export of a version (about 24 MB) is moved to cache/reexport/<version>/data/ when the out folder is website/assets, so that
+   exporter/reexport.py reduce has every version without the game (cache/ is not in git); --drop-exports deletes it instead, --keep-exports leaves it in the out folder.
 4. After exported versions: counterparts.json and counters.json are refreshed from beyondallreason.info (export_counterparts.py, export_counters.py; --no-lists skips it),
    and unitfiles.json (where the Lua file of each unit is in the game's repository, export_unitfiles.py) and vanilla.json (the units of the plain game,
    export_vanilla.py), both from the clone.
@@ -203,7 +204,8 @@ def main():
     ap.add_argument('--no-lists', action='store_true', help='do not refresh counterparts.json and counters.json from beyondallreason.info at the end')
     ap.add_argument('--control-dir', default='', help='the folder of the control exports of an engine change (default <cache>/control; exporter/reexport.py gives its own, so that no '
                     'control export of an older exporter is used)')
-    ap.add_argument('--keep-exports', action='store_true', help='keep the full export (15 MB) of every version')
+    ap.add_argument('--keep-exports', action='store_true', help='leave the full export (about 24 MB) of every version in the out folder')
+    ap.add_argument('--drop-exports', action='store_true', help='delete the full export instead of moving it to cache/reexport')
     ap.add_argument('--all-versions', action='store_true', help='with --reexport: every version of the year again from the base (also the ones the website does not show '
                     'yet), for new fields that may have changed in a version without a change of the values shown so far')
     ap.add_argument('--reexport', action='store_true', help='export again the versions that website/assets shows, into --out (a new folder; started again it goes on): '
@@ -278,7 +280,14 @@ def main():
             sys.exit(f'ERROR: export_and_render_all_units.ps1 failed for {version}; the versions after it are not done. Start again to go on.'
                      + (f'\nThe game itself does not load this version: {why}\nIf that is a mistake in the game, name the version in exporter/broken_versions.json.' if why else ''))
         if not a.keep_exports:
-            (out / bar_common.version_name(version) / 'data' / f'units-{bar_common.version_name(version)}.json').unlink(missing_ok=True)
+            short = bar_common.version_name(version)
+            full = out / short / 'data' / f'units-{short}.json'
+            if full.exists() and not a.drop_exports and Path(out).resolve() == bar_common.ASSETS.resolve():   # kept for reexport.py reduce (no game needed later)
+                keep = ROOT / 'cache' / 'reexport' / short / 'data'
+                keep.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(full), str(keep / full.name))
+                print(f'  the full export is kept: {keep / full.name}')
+            full.unlink(missing_ok=True)
         if not a.keep_exports:   # kept: the full export of a version without a change stays too (exporter/reexport.py reduce needs every one)
             drop_unused(out, version)
     if not a.no_lists and any(s[3] != 'none' for s in steps):   # a version was exported: the newest units may have new counterparts and counters
