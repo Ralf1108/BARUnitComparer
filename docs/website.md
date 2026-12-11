@@ -79,6 +79,8 @@ Checked against beyondallreason.info: `armwar` (Centurion) 270 metal, 3100 energ
 | `bots`, `vehicles`, `air`, `sea`, `hover` | `editor.group` = `bot`, `vehicle`, `air`, `ships`, `hover` |
 | `buildings` | all other units |
 
+**A new description is no change.** The page loads every listed version, but a unit of a diff file counts as changed only when a value, the name, the picture or the icon differs from the version before (`realChange`; a new spelling such as "Anti-air" -> "Anti-Air" alone is not): the versions of a unit (`unitVersions`, the gold circle, the button Versions), the number "(N changed)" of the lists (counted again by the page, the one of `versions.json` also counts descriptions), and the fields of Changes (the description is not one). A version in which only descriptions changed (test-29251, test-30777, test-31221) is not offered in the lists (`state.shown`; Older/Newer skip it; a link to it shows the next version offered); its texts count from then on.
+
 ## 2. Faction colours
 
 As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion green (130, 218, 105), Scavengers purple (175, 105, 225), Raptors black, shown with grey text and a grey outline (black cannot be read on the black page; grey, not white, so it does not stand out). **All factions** (catalog and Changes, `.f-none`) has a colour of its own, the gold of the hints (`--gold`, as in New here?) with dark text, which no faction has. An active button in the colour of a faction has dark text (`--on-accent`): white on blue, red or purple is under the contrast of 4.5:1.

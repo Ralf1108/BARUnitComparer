@@ -167,7 +167,6 @@ async function loadCompressedJson(name) {
 // start (a diff file is a few KB); the units of a version are the base with the changes of every version up to it.
 const versionOf = dir => state.versions.find(v => v.dir === dir);
 const indexOf = dir => state.versions.findIndex(v => v.dir === dir);
-const versionBefore = dir => (state.versions[indexOf(dir) - 1] || {}).dir;
 function derive(u) {
   u.hpPerMetal = u.metal && u.hitpoints ? u.hitpoints / u.metal : 0;
   u.dpsPerMetal = u.metal && u.dps ? u.dps / u.metal : 0;
@@ -199,7 +198,10 @@ async function loadVersions() {
       all[n] = u;
     }
     for (const n of data.removed || []) delete all[n];
-    state.diffs[v.dir] = { units: data.units, removed: new Set(data.removed || []) };
+    // the units that really changed: a change of the description alone ("Anti-air" -> "Anti-Air") is no new version of a unit
+    const real = new Set(Object.keys(data.units).filter(n => realChange(before[n], data.units[n])));
+    state.diffs[v.dir] = { units: data.units, real, removed: new Set(data.removed || []) };
+    v.changed = real.size + (data.removed || []).length;   // the count of the version lists (the file of the exporter also counts a new description)
     before = state.merged[v.dir] = all;
     icons = next;
   });
@@ -207,12 +209,22 @@ async function loadVersions() {
   for (const v of state.versions) Object.assign(state.lastUnit, state.merged[v.dir]);
   // unit -> its versions (folder names, oldest first): the first one that has it (the base, or the version it is new in) and every one in which it changed
   state.unitVersions = {};
-  state.versions.forEach((v, i) => { for (const n of Object.keys(i ? state.diffs[v.dir].units : state.merged[v.dir])) (state.unitVersions[n] = state.unitVersions[n] || []).push(v.dir); });
+  state.versions.forEach((v, i) => { for (const n of i ? state.diffs[v.dir].real : Object.keys(state.merged[v.dir])) (state.unitVersions[n] = state.unitVersions[n] || []).push(v.dir); });
+  // the versions offered in the lists: a version in which only descriptions changed is loaded (its texts count from then on) but not offered
+  state.shown = state.versions.filter((v, i) => !i || v.changed > 0);
 }
+const shownIndex = dir => state.shown.findIndex(v => v.dir === dir);
+// the offered version before a version (the one before it in the lists)
+const shownBefore = dir => { const i = indexOf(dir); return ([...state.shown].reverse().find(v => indexOf(v.dir) < i) || state.shown[0]).dir; };
+// did a unit of a diff file change against the version before: any value, the name, the picture or the icon, but not the description alone
+// (pic and iconAt say where the files are, ownPicture and ownIcon only count in the newer version)
+const NOT_A_CHANGE = new Set(['description', 'pic', 'iconAt', 'ownPicture', 'ownIcon']);
+const realChange = (a, b) => !a || !!b.ownPicture || !!b.ownIcon
+  || [...new Set([...Object.keys(a), ...Object.keys(b)])].some(k => !NOT_A_CHANGE.has(k) && JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 // all units of a version
 const unitsOf = (dir = state.versionDir) => state.merged[dir];
 // did the unit change in this version (against the version before)
-const changedIn = (dir, unit) => !!(state.diffs[dir] && state.diffs[dir].units[unit]);
+const changedIn = (dir, unit) => !!(state.diffs[dir] && state.diffs[dir].real.has(unit));
 const versionsOf = unit => state.unitVersions[unit] || [];   // the versions of a unit (folders, oldest first)
 const hasVersions = unit => versionsOf(unit).length > 1;   // there is another version of it
 // the version in which the values a column shows were set: the newest version of the unit that is not newer than the version of the column (the page shows the newest
@@ -228,10 +240,10 @@ function selectVersion(dir) {
 }
 // the options of the version list: oldest first, grouped by month ("March 2026 (5 versions)") as soon as there are many versions
 // the newest first: the version usually chosen (the newest) is at the top of the list as soon as it opens, also on a phone
-function versionOptions(note, selected = state.versionDir, versions = state.versions) {
+function versionOptions(note, selected = state.versionDir, versions = state.shown) {
   versions = [...versions].reverse();
   const option = v => `<option value="${esc(v.dir)}" ${v.dir === selected ? 'selected' : ''}>${esc(versionLabel(v) + note(v))}</option>`;
-  if (state.versions.length < 12) return versions.map(option).join('');
+  if (versions.length < 12) return versions.map(option).join('');
   const months = new Map();
   for (const v of versions) { const m = (v.date || '').slice(0, 7) || 'no date'; if (!months.has(m)) months.set(m, []); months.get(m).push(v); }
   const monthName = m => /^\d{4}-\d\d$/.test(m) ? `${MONTHS[m.slice(5) - 1]} ${m.slice(0, 4)}` : m;
@@ -246,7 +258,7 @@ const versionLabel = v => v.date ? `${niceDate(v.date)} · ${versionName(v)}` : 
 async function start() {
   try {
     await loadVersions();
-    selectVersion(state.versions[state.versions.length - 1].dir);   // the newest
+    selectVersion(newestDir());   // the newest
   } catch (e) {
     app.innerHTML = `<p class="message">No data found (${esc(e.message)}).<br>Run <code>export and render all units.bat</code> first, and open this page through <code>website/serve.bat</code>.</p>`;
     return;
@@ -274,10 +286,12 @@ function route() {
   if (page === 'help') state.page = 'help';
   else if (page === 'changes' && state.versions.length > 1) {
     state.page = 'changes';
-    const last = state.versions[state.versions.length - 1].dir;
-    state.changesTo = indexOf(a) > 0 ? a : last;   // not the base: there is no version before it
-    state.changesFrom = versionOf(params.get('from')) ? params.get('from') : versionBefore(state.changesTo);
-    if (indexOf(state.changesFrom) >= indexOf(state.changesTo)) state.changesFrom = versionBefore(state.changesTo);
+    const last = newestDir();
+    // not the base: there is no version before it; a version that is not offered (only descriptions changed, an older link): the next one offered
+    state.changesTo = indexOf(a) > 0 ? (state.shown.find(v => indexOf(v.dir) >= indexOf(a)) || { dir: last }).dir : last;
+    const from = versionOf(params.get('from')) ? params.get('from') : '';
+    state.changesFrom = from ? [...state.shown].reverse().find(v => indexOf(v.dir) <= indexOf(from)).dir : shownBefore(state.changesTo);
+    if (indexOf(state.changesFrom) >= indexOf(state.changesTo)) state.changesFrom = shownBefore(state.changesTo);
     // the filters of the link (a link without them: all off)
     const ch = state.changes, get = k => params.get(k) || '';
     state.vanilla = get('vanilla') === '1';
@@ -365,7 +379,7 @@ function columnFromToken(t) {
 const tokenUnit = t => t.split(/[@~]/)[0];
 
 const chosenUnits = () => state.columns.map(tokenOf);
-const newestDir = () => state.versions[state.versions.length - 1].dir;
+const newestDir = () => state.shown[state.shown.length - 1].dir;   // the newest version offered
 // the link of the comparison carries the units and how they are shown, so that a shared link looks the same for the other one
 // pinned (the link of Share): every column with its game version, also one that shows the version of the page (else a link opened later would show the
 // newest version then); the address and a favorite leave that version out
@@ -545,7 +559,8 @@ function renderTray() {
 
 // ------------------------------------------------------------------ changes: what changed between two game versions (the version compare)
 // the values that are compared (the numbers as they are, the weapons as text) and what else can change
-const CHANGE_KEYS = [...STATS.filter(s => !s.derived), { key: 'tech', label: 'Tech' }, { key: 'name', label: 'Name' }, { key: 'description', label: 'Description' }];
+// (not the description: a new spelling of it is no change of the unit)
+const CHANGE_KEYS = [...STATS.filter(s => !s.derived), { key: 'tech', label: 'Tech' }, { key: 'name', label: 'Name' }];
 const rawOf = (u, key) => key === 'weapons' ? (u.weapons || []).join(', ') : u[key];
 // a field of the list: a value of the unit, or (val) one of a weapon
 const fieldOf = (u, s) => s.val ? s.val(u) : rawOf(u, s.key);
@@ -676,9 +691,9 @@ function renderChanges() {
   app.innerHTML = `<div class="changes"><div class="title"><h1>Changes</h1></div>
     ${load('chgIntro', 'yes') === 'yes' ? `<p class="intro chg-intro"><span>What changed in the game between two versions. Choose <b>From</b> and <b>To</b>: the list shows every unit whose values differ, one column per faction, a unit and its counterparts in the other factions in one row, as <s>old</s> → <b>new</b> (<b class="good">green</b>: better for the unit, <b class="bad">red</b>: worse). A click on a unit opens both versions side by side.</span><button data-a="chg-intro-close" title="Hide this text" aria-label="Hide this text">&#10005;</button></p>` : ''}
     <div class="controls">${(() => {   // one step older or newer: From and To both move by one version (quick to click through the patches)
-      const i = indexOf(state.changesFrom), j = indexOf(state.changesTo), last = state.versions.length - 1;
+      const i = shownIndex(state.changesFrom), j = shownIndex(state.changesTo), last = state.shown.length - 1;
       return `<span class="tb-group chg-step"><button class="btn" data-a="chg-step" data-v="-1" title="One version older: From and To one step back" aria-label="One version older" ${i > 0 ? '' : 'disabled'}>&#9664;<span class="lb">Older</span></button><button class="btn" data-a="chg-step" data-v="1" title="One version newer: From and To one step on" aria-label="One version newer" ${j < last ? '' : 'disabled'}><span class="lb">Newer</span>&#9654;</button><button class="btn chg-latest" data-a="chg-latest" title="Latest: the newest change, the newest version against the one before (the filters stay)" aria-label="Latest change" ${j === last && i === last - 1 ? 'disabled' : ''}>${ICONS.latest}<span class="lb">Latest</span></button></span>`;
-    })()}${select('chg-from', 'From', versionOptions(v => v.base ? ' (base)' : '', state.changesFrom, state.versions.slice(0, -1)))}${select('chg-to', 'To', versionOptions(v => ` (${v.changed} changed)`, state.changesTo, state.versions.slice(1)))}
+    })()}${select('chg-from', 'From', versionOptions(v => v.base ? ' (base)' : '', state.changesFrom, state.shown.slice(0, -1)))}${select('chg-to', 'To', versionOptions(v => ` (${v.changed} changed)`, state.changesTo, state.shown.slice(1)))}
       <span class="chg-br"></span><input class="search" data-input="chg-search" placeholder="Search unit, or &lt;codename&gt;" value="${esc(c.search)}">
       ${(() => { const on = [c.key, c.scav && !state.vanilla, state.vanilla].filter(Boolean).length;   // a phone: the filters behind one button (style.css, .chg-filt)
         return `<button class="btn chg-filt-btn${on ? ' on' : ''}" data-a="chg-filters" aria-expanded="${c.filters}">${ICONS.filter}<span>Filter${on ? ` · ${on} on` : ''}</span><span class="chg-arrow">${c.filters ? '&#9650;' : '&#9660;'}</span></button>`; })()}
@@ -1624,11 +1639,11 @@ const actions = {
   'chg-intro-close'() { save('chgIntro', 'no'); renderChanges(); },   // the text at the top of Changes, like New here? of the catalog: gone for good
   'chg-filters'() { state.changes.filters = !state.changes.filters; renderChanges(); },
   'chg-scav'() { state.changes.scav = !state.changes.scav; keepAddress(); renderChanges(); },
-  'chg-latest'() { const to = newestDir(); location.hash = changesLink(to, versionBefore(to)); },   // the newest change again (the filters stay)
+  'chg-latest'() { const to = newestDir(); location.hash = changesLink(to, shownBefore(to)); },   // the newest change again (the filters stay)
   'chg-step'(v) {   // From and To one version older or newer (the filters stay)
-    const by = Number(v), i = indexOf(state.changesFrom) + by, j = indexOf(state.changesTo) + by;
-    if (i < 0 || j >= state.versions.length) return;
-    location.hash = changesLink(state.versions[j].dir, state.versions[i].dir);
+    const by = Number(v), i = shownIndex(state.changesFrom) + by, j = shownIndex(state.changesTo) + by;
+    if (i < 0 || j < 1 || j >= state.shown.length) return;
+    location.hash = changesLink(state.shown[j].dir, state.shown[Math.min(i, j - 1)].dir);
   },
   'chg-faction'(v) { state.changes.faction = v; refreshChanges(); },
   'chg-category'(v) { state.changes.category = v; refreshChanges(); },
@@ -1889,7 +1904,7 @@ document.addEventListener('change', async e => {
   const kind = e.target.dataset.change;
   if (kind === 'chg-from' || kind === 'chg-to') {   // another range: the address carries it
     const from = kind === 'chg-from' ? e.target.value : state.changesFrom, to = kind === 'chg-to' ? e.target.value : state.changesTo;
-    location.hash = changesLink(to, indexOf(from) < indexOf(to) ? from : versionBefore(to));
+    location.hash = changesLink(to, indexOf(from) < indexOf(to) ? from : shownBefore(to));
   }
   if (kind === 'chg-key') { state.changes.key = e.target.value; refreshChanges(); }
   if (kind === 'version') {

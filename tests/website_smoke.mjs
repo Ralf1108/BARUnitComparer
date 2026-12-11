@@ -569,6 +569,14 @@ try {
       'a click on the picture opens the unit card, its Lua file at the commit of the game version of the column', links.join(' '));
     await page.click('[data-a="view-table"]');
   }
+  // a new description alone is no change (the real data only: the Crossbow got "Anti-Air" in test-31193, its range in test-31720)
+  if (await page.evaluate(() => fetch('assets/versions.json').then(r => r.ok ? r.json() : { versions: [] }).then(j => j.versions.some(v => v.dir === 'test-31193-76ced98')))) {
+    await page.goto(base + '#/changes/test-31193-76ced98'); await page.waitForSelector('.chg-row');
+    check(await page.locator('.chg-row[data-v="armjeth"]').count() === 0, 'Changes: a unit whose description alone changed is not listed', '');
+    await page.goto(base + '#/catalog/arm/bots'); await page.waitForSelector('.card');
+    const n = await page.locator('.card[data-v="armjeth"] .ver-n').textContent();
+    check(n === '2', 'catalog: a new description is no version of a unit (Crossbow: 2)', n);
+  }
   // Changes: a right-click on a unit shows its card in the version To
   {
     await page.goto(base + '#/changes'); await page.waitForSelector('.chg-row');
