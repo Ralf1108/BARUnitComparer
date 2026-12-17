@@ -85,7 +85,6 @@ img { display: block; }
 .card .mod-opt { position: absolute; top: 8px; left: 38px; z-index: 1; margin: 0; padding: 2px 5px; }
 .role { width: 22px; height: 22px; object-fit: contain; }
 .card .role { position: absolute; top: 8px; right: 10px; z-index: 1; }
-.check { position: absolute; top: 36px; right: 10px; color: var(--accent-text); font-weight: 700; z-index: 1; }
 
 .list { max-width: 1240px; margin: 0 auto; padding: 8px 24px 110px; }
 .row { display: grid; grid-template-columns: 34px 28px 56px minmax(120px, 1.1fr) minmax(160px, 1.6fr) repeat(4, 76px); align-items: center; gap: 12px; padding: 4px 10px; border-bottom: 1px solid #141414; cursor: pointer; font-size: 14px; }
@@ -395,7 +394,7 @@ b.good { color: #5fdc7e; } b.bad { color: #ff6b62; }
   .controls { gap: 8px; padding: 8px; } .controls .search { order: -1; width: 100%; }
   .seg button { padding: 6px 10px; font-size: 13px; gap: 6px; } .seg.small button { padding: 6px 10px; } .toggle { font-size: 13px; gap: 6px; } .controls .btn { padding: 5px 10px; font-size: 13px; }
   .grid { padding: 4px 4px 90px; gap: 2px; } .card { width: calc(33.33% - 2px); min-height: 0; padding: 4px 2px 6px; } .card .pic { width: 100%; height: auto; aspect-ratio: 1; max-width: 120px; }
-  .card .name { margin-top: -14px; font-size: 12px; line-height: 1.15; } .card .desc { display: none; } .card .tier { top: 4px; left: 4px; font-size: 11px; padding: 1px 4px; } .card .role { top: 4px; right: 4px; width: 16px; height: 16px; } .card .ver-n { top: 24px; right: 3px; width: 18px; height: 18px; font-size: 10px; } .check { top: 22px; right: 5px; } .chg { top: 22px; left: 4px; }
+  .card .name { margin-top: -14px; font-size: 12px; line-height: 1.15; } .card .desc { display: none; } .card .tier { top: 4px; left: 4px; font-size: 11px; padding: 1px 4px; } .card .role { top: 4px; right: 4px; width: 16px; height: 16px; } .card .ver-n { top: 24px; right: 3px; width: 18px; height: 18px; font-size: 10px; } .chg { top: 22px; left: 4px; }
   /* compare: two columns fit on the screen; the name of a value is above its bar */
   .cmp-kicker { display: none; } .cmp-clear { padding-top: 8px; }
   .cmp-body { padding: 8px 8px 70px; }

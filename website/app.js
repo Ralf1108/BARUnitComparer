@@ -540,7 +540,7 @@ function renderCatalogUnits() {
   }
   box.innerHTML = `<div class="grid">${list.map(n => {
     const u = state.units[n], on = chosen.has(n);
-    return `<div class="card ${on ? 'selected' : ''}${state.faction === 'all' ? ` f-${u.faction}` : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(on)} title="${esc(u.name)}: ${on ? 'in the comparison, press to take it out' : 'add to the comparison'}${isOptionUnit(n, u) ? ' (Option: not in a normal game, only with a game option such as Tech Split)' : ''}"><span class="tier t${u.tech}">T${u.tech}</span>${optionTag(n, u)}${versionsTag(n)}${iconTag(u)}${on ? '<span class="check">&#10003;</span>' : ''}${pictureTag(n)}
+    return `<div class="card ${on ? 'selected' : ''}${state.faction === 'all' ? ` f-${u.faction}` : ''}" data-a="toggle" data-v="${esc(n)}" ${pressable(on)} title="${esc(u.name)}: ${on ? 'in the comparison, press to take it out' : 'add to the comparison'}${isOptionUnit(n, u) ? ' (Option: not in a normal game, only with a game option such as Tech Split)' : ''}"><span class="tier t${u.tech}">T${u.tech}</span>${optionTag(n, u)}${versionsTag(n)}${iconTag(u)}${pictureTag(n)}
       <div class="name">${esc(u.name)}</div><div class="desc">${esc(descOf(n))}${codeOf(n)}</div></div>`;
   }).join('')}</div>`;
 }
