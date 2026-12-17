@@ -931,7 +931,7 @@ try {
   await page.goto(base + '#/catalog/arm/bots');
   await page.waitForSelector('.card');
   await page.click('.card >> nth=0');
-  const over = await page.evaluate(() => { const tray = document.querySelector('.tray').getBoundingClientRect(); return [...document.querySelectorAll('.card .tier, .card .role)].filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return x > tray.left && x < tray.right && y > tray.top && y < tray.bottom && !document.elementFromPoint(x, y).closest('.tray'); }).length; });
+  const over = await page.evaluate(() => { const tray = document.querySelector('.tray').getBoundingClientRect(); return [...document.querySelectorAll('.card .tier, .card .role, .card .ver-n')].filter(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return x > tray.left && x < tray.right && y > tray.top && y < tray.bottom && !document.elementFromPoint(x, y).closest('.tray'); }).length; });
   check(over === 0, 'phone: the bar at the bottom of the catalog lies over the cards', over);
   await page.click('.card >> nth=0');
   const card = await page.locator('.card >> nth=1').boundingBox();
