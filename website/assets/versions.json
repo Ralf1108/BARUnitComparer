@@ -504,8 +504,16 @@
    "date": "2026-12-10",
    "changed": 2,
    "engine": "2026.07.04"
+  },
+  {
+   "version": "test-32279-1d0dc3b",
+   "dir": "test-32279-1d0dc3b",
+   "file": "units-test-32279-1d0dc3b.diff.json.gz",
+   "date": "2026-12-16",
+   "changed": 4,
+   "engine": "2026.07.04"
   }
  ],
  "history": "history.json.gz",
- "checkedUpTo": "test-32235-f9206a9"
+ "checkedUpTo": "test-32279-1d0dc3b"
 }
