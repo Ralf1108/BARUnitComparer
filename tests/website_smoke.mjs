@@ -827,22 +827,36 @@ try {
     await page.click('.changes [data-a="vanilla"]');
     check(van[0] <= plain && van[1] === 0 && van[2] && !van[3].includes('Scavengers') && !(await page.locator('.chg-tg [data-a="chg-scav"]').isDisabled()), 'Changes: Vanilla lists only units of the plain game, Scavenger copies grey; off: back', van.join(' | '));
 
-    // the game version at the top: an older one is gold and a step of Undo; it is not in the link, a page loaded again shows the newest one
-    await page.goto(base + '#/compare/armpw?view=graphic');
+    // the game version of the catalog (in its controls, not in the header): an older one is gold, not a step of Undo, not in the link; a unit marked then goes into
+    // the comparison with that version; the compare shows the newest version; a page loaded again starts at the newest one
+    await page.goto(base + '#/catalog/arm/bots');
     await page.reload();
+    await page.waitForSelector('.card');
+    check(await page.locator('.nav select').count() === 0 && await page.locator('.controls .cat-ver select[data-change="version"]').count() === 1, 'the game version list is in the catalog, not in the header', await page.locator('.nav select').count());
+    await page.evaluate(() => { state.columns = []; render(); });
+    const plainTop = await page.$eval('select[data-change="version"]', s => s.classList.contains('old')), steps = await page.evaluate(() => undoStack.length);
+    await page.selectOption('select[data-change="version"]', oldest);
+    const older = [await hash(), await page.$eval('select[data-change="version"]', s => s.classList.contains('old')), await page.evaluate(() => undoStack.length) - steps];
+    check(!plainTop && older[1] && older[0] === '#/catalog/arm/bots' && older[2] === 0, 'the game version of the catalog: an older one is gold, not in the link, not a step of Undo', JSON.stringify([plainTop, older]));
+    const first = await page.$eval('.card', c => c.dataset.v);
+    await page.click('.card >> nth=0');
+    const pinnedCol = await page.evaluate(() => state.columns.map(c => [c.unit, c.version]));
+    check(pinnedCol.length === 1 && pinnedCol[0][0] === first && pinnedCol[0][1] === oldest && await page.locator(`.card.selected[data-v="${first}"]`).count() === 1,
+      'a unit marked in an older version of the catalog goes into the comparison with that version', JSON.stringify(pinnedCol));
+    await page.click('.tray .go');
     await page.waitForSelector('.c-head');
-    const plainTop = await page.$eval('select[data-change="version"]', s => s.classList.contains('old'));
-    await page.selectOption('select[data-change="version"]', oldest);
-    const older = [await hash(), await page.$eval('select[data-change="version"]', s => s.classList.contains('old'))];
-    await page.click('[data-a="undo"]');
-    check(!plainTop && older[1] && !/[?&]v=/.test(older[0]) && await page.inputValue('select[data-change="version"]') === newest, 'the game version at the top: an older one is gold, not in the link, Undo brings the newest back', JSON.stringify([plainTop, older, await hash()]));
-    await page.selectOption('select[data-change="version"]', oldest);
+    check((await hash()).includes(`${first}@${oldest}`) && await page.locator('select[data-change="version"]').count() === 0 && await page.evaluate(() => state.versionDir === newestDir()),
+      'the compare: the column keeps the version, the page itself shows the newest version', await hash());
+    await page.goto(base + '#/catalog/arm/bots');
+    await page.waitForSelector('.card');
+    check(await page.inputValue('select[data-change="version"]') === oldest, 'the catalog keeps its version while one moves around in the page', await page.inputValue('select[data-change="version"]'));
     await page.reload();
-    await page.waitForSelector('.c-head');
+    await page.waitForSelector('.card');
+    check(await page.inputValue('select[data-change="version"]') === newest, 'a page loaded again shows the newest game version', await page.inputValue('select[data-change="version"]'));
     await page.goto(base + `#/compare/armpw?view=graphic&v=${oldest}`);
     await page.reload();
     await page.waitForSelector('.c-head');
-    check(await page.inputValue('select[data-change="version"]') === newest, 'a page loaded again and an old link with v= show the newest game version', await page.inputValue('select[data-change="version"]'));
+    check(!(await hash()).includes('@') && await page.evaluate(() => state.versionDir === newestDir()), 'an old link with v= shows the newest game version', await hash());
 
     // a column set to another version of its unit and back is free again (no version of its own in the link)
     const many = await page.evaluate(() => Object.keys(state.unitVersions).find(n => state.unitVersions[n].length > 1 && state.merged[state.versions[state.versions.length - 1].dir][n]));

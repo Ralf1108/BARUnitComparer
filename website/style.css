@@ -32,12 +32,11 @@ img { display: block; }
 #nav-links { display: flex; gap: 4px; flex: 1; }
 #nav-links a { padding: 4px 14px; color: var(--muted); }
 #nav-links a.active { color: var(--text); background: var(--panel); }
-#version { color: var(--muted); font-size: 13px; }
 .gh { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .gh:hover { color: var(--text); }
-#version select { background: var(--panel); border: 1px solid var(--line); padding: 2px 6px; }
-#version select.old { background: #2a210d; border-color: var(--gold); color: var(--gold); }   /* an older game version than the newest: gold like a button that is on */
-#version select.old option { background: var(--panel); color: var(--text); }
+/* the game version of the catalog (in its controls) */
+.cat-ver select.old { background: #2a210d; border-color: var(--gold); color: var(--gold); }   /* an older game version than the newest: gold like a button that is on */
+.cat-ver select.old option { background: var(--panel); color: var(--text); }
 
 .legal { color: #777; font-size: 12px; text-align: center; max-width: 900px; margin: 0 auto; padding: 24px; }
 .legal a { color: #999; text-decoration: underline; }
@@ -225,12 +224,12 @@ img { display: block; }
   .row { grid-template-columns: 30px 24px 44px 1fr 60px; } .row .desc, .row .opt { display: none; } .row .pic { width: 40px; height: 40px; }
   .cmp-grid { --colmin: 320px; } .stat { grid-template-columns: 92px 1fr; gap: 8px; font-size: 13px; }
 }
-/* phones: everything a step smaller and closer together; the header in two lines (brand, version, GitHub; then the links) */
+/* phones: everything a step smaller and closer together; the header in two lines (brand, GitHub, Help; then the links) */
 @media (max-width: 600px) {
   body { font-size: 14px; }
   .nav { flex-wrap: wrap; gap: 4px 12px; padding: 8px 12px; }
   .brand { margin-right: auto; }
-  .brand { font-size: 14px; } #version, .gh { font-size: 11px; } .gh span, .v-label { display: none; }
+  .brand { font-size: 14px; } .gh { font-size: 11px; } .gh span { display: none; }
   #nav-links { order: 5; flex: 1 0 100%; margin: 0 -10px; }
   #nav-links a, .fav-open { padding: 4px 10px; }
   .legal { font-size: 11px; padding: 16px 12px; }
@@ -322,6 +321,9 @@ span.c-ver { border: 0; background: none; }
 .chg-note { color: var(--gold); }
 .controls label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .controls select { background: #0b0b0b; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; max-width: 240px; }
+.controls .cat-ver select { max-width: min(330px, 100%); }
+.cat-ver .v-label { white-space: nowrap; }
+@media (max-width: 600px) { .controls .cat-ver { flex: 1 0 100%; min-width: 0; max-width: 100%; justify-content: center; } .controls .cat-ver select { flex: 1 1 0; min-width: 0; max-width: 300px; } }   /* a phone: a line of its own, the label never broken */   /* the whole name with "(9 changed)" or "(base)" */
 .chg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 6px; padding: 8px 0; }
 .chg-row { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 12px; padding: 6px 12px; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--accent-line, var(--line)); color: var(--text); text-decoration: none; }
 .chg-row:hover, .chg-row:focus-visible { background: var(--panel); outline: none; border-color: #555; }
@@ -385,7 +387,6 @@ b.good { color: #5fdc7e; } b.bad { color: #ff6b62; }
 @media (max-width: 600px) {
   /* header: the links fit in one line */
   #nav-links { margin: 0 -6px; gap: 0; } #nav-links a, .fav-open { padding: 5px 9px; font-size: 13px; } .fav-word { display: none; }
-  #version select { max-width: 60vw; }
   /* catalog: title and factions in one line each, the categories in one row that is scrolled sideways, three units per row */
   .title { padding: 8px 10px 0; gap: 2px 10px; } .title h1 { font-size: 26px; } .title b { font-size: 20px; } .switch { font-size: 13px; gap: 2px 10px; width: 100%; justify-content: center; }
   .tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 8px 8px 4px; scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; }
@@ -539,8 +540,6 @@ body.modal { overflow: hidden; }
 .card, .row, .pick { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
 @media (max-width: 600px) {
-  /* header: brand, game version and GitHub in one line */
-  #version select { max-width: 44vw; font-size: 11px; }
   /* catalog: the row of categories fades out at the right edge (there is more to swipe to) */
   .tabs { padding-right: 40px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
   /* compare: the buttons above the columns in one line, big enough for a finger */
@@ -700,9 +699,9 @@ select.c-wpn.on:disabled { color: #a08a5a; border-color: #5a4a28; }
 .filt.small .filt-row .seg.small { flex: 1 0 100%; display: flex; }
 .filt.small .filt-row .seg.small button { flex: 1; min-width: 0; }
 @media (max-width: 600px) { .filt-row .seg.small button { min-width: 64px; } }
-/* the header in a middle-sized window: GitHub and Help as icons, so that the version list keeps its room; a phone: a little less for the version list, Help fits beside GitHub */
-@media (max-width: 1100px) { .gh span, #nav-help a span, .v-label { display: none; } .nav { gap: 16px; } #version select { max-width: 240px; } }
-@media (max-width: 600px) { #version select { max-width: 38vw; } .nav { gap: 4px 10px; } }
+/* the header in a middle-sized window: GitHub and Help as icons; a phone: Help fits beside GitHub */
+@media (max-width: 1100px) { .gh span, #nav-help a span { display: none; } .nav { gap: 16px; } }
+@media (max-width: 600px) { .nav { gap: 4px 10px; } }
 @media (max-width: 1000px) and (min-width: 601px) { .nav { gap: 10px; padding: 12px 16px; } #nav-links a { padding: 4px 9px; } #nav-help a { margin-left: -6px; } }
 /* the narrow strip of the reference column (scrolled): the kinds of weapons in one line, without the signs */
 .scrolled .cmp-table td.ref-col.wpn .c-tg, .scrolled .cmp-grid .stats.is-ref .weapons-row .c-tg { display: none; }
@@ -710,20 +709,19 @@ select.c-wpn.on:disabled { color: #a08a5a; border-color: #5a4a28; }
 /* a finger on the graphic view: the start is a place to snap to as well (else a reference column at the left made the columns jump sideways on load) */
 .cmp-scroll:not(.scrolled) .cmp-grid > .c-head.is-ref { scroll-snap-align: start; }
 /* a tablet: the header in one line (the star without its word), the names of the values not cut off beside their bars */
-@media (max-width: 1000px) and (min-width: 601px) { .fav-word { display: none; } .brand { white-space: nowrap; } #version select { max-width: 200px; } }
+@media (max-width: 1000px) and (min-width: 601px) { .fav-word { display: none; } .brand { white-space: nowrap; } }
 @media (max-width: 900px) and (min-width: 601px) { .stat { grid-template-columns: 116px 1fr; gap: 8px; font-size: 12.5px; } }
 /* a phone: two columns and a strip of the next one, under the arrow at the right (the arrow no longer covers the values of the second column) */
 @media (max-width: 600px) { .cmp-grid { --colmin: calc(50vw - 25px); } .more { width: 22px; font-size: 26px; } .more-right { padding-right: 2px; } .more-left { padding-left: 2px; } }
 /* a small phone (360 px): the header in two lines, the toolbar within the screen */
-@media (max-width: 400px) { .nav { column-gap: 8px; } #version select { max-width: calc(100vw - 236px); }
+@media (max-width: 400px) { .nav { column-gap: 8px; }
   .cmp-clear { gap: 4px; } .tb-group .btn { min-width: 34px; padding: 4px 6px; } }
 /* a tablet: the toolbar in one line (Undo and Redo as icons; in a window up to 800 px also Vanilla, + Scav, Save, Share and Export) */
 @media (max-width: 1000px) and (min-width: 601px) { .tb-group .btn { padding: 6px 9px; gap: 5px; font-size: 13px; } .tb-group [data-a="undo"] .lb, .tb-group [data-a="redo"] .lb { display: none; } }
 @media (max-width: 800px) and (min-width: 601px) { .cmp-clear .fav-star .lb, .cmp-clear [data-a="share"] .lb, .cmp-clear [data-a="export"] .lb, .cmp-clear [data-a="vanilla"] .lb, .cmp-clear [data-a="scav"] .lb { display: none; } }
-/* a small tablet: the header in two lines as on a phone (brand, game version, GitHub, Help; then the pages), so that it is not wider than the window */
-@media (max-width: 900px) and (min-width: 601px) { .nav { flex-wrap: wrap; row-gap: 6px; } .brand { margin-right: auto; } #nav-links { order: 5; flex: 1 0 100%; margin: 0 -9px; } #version select { max-width: 320px; } }
-/* a middle-sized window: the header in one line (the brand is not broken into two lines; the label "Game version" left out) */
-@media (max-width: 1399px) and (min-width: 1101px) { .v-label { display: none; } #version select { max-width: 260px; } .nav { gap: 18px; } }
+/* a small tablet: the header in two lines as on a phone (brand, GitHub, Help; then the pages), so that it is not wider than the window */
+@media (max-width: 720px) and (min-width: 601px) { .nav { flex-wrap: wrap; row-gap: 6px; } .brand { margin-right: auto; } #nav-links { order: 5; flex: 1 0 100%; margin: 0 -9px; } }
+@media (max-width: 1399px) and (min-width: 1101px) { .nav { gap: 18px; } }
 @media (max-width: 1180px) { .gh span, #nav-help a span { display: none; } }
 /* the picture of a column and the line in the unit card open the Lua file of the unit on GitHub (sourceLink) */
 .c-pic .pic-btn, .t-pic .pic-btn { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; } .pic-btn:hover img { filter: brightness(1.15); }   /* the picture of a column: opens the unit card */
@@ -748,12 +746,12 @@ select.c-wpn.on:disabled { color: #a08a5a; border-color: #5a4a28; }
   #nav-links a, .fav-open, #nav-help a { min-height: 40px; box-sizing: border-box; }
   @media (max-width: 600px) { #nav-links a, .fav-open, #nav-help a { min-height: 36px; } }
   .gh { min-width: 40px; min-height: 40px; justify-content: center; }
-  #version select { min-height: 36px; }
+  .cat-ver select { min-height: 36px; }
   .intro button { min-width: 40px; min-height: 40px; }
 
 }
 @media (pointer: coarse) and (max-width: 600px) { .nav { padding-top: 6px; padding-bottom: 4px; } .gh { min-width: 36px; min-height: 36px; } #nav-help a { padding: 5px 9px; margin-left: -8px; } }
-@media (pointer: coarse) and (max-width: 430px) { .nav { column-gap: 8px; } #version select { max-width: calc(100vw - 254px); } }
+@media (pointer: coarse) and (max-width: 430px) { .nav { column-gap: 8px; } }
 
 /* a phone, the buttons above the compare: a small word below each icon (a finger has no tooltip); the groups share the width by their number of buttons */
 .lb-s { display: none; }

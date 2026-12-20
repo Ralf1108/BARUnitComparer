@@ -54,7 +54,7 @@ const STATS = [
 
 const app = document.getElementById('app');
 const state = {
-  units: {}, counterpart: {}, versions: [], version: '', versionDir: '', baseDir: '', diffs: {}, merged: {}, versionsMode: false,
+  units: {}, counterpart: {}, versions: [], version: '', versionDir: '', catalogDir: '', baseDir: '', diffs: {}, merged: {}, versionsMode: false,
   changes: { faction: 'all', category: '', tiers: new Set(), key: '', search: '', scav: false, intro: false, filters: false }, page: 'catalog', faction: 'all', category: 'bots', search: '', tiers: new Set(),
   view: load('view', 'grid'),
   columns: [], scav: false, vanilla: false, refPct: load('refMode', 'abs') === 'pct', table: load('table', 'no') === 'yes', pick: { faction: 'arm', category: 'bots', search: '', tiers: new Set(), weapon: '' }, pickOpen: load('pickOpen', 'yes') === 'yes',
@@ -259,6 +259,7 @@ async function start() {
   try {
     await loadVersions();
     selectVersion(newestDir());   // the newest
+    state.catalogDir = state.versionDir;   // the catalog has a version list of its own; every other page shows the newest version
   } catch (e) {
     app.innerHTML = `<p class="message">No data found (${esc(e.message)}).<br>Run <code>export and render all units.bat</code> first, and open this page through <code>website/serve.bat</code>.</p>`;
     return;
@@ -303,8 +304,8 @@ function route() {
     ch.scav = get('scav') === '1';
   } else if (page === 'compare') {
     state.page = 'compare';
-    // the game version at the top is not part of the link: a page loaded or a link opened starts with the newest version (an older one chosen stays while one
-    // moves around in the page); a column can have a version of its own (<unit>@<version>). An old link with v= is read as without it
+    // a column without a version of its own shows the newest game version; a column can have a version of its own (<unit>@<version>). An old link with v= is
+    // read as without it
     const wanted = [...new Set((a || '').split(',').filter(t => columnFromToken(t)))];
     if (wanted.length && wanted.join() !== chosenUnits().join()) state.columns = wanted.map(columnFromToken);
     // the view of the link (an old link without these keeps the view of the browser, has no Ref and no + Scav)
@@ -340,9 +341,9 @@ function countVisit(page) {
 // a column shows a unit in the chosen game version of the page (version null), or in a version of its own (version = the folder of that version);
 // weapon: the id of one of its weapons (its values instead of those of all weapons together), null: all weapons
 function newColumn(unit, version = null, weapon = null) {
-  return { id: nextColumn++, unit, version, weapon, faction: unitsOf(version || state.versionDir)[unit].faction };
+  return { id: nextColumn++, unit, version, weapon, faction: unitsOf(version || newestDir())[unit].faction };
 }
-const unitOf = c => withWeapon(unitsOf(c.version || state.versionDir)[c.unit], c.weapon);
+const unitOf = c => withWeapon(unitsOf(c.version || newestDir())[c.unit], c.weapon);
 // the unit with the values of one weapon (weaponList of the data) in place of the totals; a weapon that this version of the unit does not have: the totals
 const weaponCache = new WeakMap();
 function withWeapon(u, id) {
@@ -374,17 +375,17 @@ const tokenOf = c => `${c.unit}${c.version ? `@${c.version}` : ''}${c.weapon ? `
 function columnFromToken(t) {
   const [main, weapon = null] = t.split('~'), [unit, version = null] = main.split('@');
   if (version && !versionOf(version)) return null;
-  return unitsOf(version || state.versionDir)[unit] ? newColumn(unit, version, weapon) : null;
+  return unitsOf(version || newestDir())[unit] ? newColumn(unit, version, weapon) : null;
 }
 const tokenUnit = t => t.split(/[@~]/)[0];
 
 const chosenUnits = () => state.columns.map(tokenOf);
 const newestDir = () => state.shown[state.shown.length - 1].dir;   // the newest version offered
 // the link of the comparison carries the units and how they are shown, so that a shared link looks the same for the other one
-// pinned (the link of Share): every column with its game version, also one that shows the version of the page (else a link opened later would show the
+// pinned (the link of Share): every column with its game version, also one without a version of its own (it shows the newest; else a link opened later would show the
 // newest version then); the address and a favorite leave that version out
 function compareLink(pinned = false) {
-  const token = c => tokenOf(pinned && !c.version ? { ...c, version: state.versionDir } : c), ref = displayColumns().find(o => o.ref);
+  const token = c => tokenOf(pinned && !c.version ? { ...c, version: newestDir() } : c), ref = displayColumns().find(o => o.ref);
   const params = new URLSearchParams({ view: state.table ? 'table' : 'graphic' });
   if (state.scav) params.set('scav', '1');
   if (state.vanilla) params.set('vanilla', '1');
@@ -424,6 +425,9 @@ window.addEventListener('popstate', () => {
 // ------------------------------------------------------------------ frame
 function render() {
   document.querySelectorAll('.note-pop').forEach(o => o.remove());
+  // the catalog shows the game version chosen in its list; the compare (its columns without a version of their own and its unit selection), Changes and Help
+  // the newest one
+  selectVersion(state.page === 'catalog' ? state.catalogDir : newestDir());
   renderNav();
   if (state.page === 'compare') renderCompare(); else if (state.page === 'changes') renderChanges(); else if (state.page === 'help') renderHelp(); else renderCatalog();
   renderTray();
@@ -457,11 +461,6 @@ function renderNav() {
     ${state.versions.length > 1 ? link('changes', state.changesTo ? changesLink() : '#/changes', 'Changes', 'What changed in the game: the units that changed between two game versions') : ''}
     <span class="fav-wrap"><button class="fav-open ${state.favOpen ? 'active' : ''}" data-a="fav-menu" title="The saved selections of units">&#9733;<span class="fav-word"> Favorites</span></button>${favPanelHtml()}</span>`;
   document.getElementById('nav-help').innerHTML = link('help', '#/help', 'Help', 'How this page works, in a few lines');   // at the right end of the header, right of GitHub
-  const note = v => v.base ? ' (base)' : v.changed !== undefined ? ` (${v.changed} changed)` : '';
-  // the version list belongs to the catalog and the compare; the page Changes has its own two lists
-  document.getElementById('version').innerHTML = state.page === 'changes' || state.page === 'help' ? '' : state.versions.length > 1
-    ? `<span class="v-label">Game version</span> <select data-change="version" class="${state.versionDir === newestDir() ? '' : 'old'}" title="${state.versionDir === newestDir() ? '' : 'An OLDER game version is shown (gold): the values are those of that time. Loading the page again shows the newest one. '}"The game version of the catalog and of the columns that have no version of their own; base: the first version, every later one lists only what changed against the one before (n changed: units)">${versionOptions(note)}</select>`
-    : `<span class="v-label">Game version</span> ${esc(versionLabel(versionOf(state.versionDir)))}`;
 
   syncLayer();
 }
@@ -514,15 +513,28 @@ function renderCatalog() {
       href: (kind, v) => kind === 'faction' ? `#/catalog/${v}/${state.category}` : `#/catalog/${f}/${v}` })}
     <div class="controls">
       <span class="seg"><button data-a="view" data-v="list" class="${state.view === 'list' ? 'active' : ''}"><svg viewBox="0 0 26 20"><path d="M0 1h5v4H0zM8 1h18v4H8zM0 8h5v4H0zM8 8h18v4H8zM0 15h5v4H0zM8 15h18v4H8z"/></svg>List</button><button data-a="view" data-v="grid" class="${state.view === 'grid' ? 'active' : ''}"><svg viewBox="0 0 26 20"><path d="M0 1h5v4H0zM7 1h5v4H7zM14 1h5v4h-5zM21 1h5v4h-5zM0 8h5v4H0zM7 8h5v4H7zM14 8h5v4h-5zM21 8h5v4h-5zM0 15h5v4H0zM7 15h5v4H7zM14 15h5v4h-5zM21 15h5v4h-5z"/></svg>Grid</button></span>
-      ${versionsFilterButton()}${vanillaFilterButton()}
+      ${catalogVersionHtml()}${versionsFilterButton()}${vanillaFilterButton()}
       <input class="search ${isCodeSearch(state.search) ? 'code' : ''}" data-input="catalog-search" placeholder="Search unit, or &lt;codename&gt;" value="${esc(state.search)}">
     </div>
     <div id="units"></div></div>`;
   renderCatalogUnits();
 }
 
+// the game version of the catalog (only with more than one version): the units as they were then; it always starts at the newest one (not kept in the link
+// or the browser), an older one is gold. The compare and Changes have their own (a column its list, Changes From and To)
+const versionNote = v => v.base ? ' (base)' : v.changed !== undefined ? ` (${v.changed} changed)` : '';
+function catalogVersionHtml() {
+  if (state.versions.length < 2) return '';
+  const old = state.catalogDir !== newestDir();
+  return `<label class="cat-ver" title="${old ? 'An OLDER game version is shown (gold): the values are those of that time. A unit marked now goes into the comparison in this version. Loading the page again shows the newest one. ' : ''}The game version of the catalog: the units as they were then. Base: the first version, every later one lists only what changed against the one before (n changed: units)"><span class="v-label">Game version</span><select data-change="version" class="${old ? 'old' : ''}">${versionOptions(versionNote, state.catalogDir)}</select></label>`;
+}
+// a unit marked in the catalog goes into the comparison as a column without a version of its own (it shows the newest one), or, with an older version chosen
+// in the catalog, as a column with that version
+const catalogPin = () => state.page === 'catalog' && state.catalogDir && state.catalogDir !== newestDir() ? state.catalogDir : null;
+const markedUnits = () => { const pin = catalogPin(); return new Set(state.columns.filter(c => (c.version || null) === pin).map(c => c.unit)); };
+
 function renderCatalogUnits() {
-  const list = catalogUnits(), chosen = new Set(chosenUnits());
+  const list = catalogUnits(), chosen = markedUnits();
   const box = document.getElementById('units');
   const names = {};
   for (const n of list) names[state.units[n].name] = (names[state.units[n].name] || 0) + 1;
@@ -731,7 +743,7 @@ function renderHelp() {
       ['Graphic / Table', '(at the top left) bars with pictures, or the same values as a compact table.'],
       [`${ICONS.vanilla} Vanilla`, '(left of + Scav) only the units of the plain game: Armada, Cortex and Legion, as far as the commanders can build them (from the build lists in the game files). Scavengers, Raptors and the Epic and other extra units are put aside, also in the unit selection; the number on the button says how many. Press again to see them all.'],
       ['+ Scav', 'shows the Scavenger copy of every unit next to it. Scavengers are the computer enemies; their units are a bit stronger.'],
-      ['Undo / Redo', 'take back or repeat a change of the columns or of the game version (Ctrl+Z, Ctrl+Y; also in the catalog). The number on them: how many steps there are.'],
+      ['Undo / Redo', 'take back or repeat a change of the columns (Ctrl+Z, Ctrl+Y; also in the catalog). The number on them: how many steps there are.'],
       ['Clear', '(right of Undo and Redo) starts again: removes all units and the Undo and Redo steps. It asks first.'],
       ['&#9734; Save', 'saves the selection as a favorite (in your browser), with + Scav and the Ref. Under Favorites a click loads it; the middle mouse button or Ctrl+click opens it in a new tab.'],
       [`${ICONS.export} Export`, 'saves the units shown with their values as a file, CSV or Excel (.xlsx): one row per value, one column per unit, numbers as numbers (with a Ref also the differences to it), to work with them in a spreadsheet.'],
@@ -772,7 +784,7 @@ function renderHelp() {
     <h2>The values</h2>
     <ul>${STATS.map(s => item(s.label, esc(s.tip))).join('')}${item('T1, T2, T3', 'the tech level: T1 units come from the first factories, T2 and T3 from the advanced ones.')}</ul>
     <h2>Game versions</h2>
-    <ul>${item('Game version', '(at the top) the catalog and the compare show the newest version of the game. Choose an older one to see the units as they were then. Only versions in which a unit value changed are listed.')}
+    <ul>${item('Game version', '(in the catalog, right of List / Grid) the catalog shows the newest version of the game. Choose an older one to see the units as they were then; a unit clicked then goes into the comparison in that version. The compare shows the newest version; the list above a unit chooses another one. Only versions in which a unit value changed are listed.')}
       ${item('The list of a unit', '(above a unit in the compare) its versions: the first one and each one in which its values changed.')}</ul>
     <h2>Search</h2>
     <ul>${item('Words', 'find the start of a word in the name or the description: <i>tank</i>, <i>anti-air</i>.')}
@@ -882,7 +894,7 @@ function toolbarHtml() {
   return `<div class="cmp-clear">
     ${group(view(false, ICONS.graphic, 'Graphic', 'Graphic view: pictures and bars'), view(true, ICONS.table, 'Table', 'Compact table: one row per value, one column per unit'))}
     ${(hidden => group(btn('vanilla', ICONS.vanilla, 'Vanilla', `Vanilla: only the units of the plain game, Armada, Cortex and Legion, as the commanders can build them (no Scavengers, Raptors, no Epic and other extra units); also in the unit selection${hidden ? ` - ${hidden} unit${hidden === 1 ? ' is' : 's are'} put aside, press again to show ${hidden === 1 ? 'it' : 'them'}` : ''}. Press again to show all units.`, { on: state.vanilla, cls: 'tg' }).replace('<button class="btn', `<button ${hidden ? `data-n="${hidden}" ` : ''}class="btn${hidden ? ' n-steps' : ''}`),
-      btn('scav', ICONS.scav, '+ Scav', state.vanilla ? 'Scavengers: not with Vanilla (the Scavenger copies are not units of the plain game)' : 'Scavengers: show the Scavenger copy of every unit right next to it (stronger: about 10 % more cost, 25 % more hitpoints). Press again to take them out.', { on: state.scav && !state.vanilla, off: state.vanilla, cls: 'tg' })))(state.vanilla ? state.columns.filter(c => !vanillaOk(c.unit, c.version || state.versionDir)).length : 0)}
+      btn('scav', ICONS.scav, '+ Scav', state.vanilla ? 'Scavengers: not with Vanilla (the Scavenger copies are not units of the plain game)' : 'Scavengers: show the Scavenger copy of every unit right next to it (stronger: about 10 % more cost, 25 % more hitpoints). Press again to take them out.', { on: state.scav && !state.vanilla, off: state.vanilla, cls: 'tg' })))(state.vanilla ? state.columns.filter(c => !vanillaOk(c.unit, c.version || newestDir())).length : 0)}
     ${(([undo, redo]) => group(undo, redo, btn('clear-all', ICONS.trash, 'Clear', 'Start again: remove all units and the Undo and Redo steps (asks first)', { off: !!any, cls: 'danger' })))([['undo', undoStack, ICONS.undo, 'Undo', 'Undo the last change of the columns (Ctrl+Z)'], ['redo', redoStack, ICONS.redo, 'Redo', 'Redo (Ctrl+Y)']].map(([a, stack, icon, label, tip]) =>
       // a badge with the number of steps that can be taken back (or repeated); none: no badge
       btn(a, icon, label, `${tip}${stack.length ? ` - ${stack.length} step${stack.length === 1 ? '' : 's'}` : ''}`, { off: !stack.length }).replace('<button class="btn', `<button ${stack.length ? `data-n="${stack.length}" ` : ''}class="btn${stack.length ? ' n-steps' : ''}`)))}
@@ -1051,7 +1063,7 @@ const columnVersion = c => !isPhone() ? ((s => s && !c.scavOf ? `<span class="c-
 // the weapons of a column, always shown: more than one weapon: a white list, All weapons (the totals) or one of them; one weapon: its name, grey (nothing to
 // choose); none: "No weapons", grey. A Scavenger column shows the weapon of its unit
 function weaponSelect(c) {
-  const list = (unitsOf(c.version || state.versionDir)[c.unit] || {}).weaponList || [];
+  const list = (unitsOf(c.version || newestDir())[c.unit] || {}).weaponList || [];
   if (list.length < 2) {
     const text = list.length ? weaponLabel(list[0]) : 'No weapons';
     return `<div class="c-wrow"><select class="c-wpn" disabled title="${list.length ? 'This unit has only this weapon: its values are those of the unit' : 'This unit has no weapons'}" aria-label="Weapon"><option>${esc(text)}</option></select>${targetIcons(list, list[0])}</div>`;
@@ -1066,7 +1078,7 @@ function weaponSelect(c) {
 const shortVersion = dir => versionLabel(versionOf(dir)).split(' · ')[0];
 function versionSelect(c) {
   if (state.versions.length < 2) return '';
-  const own = c.version || state.versionDir;
+  const own = c.version || newestDir();
   if (c.scavOf) return `<span class="c-ver">${esc(shortVersion(own))}</span>`;
   // only the versions of the unit: the first one that has it and every one in which it changed. The column shows the newest of them that is not newer than its
   // game version (stateVersion): "29 May 2026" means the unit is the same from that version on (a later version without a change is not listed)
@@ -1085,7 +1097,7 @@ function versionSelect(c) {
 // the version comparison: a value is marked if it differs from the same unit in the nearest older version that is shown (the anchor of the column)
 let shown = [];   // the columns of the last renderCompare
 const valueOf = (c, key) => key === 'weapons' ? unitOf(c).weapons.join(', ') : unitOf(c)[key];
-const verOf = c => indexOf(c.version || state.versionDir);
+const verOf = c => indexOf(c.version || newestDir());
 const anchorOf = c => {
   if (c.ref) return null;
   const ref = shown.find(o => o.ref && o.unit === c.unit);   // a Ref column of the same unit: the other versions are compared with it
@@ -1115,7 +1127,7 @@ const refButton = c => `<span class="ref-grp${c.ref ? ' on' : ''}" role="group" 
 function tableHtml(columns, stats, max, reference) {
   const head = c => {
     const u = unitOf(c);
-    return `<th class="f-${c.faction}${c.ref ? ' is-ref ref-col' : ''}" data-col="${c.id}"><div class="t-pic">${sourcePicture(c, u)}</div><div class="t-fac">${c.scavOf ? 'Scavengers' : factionName(c.faction)}</div><div class="t-name">${esc(u.name)} <span class="tier t${u.tech}">T${u.tech}</span>${optionTag(c.unit, u, c.version || state.versionDir)}</div><div class="t-desc">${esc(u.description)}</div>${columnVersion(c)}${weaponSelect(c)}<div class="c-tools">${columnTools(c)}</div></th>`;
+    return `<th class="f-${c.faction}${c.ref ? ' is-ref ref-col' : ''}" data-col="${c.id}"><div class="t-pic">${sourcePicture(c, u)}</div><div class="t-fac">${c.scavOf ? 'Scavengers' : factionName(c.faction)}</div><div class="t-name">${esc(u.name)} <span class="tier t${u.tech}">T${u.tech}</span>${optionTag(c.unit, u, c.version || newestDir())}</div><div class="t-desc">${esc(u.description)}</div>${columnVersion(c)}${weaponSelect(c)}<div class="c-tools">${columnTools(c)}</div></th>`;
   };
   const cell = (s, c) => {
     const u = unitOf(c), changed = cellChanged(c, s) ? ' changed' : '';
@@ -1271,7 +1283,7 @@ function unitHtml(c, u) {
   const eq = c.scavOf ? [] : counterpartsOf(c.unit);
   return `<div class="c-pic">${sourcePicture(c, u)}</div>
     <div class="c-name">${esc(u.name)}</div>
-    <div class="c-desc">${esc(u.description)}<span class="tier t${u.tech}">T${u.tech}</span>${optionTag(c.unit, u, c.version || state.versionDir)}</div>
+    <div class="c-desc">${esc(u.description)}<span class="tier t${u.tech}">T${u.tech}</span>${optionTag(c.unit, u, c.version || newestDir())}</div>
     ${eq.length ? `<div class="c-eq"><button class="c-eq-all" data-a="add-counterparts" title="Add all counterparts of this unit as columns (the ones that are not in the comparison yet)">Counterparts:</button> ${eq.map(n => `<button class="f-${state.units[n].faction}" data-a="add-unit" data-v="${esc(n)}" title="Add a column with this unit (${factionName(state.units[n].faction)})">${esc(state.units[n].name)}</button>`).join('')}</div>` : ''}`;
 }
 
@@ -1321,9 +1333,10 @@ function statHtml(s, u, max, ref, changed) {
 }
 
 function toggleUnit(unit) {
-  const at = state.columns.find(c => c.unit === unit && !c.version);
+  const pin = catalogPin(), at = state.columns.find(c => c.unit === unit && (c.version || null) === pin);
   if (at) state.columns = state.columns.filter(c => c !== at);
-  else addUnit(unit);
+  else if (!pin) addUnit(unit);
+  else if (unitsOf(pin)[unit]) state.columns.push(newColumn(unit, pin));   // the catalog shows an older version: the column keeps it
 }
 
 // a unit is in the comparison once (also a Scavenger copy that "+ Scav" shows); a column with a version of its own does not count
@@ -1331,7 +1344,7 @@ const isShown = unit => state.columns.some(c => !c.version && (c.unit === unit |
 // undo / redo of the columns: every change of the set or the order of the columns first puts the old list on the stack
 const undoStack = [], redoStack = [];
 // the stack holds COPIES of the columns: a column can change (its game version), and the old state must stay as it was
-const snapshot = () => Object.assign(state.columns.map(c => ({ ...c })), { versionDir: state.versionDir });   // ... and the game version chosen at the top
+const snapshot = () => state.columns.map(c => ({ ...c }));
 function remember() { state.sort = null; undoStack.push(snapshot()); if (undoStack.length > 100) undoStack.shift(); redoStack.length = 0; }
 function step(from, to) {
   if (!from.length) return;
@@ -1339,8 +1352,7 @@ function step(from, to) {
   state.sort = null;
   to.push(snapshot());
   const old = from.pop();
-  if (old.versionDir && versionOf(old.versionDir)) selectVersion(old.versionDir);
-  state.columns = old.filter(c => unitOf(c));   // a unit that the game version chosen since then does not have
+  state.columns = old.filter(c => unitOf(c));
   for (const c of displayColumns()) c.ref = tokenOf(c) === ref;
   keepAddress(); render();
 }
@@ -1366,7 +1378,7 @@ function addOtherVersions(c) {
   let first = state.columns.indexOf(c), last = first;
   while (state.columns[first - 1] && state.columns[first - 1].unit === c.unit) first--;
   while (state.columns[last + 1] && state.columns[last + 1].unit === c.unit) last++;
-  const at = o => indexOf(o.version || state.versionDir);
+  const at = o => indexOf(o.version || newestDir());
   const block = [...state.columns.slice(first, last + 1), ...more].sort((x, y) => at(x) - at(y));   // a stable sort: the same version keeps its order
   state.columns.splice(first, last - first + 1, ...block);
   return true;   // the Ref stays as it was (none, the version before from Changes, or one chosen by hand)
@@ -1416,11 +1428,11 @@ function exportRows() {
   const stats = STATS.filter(s => columns.some(c => s.key === 'weapons' ? unitOf(c).weapons.length : unitOf(c)[s.key]));
   const num = v => Math.round(v * 100) / 100;
   const label = s => s.label;
-  const weaponOf = c => { const list = (unitsOf(c.version || state.versionDir)[c.unit] || {}).weaponList || [], on = list.find(w => w.id === c.weapon);
+  const weaponOf = c => { const list = (unitsOf(c.version || newestDir())[c.unit] || {}).weaponList || [], on = list.find(w => w.id === c.weapon);
     return on ? weaponLabel(on, list) : list.length > 1 ? `All weapons (${list.length})` : list.length ? weaponLabel(list[0]) : 'No weapons'; };
   const rows = [['Unit', ...columns.map(c => unitOf(c).name)], ['Name', ...columns.map(c => c.unit)], ['Faction', ...columns.map(c => c.scavOf ? 'Scavengers' : factionName(c.faction))],
     ['Tier', ...columns.map(c => `T${unitOf(c).tech}`)], ['Description', ...columns.map(c => unitOf(c).description)]];
-  if (state.versions.length > 1) rows.push(['Game version', ...columns.map(c => { const v = versionOf(c.version || stateVersion(c) || state.versionDir); return v ? versionLabel(v) : ''; })]);
+  if (state.versions.length > 1) rows.push(['Game version', ...columns.map(c => { const v = versionOf(c.version || stateVersion(c) || newestDir()); return v ? versionLabel(v) : ''; })]);
   rows.push(['Weapon', ...columns.map(weaponOf)]);
   if (reference) rows.push(['Reference', ...columns.map(c => c.ref ? 'Ref' : '')]);
   const head = rows.length;
@@ -1566,7 +1578,7 @@ function unitPageLink(n) {
   return state.unitPages && state.unitPages.has(base) ? `<a class="d-src" href="${SITE}/unit/${esc(base)}" target="_blank" rel="noopener" title="The page of this unit on beyondallreason.info, the official site of the game">&#8599; Unit page on beyondallreason.info</a>` : '';
 }
 function detailHtml(n) {
-  const dir = state.detailDir || '', u = (dir && unitsOf(dir)[n]) || pickUnit(n), on = state.columns.some(c => c.unit === n && !c.version);
+  const dir = state.detailDir || '', u = (dir && unitsOf(dir)[n]) || pickUnit(n), on = markedUnits().has(n);
   const rows = STATS.map(s => {
     const v = s.key === 'weapons' ? (u.weapons || []).join(', ') : u[s.key];
     return v ? `<div class="d-row" title="${esc(s.tip)}"><span>${s.label}</span><b>${esc(s.key === 'weapons' ? v : s.show(v))}</b></div>` : '';
@@ -1585,8 +1597,8 @@ function detailHtml(n) {
 // ------------------------------------------------------------------ what the user does
 // with "+ Scav" every column with a unit gets its Scavenger copy as a column right of it (made here, not kept in state.columns)
 function displayColumns() {
-  const list = state.columns.filter(c => vanillaOk(c.unit, c.version || state.versionDir)).flatMap(c => {   // Vanilla: the other columns are put aside (not removed)
-    const units = unitsOf(c.version || state.versionDir);
+  const list = state.columns.filter(c => vanillaOk(c.unit, c.version || newestDir())).flatMap(c => {   // Vanilla: the other columns are put aside (not removed)
+    const units = unitsOf(c.version || newestDir());
     if (!state.scav || state.vanilla || !units[c.unit + '_scav'] || state.columns.some(o => o.unit === c.unit + '_scav' && o.version === c.version)) return [c];
     const s = c.scavColumn = c.scavColumn || { id: nextColumn++, faction: 'scv', scavOf: c.id };
     s.unit = c.unit + '_scav';
@@ -1846,7 +1858,7 @@ const detailUnit = t => {
   const pic = t.closest('.c-pic, .t-pic'), c = pic && pic.closest('[data-col]') && columnOf(pic);
   return c ? colUnit(c) : '';
 };
-// the game version of the card: that of a column of the compare, of a row of Changes (To; a unit that is gone: From); else the one chosen at the top
+// the game version of the card: that of a column of the compare, of a row of Changes (To; a unit that is gone: From); else the one of the page (the catalog: its list)
 const detailDirOf = t => {
   const row = t.closest('.chg-row[data-dir]');
   if (row) return row.dataset.dir;
@@ -1907,12 +1919,7 @@ document.addEventListener('change', async e => {
     location.hash = changesLink(to, indexOf(from) < indexOf(to) ? from : shownBefore(to));
   }
   if (kind === 'chg-key') { state.changes.key = e.target.value; refreshChanges(); }
-  if (kind === 'version') {
-    remember();
-    selectVersion(e.target.value);
-    state.columns = state.columns.filter(c => unitOf(c));   // a unit that this version does not have
-    keepAddress(); render();
-  }
+  if (kind === 'version') { state.catalogDir = e.target.value; render(); }   // the catalog's version: not a step of Undo, the columns stay as they are
   if (kind === 'pick-weapon') { state.pick.weapon = e.target.value; refreshChooser(); app.querySelector('.picker').scrollTop = 0; }   // the units with this weapon
   if (kind === 'col-weapon') {   // a column shows one weapon of its unit, or all together
     const c = columnOf(e.target);
