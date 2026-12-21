@@ -177,6 +177,8 @@ async function loadVersions() {
   const listing = await loadJson('versions.json'), listed = listing.versions;
   const first = Math.max(0, listed.findIndex(v => v.base));
   state.versions = listed.slice(first);   // nothing older than the base
+  // the newest game version looked at (also those without a change of a unit value, which are not listed) and its date: the header shows it
+  state.checked = { version: listing.checkedUpTo || listed[listed.length - 1].version, date: listing.checkedUpToDate || '' };
   state.baseDir = state.versions[0].dir;
   // the base file and, in ONE file (history.json.gz), the diff files of all later versions; without it (an older versions.json) one file per version
   const history = listing.history ? (await loadCompressedJson(listing.history)).diffs : null;
@@ -447,6 +449,17 @@ function favPanelHtml() {
   return `<div class="fav-panel">${items || '<p class="empty">No favorites yet: press Save on the Compare or the Changes page.</p>'}</div>`;
 }
 
+// how current the data is: the newest game version looked at, by its date (the newest version shown can be older: a later one changed no unit value)
+function checkedHtml() {
+  const ck = state.checked;
+  if (!ck || !ck.version) return '';
+  const newest = state.versions[state.versions.length - 1], m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(ck.date);
+  const when = m ? `<span class="ck-day">${Number(m[3])} ${MONTHS[m[2] - 1].slice(0, 3)}</span><span class="ck-year"> ${m[1]}</span>` : esc(versionName(ck));
+  const tip = `Game versions checked up to ${versionName(ck)}${ck.date ? ` (${niceDate(ck.date)})` : ''}. The newest version with changed unit values: ${versionLabel(newest)}`
+    + (newest.version === ck.version ? '.' : '. The versions after it changed no unit value.');
+  return `<span title="${esc(tip)}"><span class="ck-mark" aria-hidden="true">&#10003;</span> <span class="ck-label">Checked up to </span>${when}</span>`;
+}
+
 // the pages in the header, each with an icon
 const NAV_ICONS = {
   catalog: svgIcon('M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z'),                       // a grid of units
@@ -461,6 +474,7 @@ function renderNav() {
     ${state.versions.length > 1 ? link('changes', state.changesTo ? changesLink() : '#/changes', 'Changes', 'What changed in the game: the units that changed between two game versions') : ''}
     <span class="fav-wrap"><button class="fav-open ${state.favOpen ? 'active' : ''}" data-a="fav-menu" title="The saved selections of units">&#9733;<span class="fav-word"> Favorites</span></button>${favPanelHtml()}</span>`;
   document.getElementById('nav-help').innerHTML = link('help', '#/help', 'Help', 'How this page works, in a few lines');   // at the right end of the header, right of GitHub
+  document.getElementById('checked').innerHTML = checkedHtml();
 
   syncLayer();
 }

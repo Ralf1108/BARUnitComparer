@@ -61,7 +61,7 @@ def main():
         make(v2, day(1), newest['version'], {'armllt': {**units['armllt'], 'metal': units['armllt']['metal'] + 10}}, []),
         make(v3, day(2), v2, {'corllt': {**units['corllt'], 'metal': units['corllt']['metal'] + 10}}, [gone], own_picture=('corllt',)),
     ]
-    listing['checkedUpTo'] = v4
+    listing['checkedUpTo'], listing['checkedUpToDate'] = v4, day(3)
     (assets / 'versions.json').write_text(json.dumps(listing, indent=1) + '\n', encoding='utf-8', newline='\n')
     print(f'{dest}: the real chain up to {newest["version"]}, then {v2}, {v3} ({gone} gone), {v4} unchanged (checkedUpTo)')
 

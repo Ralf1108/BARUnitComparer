@@ -833,6 +833,12 @@ try {
     await page.reload();
     await page.waitForSelector('.card');
     check(await page.locator('.nav select').count() === 0 && await page.locator('.controls .cat-ver select[data-change="version"]').count() === 1, 'the game version list is in the catalog, not in the header', await page.locator('.nav select').count());
+    // how current the data is: the date of checkedUpTo in the header, the tooltip names it and the newest version with changed values
+    const versionName = v => v.version.replace(/-[0-9a-f]{7,}$/, '');
+    const listing = JSON.parse(fs.readFileSync(path.join(site, 'assets', 'versions.json'), 'utf8'));
+    const checkedUp = await page.evaluate(() => { const e = document.querySelector('#checked [title]'); return e && [e.textContent, e.title]; });
+    check(checkedUp && checkedUp[1].includes(versionName({ version: listing.checkedUpTo })) && checkedUp[1].includes(versionName(versions[versions.length - 1]))
+      && (!listing.checkedUpToDate || checkedUp[0].includes(String(Number(listing.checkedUpToDate.slice(8))))), 'the header says up to which game version the data was checked', JSON.stringify(checkedUp));
     await page.evaluate(() => { state.columns = []; render(); });
     const plainTop = await page.$eval('select[data-change="version"]', s => s.classList.contains('old')), steps = await page.evaluate(() => undoStack.length);
     await page.selectOption('select[data-change="version"]', oldest);

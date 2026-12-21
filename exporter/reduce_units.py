@@ -289,10 +289,13 @@ def commit_date(version):
 
 def write_versions(out, checked):
     """website/assets/versions.json: the base version and every later version that has a diff file, the oldest first (by the numbers in the name), with its date;
-    `checkedUpTo`: the newest version looked at (the ones without a diff file up to there had no change, they are not shown). The dates there already are kept (a commit does not change); only the missing ones are
-    asked from GitHub."""
+    `checkedUpTo`: the newest version looked at (the ones without a diff file up to there had no change, they are not shown), `checkedUpToDate` its date (the page
+    shows it in the header). The dates there already are kept (a commit does not change); only the missing ones are asked from GitHub."""
     old = out / 'versions.json'
-    known = {v['version']: v.get('date', '') for v in json.loads(old.read_text(encoding='utf-8'))['versions']} if old.exists() else {}
+    before = json.loads(old.read_text(encoding='utf-8')) if old.exists() else {}
+    known = {v['version']: v.get('date', '') for v in before.get('versions', [])}
+    if before.get('checkedUpTo') and before.get('checkedUpToDate'):
+        known.setdefault(before['checkedUpTo'], before['checkedUpToDate'])
     base = find_base(out)
     files = [next((base / 'data').glob('units-*.reduced.json.gz'))] + [d for d in map(diff_file, out.iterdir()) if d] if base else []
     versions, diffs = [], {}
@@ -318,7 +321,8 @@ def write_versions(out, checked):
     versions.sort(key=lambda v: natural(v['version']))
     # all diff files in ONE file: the page loads it with one request instead of one per version (the files of the versions stay, they are the source)
     write_whole(out / HISTORY, compress(json.dumps({'format': 1, 'diffs': {v['dir']: diffs[v['dir']] for v in versions if v['dir'] in diffs}}, ensure_ascii=False, separators=(',', ':')).encode('utf-8')))
-    text = json.dumps({'versions': versions, 'history': HISTORY, 'checkedUpTo': checked}, indent=1) + '\n'
+    checked_date = (known.get(checked) or commit_date(checked)) if checked else ''
+    text = json.dumps({'versions': versions, 'history': HISTORY, 'checkedUpTo': checked, 'checkedUpToDate': checked_date}, indent=1) + '\n'
     old.write_text(text, encoding='utf-8', newline='\n')
 
 

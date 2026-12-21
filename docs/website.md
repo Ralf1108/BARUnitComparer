@@ -8,7 +8,7 @@ The website of the project: a unit catalog, a comparison of any number of units 
 | `website/fonts/`, `favicon.svg`, `preview.png` | the font Poppins (self-hosted, SIL OFL 1.1: the page loads nothing from other servers), the tab icon, the picture for link previews |
 | `website/serve.py`, `serve.bat` | the local web server (a page opened from a file cannot load its data) |
 
-**Pages** (the address uses `#`, so the site works in a sub folder): `#/catalog/<faction>/<category>` (section 3), `#/compare/...` (4), `#/changes/...` (4b), `#/help` (its parts in the order of the pages: the three pages, choosing units, the catalog, the compare, the changes, then on a phone, the values, game versions, search; a row of buttons below the first lines jumps to each part: the page is long on a phone). The header has Catalog, Compare, Changes (with more than one version) and Help, each with an icon (`NAV_ICONS`), the star **Favorites** and GitHub. The game version is chosen in the catalog (section 4, Game versions), not in the header.
+**Pages** (the address uses `#`, so the site works in a sub folder): `#/catalog/<faction>/<category>` (section 3), `#/compare/...` (4), `#/changes/...` (4b), `#/help` (its parts in the order of the pages: the three pages, choosing units, the catalog, the compare, the changes, then on a phone, the values, game versions, search; a row of buttons below the first lines jumps to each part: the page is long on a phone). The header has Catalog, Compare, Changes (with more than one version) and Help, each with an icon (`NAV_ICONS`), the star **Favorites**, how current the data is and GitHub. The game version is chosen in the catalog (section 4, Game versions), not in the header. **How current** (`checkedHtml`, `#checked`): a gold ✓ and "Checked up to 20 Dec 2026", the date of `checkedUpTo` (`checkedUpToDate`; without it the name of the version), the newest game version looked at, also one in which no unit value changed and which therefore is not listed; the tooltip names it and the newest version with changed unit values ("The versions after it changed no unit value"). Up to 1100 px without the words, on a phone also without the year ("✓ 20 Dec"). It moves on only with an export here (`update_versions.py`), not with the daily check on GitHub.
 
 ## 1. Data
 
@@ -17,7 +17,8 @@ Everything is in `website/assets/` (base version and differences: [versions.md](
 ```
 website/assets/
   versions.json                          the game versions shown, oldest first (the first is the base): date, engine, number of changed units,
-                                         `engineOnly`; `history` (the name of the next file); `checkedUpTo` (the newest version looked at)
+                                         `engineOnly`; `history` (the name of the next file); `checkedUpTo` (the newest version looked at),
+                                         `checkedUpToDate` (its date, shown in the header)
   history.json.gz                        the diff files of all versions after the base in one file (one request)
   counterparts.json                      unit -> counterpart group (exporter/export_counterparts.py)
   unitpages.json                         the units with a page on beyondallreason.info (export_counterparts.py, from the sitemap)
@@ -175,7 +176,7 @@ As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion
 - **Two columns and a strip:** a column is half the screen less 25 px (`--colmin`), so that a strip of the next column shows under the narrow arrow at the right edge: the arrow does not cover the values of the second column.
 - **Snapping** (with a finger, `.touch`): the columns snap to their start after a swipe; the start of the page is a snap point as well (the head of the Ref column), else a Ref at the left made the columns jump sideways on load.
 - **Catalog:** three units per row, the categories in one row to swipe; **Changes:** one column, the selects as wide as the screen.
-- **Header:** two lines up to 720 px (brand, GitHub, Help; then the pages), from 360 px on; above it one line (the words GitHub and Help up to 1180 px left out). The brand is never broken into two lines.
+- **Header:** two lines up to 720 px (brand, how current, GitHub, Help; then the pages), from 360 px on; above it one line (the words GitHub and Help up to 1180 px left out). The brand is never broken into two lines.
 - **Up to 900 px (a tablet):** the names of the values in a column of 116 px, so that "Seconds per shot" is not cut off.
 - **Used with a finger** (`pointer: coarse`, also a tablet wider than 600 px): the buttons of a column 38 px (Ref, ±, %, move, versions, remove), the counterparts and the selects of a column higher; in the header the pages, Favorites, Help and GitHub at least 36 to 40 px high.
 - **Back** (`syncLayer`): what is open over the page (the values of a unit, the menu of a column, the unit selection from the bottom, Favorites, a question) adds a step to the history of the browser: the Back button of a phone closes it and stays on the page. Closed with a button, the step is taken back (no steps pile up); a change made while it was open (a column moved, a unit added) stays.

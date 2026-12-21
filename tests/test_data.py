@@ -146,6 +146,9 @@ class Assets(unittest.TestCase):
         self.assertEqual(names, sorted(names, key=ru.natural), 'oldest first')
         self.assertNotIn('unchanged', json.loads((ASSETS / 'versions.json').read_text(encoding='utf-8')), 'replaced by checkedUpTo')
         self.assertTrue(self.checked and ru.natural(self.checked) >= ru.natural(names[-1]), 'checkedUpTo is the newest version looked at: the newest listed one or a later one')
+        checked_date = json.loads((ASSETS / 'versions.json').read_text(encoding='utf-8')).get('checkedUpToDate', '')
+        self.assertRegex(checked_date, r'^\d{4}-\d\d-\d\d$', 'checkedUpToDate: the date of checkedUpTo (the header shows it): run exporter/reduce_units.py')
+        self.assertGreaterEqual(checked_date, self.versions[-1].get('date', ''), 'checkedUpToDate is not older than the newest version listed')
         for before, v in zip([None, *self.versions], self.versions):
             d = self.data[v['dir']]
             self.assertEqual(d['gameVersion'], v['version'])

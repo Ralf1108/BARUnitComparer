@@ -54,7 +54,7 @@ A run that stops can be started again. A folder with another base is refused (us
 | `data/pictures.json` | the fingerprints of the changed pictures |
 | `images/` | only the pictures (and icons) that changed |
 
-**A version in which nothing changed gets no files** and is not shown; `versions.json` only moves `checkedUpTo` (the newest version looked at) on, so it is not compared again. Its full export stays local (`.gitignore`).
+**A version in which nothing changed gets no files** and is not shown; `versions.json` only moves `checkedUpTo` (the newest version looked at) and `checkedUpToDate` (its date, which the header of the page shows) on, so it is not compared again. Its full export stays local (`.gitignore`).
 
 Measured:
 - test-31836 against test-31820: nothing the page shows changed (unchanged).
