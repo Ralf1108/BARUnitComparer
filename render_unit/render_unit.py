@@ -319,15 +319,11 @@ def quality_report(pairs, formats):
 
 # ---------------------------------------------------------------- the browser and node
 def find_browser(given):
-    candidates = [given, os.environ.get('RENDER_BROWSER'),
-                  r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', r'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
-                  r'C:\Program Files\Google\Chrome\Application\chrome.exe', r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe',
-                  *(shutil.which(n) for n in ('msedge', 'microsoft-edge', 'google-chrome', 'chromium', 'chrome')),
-                  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
-    for c in candidates:
-        if c and Path(c).exists():
-            return c
-    sys.exit('ERROR: no Microsoft Edge or Google Chrome found. Give the program with --browser.')
+    """The browser named by --browser or RENDER_BROWSER; '' = renderer/render.mjs takes the first one that starts (shared/browser.mjs)."""
+    exe = given or os.environ.get('RENDER_BROWSER', '')
+    if exe and not Path(exe).exists():
+        sys.exit(f'ERROR: the browser {exe} does not exist (--browser or RENDER_BROWSER).')
+    return exe
 
 
 def ensure_node_modules():

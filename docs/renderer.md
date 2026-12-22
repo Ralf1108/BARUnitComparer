@@ -1,6 +1,6 @@
 # Pictures rendered from the models (`render_unit/`)
 
-`render_unit.py` renders one picture per unit from the game's files, in the look of the pictures on beyondallreason.info (400 x 400 pixels, checked against that site). Needs Python with numpy and Pillow (scipy for the quality check), Node.js (the first run installs three.js and playwright-core with npm) and Microsoft Edge or Chrome.
+`render_unit.py` renders one picture per unit from the game's files, in the look of the pictures on beyondallreason.info (400 x 400 pixels, checked against that site). Needs Python with numpy and Pillow (scipy for the quality check), Node.js (the first run installs three.js and playwright-core with npm) and Microsoft Edge, Chrome or Chromium (the first one that starts: `shared/browser.mjs`, [website.md](website.md), section 6; `--browser` or `RENDER_BROWSER` uses only the one named).
 
 ```
 python render_unit/render_unit.py [--out DIR] [--units FILE] [--format png|bmp|jpeg|avif|webp|all] [--size 400] [--jobs 4] [--software] [--team R,G,B] [-v] <unit> [<unit> ...]    (or @file with one name per line)

@@ -22,7 +22,7 @@ the documents you work on before changing code.
 ```
 python website/serve.py --no-browser          the page at http://localhost:8000/
 python -m unittest discover -s tests          data, rules, chain, tools
-node tests/website_smoke.mjs                  the page in a headless Edge or Chrome (own port)
+node tests/website_smoke.mjs                  the page in a headless Edge, Chrome or Chromium (own port; shared/browser.mjs)
 python tests/make_chain_site.py <new folder>  a copy with a made-up chain of versions; then BARUNIT_ASSETS=<folder>/assets for the data tests and
                                               BARUNIT_SITE=<folder> for the smoke test (as the workflow does)
 node docs/screenshots.mjs                     the README pictures

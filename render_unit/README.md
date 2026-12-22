@@ -38,7 +38,7 @@ python render_unit.py --units ../website/assets/<version>/data/units-<version>.j
 | `--game NAME` | the newest installed | `"Beyond All Reason <version>"`, to render with an older installed version (use the units file of that version) |
 | `--work DIR` | `%TEMP%\render_unit` | Cache for converted textures and models (kept between runs, so that the next run is faster) |
 | `--tex-size` | 2048 | The 4096 pixel texture atlases are scaled down to this size |
-| `--browser EXE` | looked for (or `RENDER_BROWSER`) | Microsoft Edge or Google Chrome |
+| `--browser EXE` | the first one that starts (or `RENDER_BROWSER`) | Microsoft Edge, Google Chrome or Chromium |
 | `--param key=value` | | A value of the renderer (`renderer/index.html`), e.g. `sun=2.5`, `az=300`, `frame=0.7`; can be repeated |
 | `-v`, `--verbose` | off | Says which pieces are left out, which team colour is used and how long each phase took |
 

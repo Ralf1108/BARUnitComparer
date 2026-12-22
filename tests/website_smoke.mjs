@@ -1,21 +1,16 @@
 // Smoke test of the website (docs/website.md): starts website/serve.py, opens the page in a headless Edge or Chrome and goes through catalog, compare,
 // undo, table view, + Scav, Ref, the link and the keyboard. Exit code 1 if a check fails or the page throws an error.
-//   node tests/website_smoke.mjs            (needs: npm install in render_unit/ for playwright-core; Python; Edge or Chrome, or the environment variable BROWSER)
+//   node tests/website_smoke.mjs            (needs: npm install in render_unit/ for playwright-core; Python; Edge, Chrome or Playwright's Chromium, see shared/browser.mjs)
 // Run by the workflow .github/workflows/pages.yml before the site is published. Uses its own port: the favorites of the normal page (localhost:8000) are not touched.
 // The environment variable BARUNIT_SITE: another website folder (with its own assets/, e.g. to try a chain of game versions).
-import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { launchBrowser } from '../shared/browser.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const { chromium } = createRequire(path.join(root, 'render_unit', 'package.json'))('playwright-core');
-const browserExe = [process.env.BROWSER, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => p && fs.existsSync(p));
-if (!browserExe) { console.error('ERROR: no Edge or Chrome found (set BROWSER)'); process.exit(1); }
 
 const port = 20000 + Math.floor(Math.random() * 20000);
 const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
@@ -33,7 +28,7 @@ try {
     if (i > 50) throw new Error('the server does not answer');
     await new Promise(r => setTimeout(r, 200));
   }
-  browser = await chromium.launch({ executablePath: browserExe, headless: true });
+  browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));

@@ -4,18 +4,13 @@
 //   python website/serve.py --no-browser      (in another window: the page at http://localhost:8000/)
 //   node docs/screenshots.mjs [base address]
 //
-// Needs playwright-core (npm install in render_unit/) and Edge or Chrome (or the environment variable BROWSER). Each line printed says whether the font was
+// Needs playwright-core (npm install in render_unit/) and Edge, Chrome or Playwright's Chromium (shared/browser.mjs). Each line printed says whether the font was
 // loaded and whether the page fits the window (both should be true). Take them again after a change that is seen on them (toolbar, layout, values).
-import { createRequire } from 'node:module';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { launchBrowser } from '../shared/browser.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const { chromium } = createRequire(path.join(root, 'render_unit', 'package.json'))('playwright-core');
-const browserExe = [process.env.BROWSER, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => p && fs.existsSync(p));
-if (!browserExe) { console.error('ERROR: no Edge or Chrome found (set BROWSER)'); process.exit(1); }
 const base = process.argv[2] || 'http://localhost:8000/';
 const out = file => path.join(root, file);
 
@@ -24,7 +19,7 @@ const COMPARE = '#/compare/armpw,corak,leggob?view=graphic&ref=armpw';
 const shots = [['docs/compare.png', COMPARE, 1400, 1100], ['docs/catalog.png', '#/catalog/all/bots', 1400, 900], ['docs/changes.png', '#/changes', 1400, 900],
   ['website/preview.png', COMPARE, 1900, 1000], ['docs/phone.png', COMPARE, 390, 844]];
 
-const browser = await chromium.launch({ executablePath: browserExe, headless: true });
+const browser = await launchBrowser();
 try {
   for (const [file, hash, width, height] of shots) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: width < 500 ? 2 : 1 });

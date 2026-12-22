@@ -1,11 +1,11 @@
-// node render.mjs <jobs.json> <work dir> <browser exe> [gpu|software]
+// node render.mjs <jobs.json> <work dir> <browser exe, '' = the first one that starts (shared/browser.mjs)> [gpu|software]
 // Renders all jobs with ONE browser (a start of the browser costs more than a picture). jobs.json: [{ "out": "<png>", "query": "model=...&tex=...&size=400" }, ...]
 // A small web server gives the page (renderer/), the node_modules (three.js) and the work dir (models and textures, under /work/): a page opened from a file cannot load them.
-import { chromium } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { launchBrowser } from '../../shared/browser.mjs';
 
 const [jobsFile, workDir, browserExe, mode0] = process.argv.slice(2);
 const rendererDir = path.dirname(fileURLToPath(import.meta.url));
@@ -44,7 +44,7 @@ async function pageFor(size) {
   return pages.get(size);
 }
 async function start() {
-  browser = await chromium.launch({ executablePath: browserExe, headless: true, args: ARGS[mode] });
+  browser = await launchBrowser({ exe: browserExe || undefined, args: ARGS[mode] });
   if (jobs.length) {
     const size = parseInt(new URLSearchParams(jobs[0].query).get('size') || '400', 10);
     await pageFor(size);   // makes the WebGL context: fails here if there is no usable GPU
