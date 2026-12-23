@@ -557,6 +557,10 @@ body.modal { overflow: hidden; }
   .c-tools, .cmp-table .c-tools { flex: none; gap: 6px; padding: 0; } .cmp-table .c-tools { padding-top: 6px; }
   .c-tools .tool, .cmp-table .c-tools .tool { width: 36px; height: 36px; } .c-tools .tool svg, .cmp-table .c-tools .tool svg { width: 18px; height: 18px; }
   .c-eq { display: none; }   /* the counterparts are in the menu of the column */
+  /* remove: in the corner at the right of the picture, not in the strip of a stuck Ref (no room) */
+  .c-unit:not(.is-ref), .cmp-table thead th:not(.ref-col) { position: relative; }
+  .c-unit > .x, .cmp-table th > .x { position: absolute; top: 2px; right: 0; z-index: 1; width: 36px; height: 36px; font-size: 14px; color: #ff8a80; border-color: #6b2a2a; background: #2a1010; }
+  .scrolled .c-unit.is-ref > .x, .scrolled .cmp-table th.ref-col > .x { display: none; }
   .stat label { padding-top: 2px; }
 }
 /* a low window (a phone held sideways): less above the columns */

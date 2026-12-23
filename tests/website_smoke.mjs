@@ -459,6 +459,18 @@ try {
   // a phone: the tools of a column are in its menu (three dots), each entry with its name; the buttons above the columns fit in one line
   const tools = await page.$$eval('.c-head >> nth=0 >> .c-tools button', b => b.map(x => [x.dataset.a, Math.round(x.getBoundingClientRect().width)]));
   check(tools.map(x => x[0]).join() === 'col-ref-last,col-ref,col-ref-pct,col-menu' && tools.every(x => x[1] >= 36), 'phone: a column has Ref, Ref % and a menu, big enough for a finger', JSON.stringify(tools));
+  for (const view of ['table', 'graphic']) {   // the button to remove a unit is seen without the menu, in both views, and does not cover the tools
+    await page.click('[data-a="view-table"]');
+    const seen = await page.$$eval('[data-a="remove-column"]', b => b.map(x => { const r = x.getBoundingClientRect(), col = x.closest('[data-col]').getBoundingClientRect();
+      const tools = [...document.querySelectorAll('.c-tools button')].some(t => { const o = t.getBoundingClientRect(); return o.left < r.right && o.right > r.left && o.top < r.bottom && o.bottom > r.top; });
+      return r.width >= 36 && r.height >= 36 && r.left >= col.left && r.right <= col.right + 1 && !tools; }));
+    check(seen.length === 3 && seen.every(Boolean), `phone: every column has a button to remove it (${view})`, seen.join());
+  }
+  await page.click('.c-unit >> nth=2 >> [data-a="remove-column"]');
+  await page.waitForFunction(() => document.querySelectorAll('.c-head').length === 2);
+  await page.click('[data-a="undo"]');
+  await page.waitForFunction(() => document.querySelectorAll('.c-head').length === 3);
+  check(true, 'phone: the button removes the unit, Undo brings it back', '');
   const bar = await page.$$eval('.cmp-clear .btn', b => [new Set(b.map(x => Math.round(x.getBoundingClientRect().top))).size, Math.min(...b.map(x => Math.round(x.getBoundingClientRect().height)))]);
   check(bar[0] === 1 && bar[1] >= 36, 'phone: the buttons above the columns are in one line', bar.join(' / '));
   const firstValue = await page.evaluate(() => Math.round(document.querySelector('.stats .stat').getBoundingClientRect().top));

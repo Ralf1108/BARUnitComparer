@@ -792,7 +792,7 @@ function renderHelp() {
     <ul>${item('+ Add units', '(bottom right of the compare) opens the unit selection from the bottom; <b>Done</b> closes it.')}
       ${item('Swipe', 'sideways to see more columns: two units fit on the screen.')}
       ${item('The buttons at the top', 'a short word below each icon; <i>Bars</i> is Graphic, <i>Scav</i> is + Scav, <i>Saved</i> a favorite.')}
-      ${item(`${ICONS.menu} Menu`, '(the three dots above a unit) everything that can be done with this unit, each entry with a line that says what happens: all values, versions, counterparts, counters, move, the game version, remove. The balance next to it is Ref.')}
+      ${item(`${ICONS.menu} Menu`, '(the three dots above a unit) everything that can be done with this unit, each entry with a line that says what happens: all values, versions, counterparts, counters, move, the game version, remove. The balance next to it is Ref; the red &#10005; beside the picture takes the unit out.')}
       ${item('Hold a unit', 'in the catalog or the unit selection: shows all its values.')}
       ${item('Scrolled down', 'a line at the top of the screen keeps the names of the units above their values.')}</ul>
     <h2>The values</h2>
@@ -1066,10 +1066,13 @@ function scavengerHead(c, at, sticky) {
   return `<div class="c-head f-scv${sticky}" data-col="${c.id}" ${at(1)}><div class="c-title"><b>Scavengers</b>${columnVersion(c)}</div>${weaponSelect(c)}
     <div class="c-tools">${columnTools(c)}</div></div>`;
 }
+const removeButton = '<button class="x" data-a="remove-column" title="Remove this column" aria-label="Remove this column">&#10005;</button>';
+// a phone: the head of a column has no room for it, it stands in the corner at the right of the picture (a Scavenger copy goes with its unit: none)
+const cornerRemove = c => isPhone() && !c.scavOf ? removeButton : '';
 // the tools of a column. A phone: only Ref and a menu with the rest, each entry with its name (small icons in a row are hard to hit, and a phone shows no tooltip)
 const columnTools = c => c.scavOf ? refButton(c)
   : isPhone() ? `${refButton(c)}${toolButton('menu', 'col-menu', 'More: all values, versions, counterparts, counters, move, remove', false, true)}`
-  : `${gripHtml()}${countersButton(c)}${counterpartsButton(c)}${refButton(c)}<button class="x" data-a="remove-column" title="Remove this column" aria-label="Remove this column">&#10005;</button>`;
+  : `${gripHtml()}${countersButton(c)}${counterpartsButton(c)}${refButton(c)}${removeButton}`;
 // the version list of a column; a phone has it in the menu and shows only a version that the column has of its own
 // wide: the list of the versions of the unit and the button Versions right of it (it adds the other versions as columns)
 const columnVersion = c => !isPhone() ? ((s => s && !c.scavOf ? `<span class="c-verrow">${s}${versionsButton(c)}</span>` : s)(versionSelect(c))) : c.version && !c.scavOf ? `<span class="c-ver">${esc(shortVersion(c.version))}</span>` : '';
@@ -1141,7 +1144,7 @@ const refButton = c => `<span class="ref-grp${c.ref ? ' on' : ''}" role="group" 
 function tableHtml(columns, stats, max, reference) {
   const head = c => {
     const u = unitOf(c);
-    return `<th class="f-${c.faction}${c.ref ? ' is-ref ref-col' : ''}" data-col="${c.id}"><div class="t-pic">${sourcePicture(c, u)}</div><div class="t-fac">${c.scavOf ? 'Scavengers' : factionName(c.faction)}</div><div class="t-name">${esc(u.name)} <span class="tier t${u.tech}">T${u.tech}</span>${optionTag(c.unit, u, c.version || newestDir())}</div><div class="t-desc">${esc(u.description)}</div>${columnVersion(c)}${weaponSelect(c)}<div class="c-tools">${columnTools(c)}</div></th>`;
+    return `<th class="f-${c.faction}${c.ref ? ' is-ref ref-col' : ''}" data-col="${c.id}">${cornerRemove(c)}<div class="t-pic">${sourcePicture(c, u)}</div><div class="t-fac">${c.scavOf ? 'Scavengers' : factionName(c.faction)}</div><div class="t-name">${esc(u.name)} <span class="tier t${u.tech}">T${u.tech}</span>${optionTag(c.unit, u, c.version || newestDir())}</div><div class="t-desc">${esc(u.description)}</div>${columnVersion(c)}${weaponSelect(c)}<div class="c-tools">${columnTools(c)}</div></th>`;
   };
   const cell = (s, c) => {
     const u = unitOf(c), changed = cellChanged(c, s) ? ' changed' : '';
@@ -1295,7 +1298,7 @@ function counterpartsOf(unit) {
 
 function unitHtml(c, u) {
   const eq = c.scavOf ? [] : counterpartsOf(c.unit);
-  return `<div class="c-pic">${sourcePicture(c, u)}</div>
+  return `${cornerRemove(c)}<div class="c-pic">${sourcePicture(c, u)}</div>
     <div class="c-name">${esc(u.name)}</div>
     <div class="c-desc">${esc(u.description)}<span class="tier t${u.tech}">T${u.tech}</span>${optionTag(c.unit, u, c.version || newestDir())}</div>
     ${eq.length ? `<div class="c-eq"><button class="c-eq-all" data-a="add-counterparts" title="Add all counterparts of this unit as columns (the ones that are not in the comparison yet)">Counterparts:</button> ${eq.map(n => `<button class="f-${state.units[n].faction}" data-a="add-unit" data-v="${esc(n)}" title="Add a column with this unit (${factionName(state.units[n].faction)})">${esc(state.units[n].name)}</button>`).join('')}</div>` : ''}`;
