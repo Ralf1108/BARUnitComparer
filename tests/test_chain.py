@@ -180,6 +180,22 @@ class Chain(Patched):
         listing = json.loads((self.out / 'versions.json').read_text(encoding='utf-8'))
         self.assertEqual([(v['version'], v.get('engine')) for v in listing['versions']], [(V1, '1.0'), (V2, '2.0')])
         self.assertEqual(listing['versions'][1]['engineOnly'], {'a': {'metal': [10, 15]}})
+        write_export(self.out, V4, {'a': 15, 'b': 21, 'c': 30, 'd': 6})   # the next version, with the same engine: a still has the value of the engine
+        self.run_main('--engine', '2.0')
+        self.assertEqual(sorted(self.read(V4, 'diff')['units']), ['d'], 'the difference of the engine is not a change of the version after it')
+
+    def test_change_of_the_engine_alone(self):
+        """Nothing of the game changed in the version with the new engine: its diff file only carries the values of the engine on."""
+        write_export(self.out, V1, {'a': 10, 'b': 20})
+        self.run_main('--engine', '1.0')
+        write_export(self.out, V2, {'a': 15, 'b': 20})
+        write_export(Path(self.tmp.name) / 'control', V1, {'a': 15, 'b': 20})
+        self.run_main('--redo', V2, '--engine', '2.0', '--control', str(Path(self.tmp.name) / 'control' / V1 / 'data' / f'units-{V1}.json'))
+        d2 = self.read(V2, 'diff')
+        self.assertEqual((d2['units'], d2['engineOnly']), ({}, {'a': {'metal': [10, 15]}}))
+        write_export(self.out, V4, {'a': 15, 'b': 21})
+        self.run_main('--engine', '2.0')
+        self.assertEqual(sorted(self.read(V4, 'diff')['units']), ['b'])
 
 
 if __name__ == '__main__':

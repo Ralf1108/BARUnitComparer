@@ -1,8 +1,9 @@
 """reexport.py: the data of the website made again, for a change of the rules (exporter/unit_rules.py: a new field, a correction) (docs/versions.md, "A change
-of the rules"). Five steps, each started on its own, each can be started again; website/assets is changed only by the last one.
+of the rules"). Six steps, each started on its own, each can be started again; website/assets is changed only by `apply`.
 
     python exporter/reexport.py export   [--folder cache/reexport]   every game version of the year again from the base, data only (the game: about 4 hours)
-    python exporter/reexport.py reduce   [--folder cache/reexport]   the data again from the full exports kept by `export` (no game: minutes)
+    python exporter/reexport.py reduce   [--folder cache/reexport]   the data again from the full exports kept by `export` (the game is not started, but it and the versions must be installed: about 10 minutes)
+    python exporter/reexport.py squeeze  [--folder cache/reexport]   only the data files compressed again (after a stopped run)
     python exporter/reexport.py pictures [--folder cache/reexport]   the pictures from website/assets by their fingerprint; the missing ones rendered
     python exporter/reexport.py compare  [--folder cache/reexport]   what is different from website/assets: versions, changed units, values
     python exporter/reexport.py apply    [--folder cache/reexport]   the data and pictures into website/assets (after compare)
@@ -25,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'shared'))
 sys.path.insert(0, str(ROOT / 'exporter'))
 import bar_common  # noqa: E402
-from reduce_units import natural, picture_units  # noqa: E402
+from reduce_units import engine_values, natural, picture_units  # noqa: E402
 
 ASSETS = ROOT / 'website' / 'assets'
 PY = sys.executable
@@ -177,6 +178,7 @@ def units_of(folder):
         if v.get('base'):
             state = dict(d['units'])
         else:
+            engine_values(state, d)
             for n in d.get('removed', []):
                 state.pop(n, None)
             state.update(d['units'])
@@ -225,7 +227,7 @@ def apply(folder):
             if f.exists():
                 (target / 'data').mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, target / 'data' / f.name)
-        for old in (target / 'data').glob('units-*.gz'):   # a diff file of the old rules with another name: gone
+        for old in [*(target / 'data').glob('units-*.gz'), *(target / 'data').glob('pictures.json')]:   # a file the new data does not have any more: gone
             if not (p / 'data' / old.name).exists():
                 old.unlink()
         for f in (p / 'images').rglob('*'):

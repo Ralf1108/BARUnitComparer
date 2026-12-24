@@ -16,7 +16,7 @@ Reads every <out>/<version>/data/units-<version>.json and writes what is not the
     <out>/<version>/images/icons/<file>.png               only the icons that changed
     A version in which nothing changed gets no file; versions.json only says up to where versions were looked at (checkedUpTo); it is not shown.
 and in any case <out>/versions.json: the base and every version with a diff file, oldest first, with the date of the game version (the commit of the Beyond All Reason
-repository), and the versions in which nothing changed. A version older than the base is left out.
+repository), and the newest version looked at (checkedUpTo) with its date. A version older than the base is left out.
 --data: data folder of BAR (default as in shared/bar_common.py); without the game installed there are no icons and no picture fingerprints (the pictures count as unchanged).
 --out: default website/assets/; nothing else in that folder is touched.
 --units: this units-<version>.json has to exist (it is only checked; every version that has an export and no result yet is done).
@@ -71,7 +71,7 @@ def text_of(header, units):
 
 
 def compress(text):
-    """gzip at its maximum: Zopfli writes normal gzip files, smaller than gzip -9 (54.6 KB against 57.8 KB here). Every browser reads gzip without help from the server (DecompressionStream),
+    """gzip at its maximum: Zopfli writes normal gzip files, smaller than gzip -9 (about 5 % here). Every browser reads gzip without help from the server (DecompressionStream),
     so the file also works on hosts that cannot set headers, such as GitHub Pages; 7-Zip opens it. Without the package zopfli the result is the same format, only larger."""
     if os.environ.get('BARUNIT_QUICK_GZIP'):   # exporter/reexport.py export: gzip -9 while the chain is made (Zopfli of history.json.gz after every version costs a
         return gzip.compress(text, 9, mtime=0)   # minute and more as it grows); reexport.py compresses every file with Zopfli once at the end
@@ -132,6 +132,7 @@ class Chain:
 
     def apply(self, folder, diff):
         """The changes of the version in `folder` (its diff file, read)."""
+        engine_values(self.units, diff)
         for name, u in diff['units'].items():
             self.units[name] = {k: v for k, v in u.items() if k not in ('ownPicture', 'ownIcon', 'pictureParts')}
             if u.get('ownIcon'):
@@ -143,6 +144,14 @@ class Chain:
             self.units.pop(name, None)
             self.prints.pop(name, None)
         self.version = diff['gameVersion']
+
+
+def engine_values(units, diff):
+    """The values that differ only because of a new engine (`engineOnly` of a diff file) taken over into `units` (the units of the version before): no change of the
+    game, but the versions after it are made with that engine too; without this the next one would show the difference as its change."""
+    for name, fields in (diff.get('engineOnly') or {}).items():
+        if name in units:
+            units[name] = {k: v for k, v in {**units[name], **{k: now for k, (_, now) in fields.items()}}.items() if v is not None}
 
 
 def compare(units, prints, before_units, before_prints):
@@ -210,7 +219,8 @@ def write_diff(f, folder, chain, data_dir, engine='', control=None):
     """A later version against the version before it (chain): the diff file, pictures.json of the changed pictures, the changed icons. Returns the diff, or None if
     nothing changed (then the version has no diff file). `engine`: the engine of the export (named in the diff file). `control`: a second export of the version before, made
     with the engine of this one (a change of the engine, docs/plan-versions-2026.md decision 8): the comparison is made against it, so that only changes of the game
-    count; the units whose values differ only because of the engine are named in `engineOnly` (unit: {field: [value before, value now]})."""
+    count; the units whose values differ only because of the engine are named in `engineOnly` (unit: {field: [value before, value now]}), also if nothing else changed
+    (a diff file without units: the page does not offer that version, but it goes on with the values of the new engine)."""
     full, units, icons, prints, pool = load_export(f, data_dir)
     before_units, engine_only = chain.units, {}
     if control:
@@ -231,7 +241,7 @@ def write_diff(f, folder, chain, data_dir, engine='', control=None):
             if theirs is None or (theirs / 'images' / 'icons' / name).read_bytes() != mine:
                 new_icons[name] = mine
     removed = sorted(set(before_units) - set(units))
-    if not changed and not removed:
+    if not changed and not removed and not engine_only:
         for old in (target, folder / 'data' / 'pictures.json'):
             old.unlink(missing_ok=True)
         print(f'{version}: nothing changed against {chain.version}: no diff file, the version is not listed')
@@ -256,7 +266,7 @@ def write_diff(f, folder, chain, data_dir, engine='', control=None):
     write_whole(target, compress(text_of(header, diff)))
     print(f'{target.name}: {len(diff)} of {len(units)} units changed against {chain.version} ({len(pictures)} with another picture), '
           f'{len(removed)} gone, {target.stat().st_size / 1024:.1f} KB')
-    return {'gameVersion': version, 'units': diff, 'removed': removed}
+    return {'gameVersion': version, 'units': diff, 'removed': removed, 'engineOnly': engine_only}
 
 
 def picture_units(folder):

@@ -168,7 +168,7 @@ class Assets(unittest.TestCase):
             else:   # against the version before it
                 self.assertTrue(v['file'].endswith('.diff.json.gz'))
                 self.assertEqual((d['before'], v['changed']), (before['version'], len(d['units'])), v['dir'])
-                self.assertTrue(d['units'] or d['removed'], f'{v["dir"]}: an empty diff file')
+                self.assertTrue(d['units'] or d['removed'] or d.get('engineOnly'), f'{v["dir"]}: an empty diff file')
 
     def test_reduced_units(self):
         """The chain: every diff file against the units of the version before (the base with the diff files before it applied)."""
@@ -183,6 +183,7 @@ class Assets(unittest.TestCase):
                 self.assertLessEqual(len(units), data['count'], folder)
                 self.assertFalse(set(data['removed']) & set(units), folder)
                 self.assertTrue(set(data['removed']) <= set(state), folder)
+            reduce_units.engine_values(state, data)
             for name, u in units.items():
                 self.assertEqual(set(u) - {'icon', 'ownPicture', 'ownIcon'}, FIELDS, name)
                 self.assertIn(u['faction'], {'arm', 'cor', 'leg', 'scv', 'rap'}, name)

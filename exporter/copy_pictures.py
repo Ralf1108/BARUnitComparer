@@ -5,7 +5,7 @@ has them (docs/versions.md, "A change of the rules").
 
 For every version of <new folder> the units whose picture belongs into its images/ folder (reduce_units.picture_units) are looked up by their fingerprint
 (<version>/data/pictures.json) in --from: a picture of the same unit with the same fingerprint, in any version folder there, is copied (the format of the file,
-.avif and the others, as it is). What is not found is listed at the end: those pictures are rendered with export_and_render_all_units.ps1 -Out <new folder>
+.avif and the others, as it is); of a unit with a random model (loot boxes) the picture of the same version. What is not found is listed at the end: those pictures are rendered with export_and_render_all_units.ps1 -Out <new folder>
 (only the missing ones). --list: only count, copy nothing. Nothing in --from is changed.
 """
 import argparse, json, shutil, sys
@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'exporter'))
-from reduce_units import picture_units  # noqa: E402
+from reduce_units import RANDOM_MODEL, picture_units  # noqa: E402
 
 FORMATS = ('.avif', '.webp', '.jpg', '.png', '.bmp')
 
@@ -46,6 +46,8 @@ def main():
         prints = prints_of(folder)
         for unit in picture_units(folder):
             files = known.get((unit, prints.get(unit)))
+            if not files and RANDOM_MODEL.match(unit):   # the game picks its model at random, so the fingerprint is another one every time: the picture of the same version
+                files = [f for ext in FORMATS if (f := Path(a.source) / folder.name / 'images' / f'{unit}{ext}').exists()]
             if not files:
                 missing.setdefault(folder.name, []).append(unit)
                 continue

@@ -92,15 +92,15 @@ The dates that are in `versions.json` already are kept.
 
 - A renamed unit shows up as gone and new.
 - A diff file depends on all files before it: if one in the middle is made again, the later ones have to be made again too.
-- `reduce_units.py --redo <version folder>` makes only that version again (the export script does this for the version it has just exported, so a new export never rebuilds the chain); `--force` makes all of them again, from the full exports.
+- `reduce_units.py --redo <version folder>` makes only that version again (the export script does this for the version it has just exported, so a new export never rebuilds the chain); `--force` makes all of them again, from the full exports, so only in a folder that has them (`website/assets` has none: `reexport.py reduce`).
 - A diff file made against another version than the one before it now is an error (`before` is checked).
 - A version whose pictures were compared before and whose game is no longer installed is not made again without them (the fingerprints would be lost).
-- If the base version is ever to be changed: make the new base's reduced file with everything (delete the old one, `--force`), then all diff files again. A version older than the base is left out.
+- If the base version is ever to be changed: make the new base's reduced file with everything (delete the old one, `--force`), then all diff files again (in a folder with the full exports). A version older than the base is left out.
 
 ## A change of the rules: `exporter/reexport.py`
 
 For a new field, a correction of a value or any other change of `exporter/unit_rules.py` all data of the website is made again. `exporter/reexport.py` does it in
-steps, each started on its own and each one can be started again; `website/assets` is changed only by the last one. The folder is `cache/reexport`
+steps, each started on its own and each one can be started again; `website/assets` is changed only by `apply`. The folder is `cache/reexport`
 (`--folder` for another one); the control exports of the engine changes are its own, in `cache/reexport-control` (never those of `cache/control`: an older
 exporter made them, and in December 2026 they made about 560 units of three engine changes look changed). While a run makes the chain the data files are
 written with gzip -9 (`BARUNIT_QUICK_GZIP`: Zopfli of the growing `history.json.gz` after every version took longer than the game, one to two minutes);
@@ -109,9 +109,9 @@ written with gzip -9 (`BARUNIT_QUICK_GZIP`: Zopfli of the growing `history.json.
 | Step | What it does | Time |
 |---|---|---|
 | `python exporter/reexport.py export` | every game version of the year from the base, also those the website does not show yet (a new field may change in a version in which no value shown so far changed): `update_versions.py --reexport --all-versions --keep-exports`, data only (`-NoPictures`). The full export of every version is kept (about 24 MB each, 5.4 GB). Stopped or failed: the same command goes on where it stopped | about 1 minute per version with a change in the files (230 in 2026: about 4 hours); the game must be installed, about 10 GB of free memory |
-| `python exporter/reexport.py reduce` | only the data again from the kept full exports, in order, in one pass (`make_chain`, about 2 seconds a version, with the control export of every engine change, made first if it is missing (the game, a minute each)): for a later change of the rules that needs no value the export does not have yet (the full export has every field of `UnitDefs` and `WeaponDefs`) | about 10 minutes, no game |
+| `python exporter/reexport.py reduce` | only the data again from the kept full exports, in order, in one pass (`make_chain`, about 2 seconds a version, with the control export of every engine change, made first if it is missing (the game, a minute each)): for a later change of the rules that needs no value the export does not have yet (the full export has every field of `UnitDefs` and `WeaponDefs`) | about 10 minutes; the game is not started, but BAR and the packages of the versions must be installed (icons, picture fingerprints) |
 | `python exporter/reexport.py squeeze` | only the Zopfli compression of every data file (after a run that stopped before it) | 1 to 2 minutes |
-| `python exporter/reexport.py pictures` | the pictures: `copy_pictures.py` copies each one needed from `website/assets` by its fingerprint (`pictures.json`); the ones not found are rendered (`export_and_render_all_units.ps1 -Out`, only the missing ones) | seconds; rendering 0.1 to 0.5 s a picture |
+| `python exporter/reexport.py pictures` | the pictures: `copy_pictures.py` copies each one needed from `website/assets` by its fingerprint (`pictures.json`; a loot box with a random model: from the same version); the ones not found are rendered (`export_and_render_all_units.ps1 -Out`, only the missing ones) | seconds; rendering 0.1 to 0.5 s a picture |
 | `python exporter/reexport.py compare` | what differs from `website/assets`: versions now shown or no longer shown, the number of changed units per version, and every value that both have and that differs in the same version (only the new rule may explain them) | seconds |
 | `python exporter/reexport.py apply` | the data files (base file, diff files, `pictures.json`, icons), the pictures, `versions.json` and `history.json.gz` into `website/assets`; a folder of a version no longer shown is only named, not removed; counterparts, counters, `unitfiles.json` and `vanilla.json` stay | seconds |
 
@@ -128,6 +128,8 @@ it happened (before: in the next version shown). 56 pictures rendered again (the
 them needs only `reduce`.
 **December 2026, third run** (only `reduce`): the shots per second with six places (before two: 30 seconds between two shots became 33.3), an overflow of the
 build time as unknown (armcomboss), names of Scavenger copies without a translation, the Hives of Legion as defenses.
+**December 2026, fourth run** (only `reduce`): the values of a new engine are carried on in the chain, so that `armcomboss` is no longer listed as changed in
+test-30642.
 
 ## The year run (done 2026-11-13)
 
@@ -138,10 +140,10 @@ build time as unknown (armcomboss), names of Scavenger copies without a translat
 | Versions of `stable` | 339 |
 | Skipped by Git (no change of the unit files; no download, no game start) | 112 |
 | Broken game versions (skipped, named with the reason in `exporter/broken_versions.json`) | 3: test-29940 `raptor_unitdefs_post.lua`, test-30553 `modoptions.lua`, test-31732 `scavengers/weapondef_post.lua`; the engine then crashes |
-| Engines used (`exporter/engines.json`; about 24 MB each in `cache/engines/`) | 2025.06.12, 2025.06.19, 2025.06.24, 2026.06.11, 2026.06.12, 2026.07.04 |
+| Engines used (`exporter/engines.json`; about 95 MB each in `cache/engines/`) | 2025.06.12, 2025.06.19, 2025.06.24, 2026.06.11, 2026.06.12, 2026.07.04 |
 | Versions listed | 53 (the base and 52 with a diff file) |
 | Changed units in total | 1146; 37 units gone |
-| Engine-only difference | one: test-30637, the build time of `armcomboss` (an overflow that differs between engines), named in `engineOnly` |
+| Engine-only difference | one: test-30637, the build time of `armcomboss` (an overflow that differs between engines), named in `engineOnly`; the versions after it go on with the value of the new engine |
 | Time | about 2.5 hours (30 to 40 seconds per exported version, the pictures cost almost nothing) |
 | Result | about 28 MB in about 2100 files, the history file 39 KB |
 
@@ -153,5 +155,5 @@ The game itself can be broken in a version (the definitions do not load; the log
 
 Reduced data that cannot be made is a failure too (`export_and_render_all_units.ps1` ends with an error). Pictures are rendered after the data, when `checkedUpTo` has
 moved on already: if that step fails or is stopped, the next run of `update_versions.py` finds the pictures that are missing (`missing_pictures`: units of a listed
-version that should have a picture of their own and have no file), and renders them before anything new is exported; `--list` names them. The control export of an
+version that should have a picture of their own and have no file), and renders them before anything new is exported (from the full export in `cache/reexport`; if that is gone, the version is exported there again with its own engine); `--list` names them. The control export of an
 engine change is made of the last version before that starts (`before_in_chain`: broken versions are passed over).
