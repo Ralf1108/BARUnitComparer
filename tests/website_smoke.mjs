@@ -1,7 +1,7 @@
 // Smoke test of the website (docs/website.md): starts website/serve.py, opens the page in a headless Edge or Chrome and goes through catalog, compare,
 // undo, table view, + Scav, Ref, the link and the keyboard. Exit code 1 if a check fails or the page throws an error.
 //   node tests/website_smoke.mjs            (needs: npm install in render_unit/ for playwright-core; Python; Edge, Chrome or Playwright's Chromium, see shared/browser.mjs)
-// Run by the workflow .github/workflows/pages.yml before the site is published. Uses its own port: the favorites of the normal page (localhost:8000) are not touched.
+// Run by the workflow .github/workflows/tests.yml (pages.yml calls it) before the site is published. Uses its own port: the favorites of the normal page (localhost:8000) are not touched.
 // The environment variable BARUNIT_SITE: another website folder (with its own assets/, e.g. to try a chain of game versions).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -484,14 +484,14 @@ try {
   await page.click('.c-head >> nth=0 >> [data-a="col-menu"]');
   await page.waitForSelector('.col-menu');
   const entries = await page.$$eval('.col-menu [data-a]', b => b.map(x => x.dataset.a));
-  check(['col-ref', 'detail', 'col-versions', 'add-counterparts', 'col-counters', 'move', 'remove-column'].every(a => entries.includes(a)) && await page.locator('.col-menu .m-text small').count() >= 6, 'phone: the menu lists every tool with a line that explains it', entries.join());
+  check(['col-ref', 'col-detail', 'col-versions', 'add-counterparts', 'col-counters', 'move', 'remove-column'].every(a => entries.includes(a)) && await page.locator('.col-menu .m-text small').count() >= 6, 'phone: the menu lists every tool with a line that explains it', entries.join());
   await page.click('.col-menu [data-a="move"][data-v="1"]');
   await page.waitForFunction(() => location.hash.startsWith('#/compare/corak,armpw'));
   check((await hash()).startsWith('#/compare/corak,armpw') && await page.locator('.col-menu').count() === 1, 'phone: the menu moves the column (and stays open to move on)', await hash());
   await page.click('.col-menu [data-a="col-ref"]');
   check(await page.locator('.col-menu').count() === 0 && /ref=armpw/.test(await hash()), 'phone: Ref from the menu, the menu closes', await hash());
   await page.click('.c-head.is-ref [data-a="col-menu"]');
-  await page.click('.col-menu [data-a="detail"]');
+  await page.click('.col-menu [data-a="col-detail"]');
   check(await page.locator('.detail .d-row').count() >= 5 && await page.locator('.col-menu').count() === 0, 'phone: the menu shows all values of the unit', await page.locator('.detail .d-row').count());
   await page.keyboard.press('Escape');
   check(await page.locator('.detail').count() === 0, 'Escape closes the values of the unit', '');
@@ -1103,6 +1103,84 @@ try {
     await p.evaluate(() => document.querySelector('#nav-links a[href^="#/changes"]').click());
     await p.waitForTimeout(500);
     check((await at(p)).startsWith('#/changes') && await p.locator('.chg-row').count() > 0, 'phone: a link of the header works at once while the unit selection is open', await at(p));
+    await p.context().close();
+  }
+  {   // the second review (December 2026): each of these was a bug
+    const p = await own('#/compare/armpw,corak');
+    const cols = () => p.evaluate(() => state.columns.map(tokenOf).join());
+    await p.click('.fav-open'); await p.click('[data-a="scav"]'); await p.waitForTimeout(400);
+    check(await p.evaluate(() => state.scav && !state.favOpen) && (await at(p)).includes('scav=1'), 'the list of favorites open: a click on + Scav counts and closes the list', await at(p));
+    await p.click('[data-a="scav"]');
+    await p.click('.c-head >> nth=0 >> [data-a="col-ref"]');
+    await p.selectOption('[data-change="col-version"] >> nth=0', { index: 1 }); await p.waitForTimeout(200);
+    await p.click('[data-a="undo"]');
+    check(await p.evaluate(() => state.columns[0].ref && !state.columns[0].version), 'Undo of a version keeps the Ref', await cols());
+    await p.focus('[data-change="col-version"] >> nth=0'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(200);
+    check(await p.evaluate(() => document.activeElement.dataset.change) === 'col-version', 'a list keeps the focus after an arrow key', '');
+    await p.click('[data-a="export"]');
+    for (let i = 0; i < 5; i++) await p.keyboard.press('Tab');
+    check(await p.evaluate(() => !document.activeElement.closest('header, main, footer')), 'Tab does not leave an open question', '');
+    const before = await cols(); await p.keyboard.press('Control+z');
+    check(await cols() === before, 'Ctrl+Z does nothing behind an open question', await cols());
+    await p.keyboard.press('Escape');
+    check(await p.evaluate(() => document.activeElement.dataset.a) === 'export', 'the focus goes back to the button that opened it', '');
+    // one Ref only, also when Counters brings back a Scavenger copy that was the Ref
+    await p.goto(base + '#/compare/armpw,corak?scav=1&ref=armpw_scav'); await p.waitForFunction(() => state.scav && document.querySelectorAll('.c-head').length === 4);
+    for (const a of ['col-counters', 'col-ref', 'col-counters']) await p.evaluate(a => { const c = state.columns.find(o => o.unit === 'corak'); document.querySelector(`.c-head[data-col="${c.id}"] [data-a="${a}"]`).click(); }, a);
+    check(await p.locator('.c-head.is-ref').count() === 1, 'one Ref only after Counters is taken back', await p.locator('.c-head.is-ref').count());
+    // a shared link names the newest version: the unit counts as shown
+    await p.goto(base + '#/compare/armpw'); await p.waitForFunction(() => state.columns.length === 1);
+    const pinned = await p.evaluate(() => compareLink(true));
+    await p.goto(base + pinned); await p.waitForFunction(() => state.columns[0].version);
+    check(await p.evaluate(() => isShown('armpw') && markedUnits().has('armpw')), 'a shared link: its unit counts as shown', pinned);
+    // a unit that is gone as the Ref
+    const gone = await p.evaluate(() => Object.keys(state.lastUnit).find(n => !unitsOf(newestDir())[n]));
+    if (gone) {
+      await p.goto(base + `#/compare/${gone},armpw?ref=${gone}`); await p.waitForFunction(() => state.columns.length === 2);
+      check(await p.evaluate(() => state.columns[0].ref), 'a unit that is gone can be the Ref of a link', gone);
+    }
+    // a favorite that is shown already is no step; Export needs a column; Legion stays with Vanilla
+    await p.goto(base + '#/compare/corak'); await p.waitForFunction(() => state.columns.length === 1 && state.columns[0].unit === 'corak');
+    await p.click('[data-a="fav-save"]'); await p.click('.fav-open');
+    const steps = await p.evaluate(() => undoStack.length); await p.click('[data-a="fav-load"]'); await p.waitForTimeout(200);
+    check(await p.evaluate(() => undoStack.length) === steps, 'the favorite that is shown is no step of Undo', '');
+    await p.goto(base + '#/compare/raptor_land_swarmer_basic_t1_v1?vanilla=1'); await p.waitForFunction(() => state.vanilla);
+    check(await p.isDisabled('[data-a="export"]'), 'Export is off when Vanilla puts every column aside', '');
+    await p.click('[data-a="pick-faction"][data-v="leg"]'); await p.goto(base + '#/catalog'); await p.waitForSelector('.card');
+    await p.goto(base + '#/compare/armpw?vanilla=1'); await p.waitForFunction(() => state.page === 'compare');
+    check(await p.evaluate(() => state.pick.faction) === 'leg', 'Vanilla: Legion stays chosen in the unit selection', '');
+    // Changes with the list of favorites open; From and To keep the focus
+    await p.goto(base + '#/changes'); await p.waitForSelector('.chg-row');
+    const to = await p.inputValue('[data-change="chg-to"]');
+    await p.click('.fav-open'); await p.click('[data-a="chg-step"][data-v="-1"]'); await p.waitForTimeout(400);
+    check(await p.inputValue('[data-change="chg-to"]') !== to, 'the list of favorites open: Older goes one version back', await at(p));
+    await p.focus('[data-change="chg-to"]'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(400);
+    check(await p.evaluate(() => document.activeElement.dataset.change) === 'chg-to', 'To keeps the focus after an arrow key', '');
+    // what only the engine changed is in no list of changes
+    const engine = await p.evaluate(() => state.versions.flatMap((v, i) => Object.keys(v.engineOnly || {}).filter(n => [i, i + 1].some(j => state.versions[j] && rangeChanges(state.versions[j - 1].dir, state.versions[j].dir).some(c => c.unit === n)))
+      .concat(Object.keys(v.engineOnly || {}).filter(n => rangeChanges(state.baseDir, newestDir()).some(c => c.unit === n && c.fields.some(f => v.engineOnly[n][f.key]))))));
+    check(engine.length === 0, 'Changes: a difference of the engine is not listed as a change', engine.join());
+    await p.goto('about:blank'); await p.goto(base); await p.waitForSelector('.card');
+    await p.fill('[data-input="catalog-search"]', 'tank'); await p.click('.filt-row ~ * a.active, .tabs a.active'); await p.waitForTimeout(300);
+    check(await p.inputValue('[data-input="catalog-search"]') === '', 'page opened without an address: the kind chosen ends the search', await at(p));
+    await p.context().close();
+  }
+  {   // a phone: the list of the catalog, the menu of a column; held sideways: the first units are on the screen
+    const p = await own('#/catalog/arm/bots', 360, 740);
+    await p.click('[data-a="view"][data-v="list"]');
+    for (const h of ['all/bots', 'rap/air', 'scv/bots', 'all/defense']) {
+      await p.goto(base + '#/catalog/' + h); await p.waitForTimeout(200);
+      const w = await p.evaluate(() => document.documentElement.scrollWidth);
+      check(w <= 360, `360 px, the list ${h}: not wider than the window`, w);
+    }
+    const first = await p.evaluate(() => state.baseDir);
+    await p.goto(base + `#/compare/armcom@${first}`); await p.waitForSelector('[data-a="col-menu"]');
+    await p.click('[data-a="col-menu"]'); await p.click('.col-menu [data-a="col-detail"]');
+    check(await p.evaluate(() => state.detailDir) === first && await p.isVisible('.d-ver'), 'phone: All values shows the version of the column', '');
+    await p.keyboard.press('Escape');
+    await p.setViewportSize({ width: 844, height: 390 }); await p.goto(base + '#/catalog/arm/bots'); await p.waitForTimeout(300);
+    const top = await p.evaluate(() => document.querySelector('.row[data-v], .card').getBoundingClientRect().top + scrollY - (document.querySelector('.intro') || { offsetHeight: 0 }).offsetHeight);
+    check(top < 330, 'a phone held sideways: the units start on the first screen', Math.round(top));
     await p.context().close();
   }
   check(missing.length === 0, 'no file of the page is missing (no 404)', missing.join(' | '));

@@ -216,7 +216,7 @@ img { display: block; }
   .cmp-body { flex-direction: column; } .chooser { width: auto; margin: 16px 0 0; } .chooser .picker { height: 360px; flex: none; }
   .title h1 { font-size: 44px; } .title b { font-size: 28px; } .tabs :is(a, button) { padding: 5px 12px 8px; font-size: 16px; }
   .card { width: 170px; min-height: 180px; } .card .pic { width: 130px; height: 130px; } .card .name { font-size: 15px; } .card .desc { font-size: 12px; }
-  .row { grid-template-columns: 30px 24px 44px 1fr 60px; } .row .desc, .row .opt { display: none; } .row .pic { width: 40px; height: 40px; }
+  .row { grid-template-columns: 30px 24px 44px minmax(0, 1fr) 60px; overflow-wrap: anywhere; } .row .desc, .row .opt { display: none; } .row .pic { width: 40px; height: 40px; }
   .cmp-grid { --colmin: 320px; } .stat { grid-template-columns: 92px 1fr; gap: 8px; font-size: 13px; }
 }
 /* phones: everything a step smaller and closer together; the header in two lines (brand, GitHub, Help; then the links) */
@@ -552,6 +552,13 @@ body.modal { overflow: hidden; }
   .scrolled .c-unit.is-ref > .x, .scrolled .cmp-table th.ref-col > .x { display: none; }
   .stat label { padding-top: 2px; }
 }
+/* a low window (a phone held sideways): the catalog without its heading (the faction and the kind are lit), the kinds in one line */
+@media (max-height: 500px) and (max-width: 950px) {
+  .cat-page .title, .changes .title { display: none; } .filt .filt-fac { padding-top: 6px; }
+  .cat-page .tabs, .changes .tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 6px 12px; scrollbar-width: none; }
+  .cat-page .tabs a, .changes .tabs button { flex: none; flex-direction: row; gap: 6px; padding: 5px 10px; font-size: 14px; }
+  .cat-page .controls { padding: 6px 12px; }
+}
 /* a low window (a phone held sideways): less above the columns */
 @media (max-height: 500px) and (max-width: 900px) {
   .nav { padding: 4px 12px; } .cmp-kicker { display: none; } .cmp-clear { padding-top: 6px; } .cmp-clear .lb { display: none; }
@@ -772,7 +779,7 @@ select.c-wpn.on:disabled { color: #a08a5a; border-color: #5a4a28; }
 /* Changes: the filters Value, Scavenger copies and Vanilla; a phone folds them, the factions, levels and kinds behind the button Filter, in the catalog the tech
    levels, the version, Changed and Vanilla */
 .chg-filt { display: contents; } .fold-btn { display: none; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (max-height: 500px) and (max-width: 950px) {
   .chg-filt:not(.open), .changes:not(.f-open) .filt, .cat-page:not(.f-open) :is(.filt-row .seg, .cat-ver, .controls > .tg) { display: none; }
   .cat-page .fold-btn { flex: 1; justify-content: center; }
   .controls .fold-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px; border-radius: 8px; justify-content: center; }
@@ -783,3 +790,5 @@ select.c-wpn.on:disabled { color: #a08a5a; border-color: #5a4a28; }
   .changes .controls .chg-tools { order: -1; } .changes .controls .search { order: 1; }
   .changes .controls .chg-tools, .changes .controls .chg-step { flex: 1 1 100%; justify-content: center; }   /* each in a line of its own, in the middle */
 }
+/* Changes on a phone held sideways: Save, Export, Share and Older, Newer in one line */
+@media (max-height: 500px) and (min-width: 601px) and (max-width: 950px) { .changes .controls .chg-tools, .changes .controls .chg-step { flex: 0 0 auto; } }
