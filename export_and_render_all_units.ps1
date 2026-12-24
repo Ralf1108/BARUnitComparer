@@ -70,6 +70,9 @@ function Test-Unchanged {   # looked at already (versions.json: checkedUpTo is t
     [bool]$checked -and ((Get-Number $version) -le (Get-Number $checked))
 }
 function Reduced-Name { Split-Path $(if (Test-Path $reducedFile) { $reducedFile } else { $diffFile }) -Leaf }
+# a finished version: its full export was moved to cache\reexport (update_versions.py); it is used from there, the game need not start again
+$kept = Join-Path $root "cache\reexport\$version\data\units-$version.json"
+if (-not $Force -and -not (Test-Path $unitsFile) -and (Test-Path $kept) -and ((Test-Reduced) -or (Test-Unchanged))) { $unitsFile = $kept }
 $needExport = $Force -or -not (Test-Path $unitsFile)
 $state = { param($needed, $text) if ($needed) { $text } else { 'there already, skipped' } }
 

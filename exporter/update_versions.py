@@ -23,7 +23,7 @@ Started by "update game versions.bat".
 A folder that holds another chain (another base) is an error: use a new --out.
 --list: only show what is to be done. --max N: only the first N new versions.
 """
-import argparse, json, os, re, shutil, subprocess, sys
+import argparse, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -152,13 +152,18 @@ def no_picture(folder, unit):
     return unit in prints and prints[unit] is None
 
 
-def finish_pictures(out, data, picture_format):
-    """Renders the pictures that an earlier run left out (missing_pictures), before anything new is exported."""
+def finish_pictures(out, data, picture_format, export_again):
+    """Renders the pictures that an earlier run left out (missing_pictures), before anything new is exported. They need the full export of the version; if it is not kept
+    any more, `export_again(short)` makes it in cache/reexport with the engine of the version (the script below would take the newest engine and make the data again)."""
     for short, units in missing_pictures(out).items():
         print(f'{short}: {len(units)} pictures are missing ({" ".join(units[:8])}{" ..." if len(units) > 8 else ""}): rendered now', flush=True)
         target = Path(out) / short / 'data' / f'units-{short}.json'
         kept = ROOT / 'cache' / 'reexport' / short / 'data' / target.name
-        copied = not target.exists() and kept.exists()
+        if not target.exists() and not kept.exists():
+            export_again(short)
+            if not kept.exists():
+                sys.exit(f'ERROR: {short} could not be exported again for its missing pictures.')
+        copied = not target.exists()
         if copied:   # the full export is needed for the pictures (without it the script would start the game)
             shutil.copy2(kept, target)
         code = run_script([ROOT / 'export_and_render_all_units.ps1', '-Game', 'Beyond All Reason ' + short, '-Yes', '-Faction', 'all', '-Format', picture_format, '-Out', out, '-Data', data])
@@ -286,9 +291,21 @@ def main():
             print(f'  {short}: {len(units)} pictures are missing, the next run renders them')
         return
     data = bar_common.find_data_dir(a.data)
-    if left:
-        finish_pictures(out, data, a.format)
     prd = pr_downloader(data, a.prd)
+    if left:
+        def export_again(short):
+            version = next(v for v in json.loads(listing.read_text(encoding='utf-8'))['versions'] if v['dir'] == short)
+            table_now = json.loads((ROOT / 'exporter' / 'engines.json').read_text(encoding='utf-8'))
+            engine = ensure_engine(prd, cache, version.get('engine') or engine_for(version['date'], table_now))
+            download(prd, data, 'Beyond All Reason ' + version['version'])
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as again:   # a folder of its own: the script also makes reduced data there, which is not wanted
+                run_script([ROOT / 'exporter' / 'export_units.ps1', '-Out', again, '-Game', 'Beyond All Reason ' + version['version'], '-Data', data, '-Engine', engine])
+                made = Path(again) / short / 'data' / f'units-{short}.json'
+                if made.exists():
+                    kept = ROOT / 'cache' / 'reexport' / short / 'data' / made.name
+                    kept.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(made), str(kept))
+        finish_pictures(out, data, a.format, export_again)
     table, changed = make_engine_table.refresh(cache / 'chobby.git')   # a new standard engine of the launcher is picked up
     if changed:
         print(f'note: exporter/engines.json changed (a new standard engine): {table[-1]["engine"]} from {table[-1]["from"]}')

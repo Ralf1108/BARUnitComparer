@@ -106,6 +106,18 @@ class Engines(unittest.TestCase):
             (out / 'test-10-a' / 'images' / 'b.avif').write_bytes(b'x')
             self.assertEqual(update_versions.missing_pictures(out), {})
 
+    def test_missing_pictures_without_the_full_export(self):
+        """The full export is gone: it is made again (with the engine of the version) before the render script runs, which else would start the game with the newest engine."""
+        asked, saved = [], (update_versions.missing_pictures, update_versions.run_script)
+        update_versions.missing_pictures = lambda out: {'test-0-none': ['a']}
+        update_versions.run_script = lambda args: self.fail('the render script must not run without the full export')
+        try:
+            with tempfile.TemporaryDirectory() as tmp, self.assertRaises(SystemExit):
+                update_versions.finish_pictures(Path(tmp), 'data', 'avif', asked.append)
+        finally:
+            update_versions.missing_pictures, update_versions.run_script = saved
+        self.assertEqual(asked, ['test-0-none'])
+
     def test_before_in_chain(self):
         self.assertEqual(update_versions.before_in_chain(['v1', 'v2', 'v3'], 'v3', {'v2': 'does not start'}), 'v1')
         self.assertEqual(update_versions.before_in_chain(['v1', 'v2', 'v3'], 'v3', {}), 'v2')
