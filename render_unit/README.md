@@ -13,7 +13,7 @@ Examples:
 python render_unit.py armllt legnavyscout                                  PNG of two units
 python render_unit.py --format avif --avif-quality 80 armllt               AVIF with quality 80
 python render_unit.py --format all armllt                                  all five formats and a quality table
-python render_unit.py --units ../website/assets/<version>/data/units-<version>.json raptor_land_swarmer_basic_t1_v1
+python render_unit.py --units ../cache/reexport/<version>/data/units-<version>.json raptor_land_swarmer_basic_t1_v1
 ```
 
 ## How it works

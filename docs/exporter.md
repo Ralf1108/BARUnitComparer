@@ -1,6 +1,6 @@
 # The exporter (`exporter/`)
 
-Counts in this document (units, sizes) are those of `test-31820` (1663 units); the base of the year, `test-29183`, has 1678 units, the newest, `test-31943`, 1663. The exporter runs with the engine of the day of a version (`-Engine`, [versions.md](versions.md)).
+Counts in this document (units, sizes) are those of `test-31820` (1663 units); the base of the year, `test-29183`, has 1678 units, the versions of December 2026 about 1620. The exporter runs with the engine of the day of a version (`-Engine`, [versions.md](versions.md)).
 
 The data comes from the **running normal game** (not from the Level Editor): it gives exactly the numbers the game uses after it has processed its unit files and game options. One game start per game version.
 
@@ -25,7 +25,7 @@ The file name carries the version, e.g. `units-test-31820-45ea098.json` (every c
 }}
 ```
 
-One unit per line, sorted by unit name, keys sorted (two exports of the same game give the same file, except random units such as the Scavenger lootboxes). UTF-8. About 15.7 MB, 1663 units in `test-31820`: 244 Armada, 249 Cortex, 235 Legion, 808 Scavenger, 127 Raptor.
+One unit per line, sorted by unit name, keys sorted (two exports of the same game give the same file, except random units such as the Scavenger lootboxes). UTF-8. About 24 MB, 1663 units in `test-31820`: 244 Armada, 249 Cortex, 235 Legion, 808 Scavenger, 127 Raptor.
 
 **`game`: all fields of the unit definition.** The engine gives every unit and weapon definition a function `pairs` (`rawget(def, "pairs")`; the global `pairs()` shows only a few fields) that walks over all fields it knows (255 per unit, 127 per weapon in `test-31820`). The export writes all of them, so nothing depends on a list of names: a field that a game or engine adds appears without a code change, a field that an older version lacks is simply missing (no error). `UNIT_FIELDS` / `WEAPON_FIELDS` in `led_export.lua` only supplement the walk and are the fallback for an engine without that function. Numbers that are not finite are `null`; left out (large): `sounds`, `weapons`, `buildOptions`, `visuals`, `cmdDescs`, `decoyFor`, `model`; tables to a depth of 3. The file is the full data set, the website takes the subset it needs.
 
@@ -63,7 +63,7 @@ An existing `website/assets/counterparts.json` is given to the game first. It is
 ## Using the start script
 
 ```
-.\export_units.ps1 [-Out <folder>] [-Data <folder>] [-Work <folder>] [-WaitSec 300] [-Map "<name>"] [-Game "<name and version>"] [-Engine "<folder>"] [-Headless] [-PrintGame]
+.\export_units.ps1 [-Out <folder>] [-Data <folder>] [-Work <folder>] [-WaitSec 300] [-Map "<name>"] [-Game "<name and version>"] [-Engine "<folder>"] [-Control <file>] [-Headless] [-PrintGame]
 ```
 
 - `-Out` (default `website/assets/`, layout: [website.md](website.md), section "Data"): receives the files; at the end of the export `reduce_units.py` makes the reduced file there.

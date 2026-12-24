@@ -27,7 +27,7 @@ echo With several formats the quality of each against the lossless picture can b
 set /p QC=Quality check [Y/n]: 
 if /i "%QC%"=="n" set ARGS=!ARGS! --no-quality-check
 echo.
-echo The Raptors need the unit data of the exporter (units-...json), e.g. website\assets\test-31820-45ea098\data\units-test-31820-45ea098.json
+echo The Raptors need the unit data of the exporter (units-...json), e.g. cache\reexport\test-31820-45ea098\data\units-test-31820-45ea098.json
 set /p UNITSFILE=Unit data file [Enter = none]: 
 if defined UNITSFILE set ARGS=%ARGS% --units "%UNITSFILE:"=%"
 echo.

@@ -1,4 +1,4 @@
-"""unit_rules.py: the rules that make the values of the website from the exporter's data of a unit (docs/website.md, section "Fields of a unit in the reduced file").
+"""unit_rules.py: the rules that make the values of the website from the exporter's data of a unit (docs/website.md, section "Fields of a unit").
 Pure functions without files: category, skipped, high_modes, firing, counted, dps, shots, hits_air, targets, air_dps, diameter, area, aim, main_weapon, weapon_list, texts, build_time, reduce_unit; natural is the sort key of game version names. Used by reduce_units.py; tested in tests/test_data.py.
 """
 import re

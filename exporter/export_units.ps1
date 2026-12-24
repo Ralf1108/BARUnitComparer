@@ -155,7 +155,7 @@ $script = @"
 }
 "@
 [IO.File]::WriteAllText("$d\script.txt", $script, (New-Object Text.UTF8Encoding $false))
-# UserWidgetMemoryLimits = 0: BAR limits the memory of user widgets and would stop the widget (the export builds about 15 MB of text)
+# UserWidgetMemoryLimits = 0: BAR limits the memory of user widgets and would stop the widget (the export builds about 24 MB of text)
 [IO.File]::WriteAllLines("$Work\springsettings.cfg", @('Fullscreen = 0', 'WindowBorderless = 0', 'XResolution = 1000', 'YResolution = 600', 'XResolutionWindowed = 1000', 'YResolutionWindowed = 600',
     'WindowPosX = 40', 'WindowPosY = 40', 'Sound = 0', 'MaxSounds = 0', 'UserWidgetMemoryLimits = 0'))
 

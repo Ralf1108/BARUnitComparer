@@ -40,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # what the page does not read stays out of the published site: the full unit data (15.7 MB per game version, the page reads the reduced file) and the local server
+      # what the page does not read stays out of the published site: the full unit data (24 MB per game version, the page reads the reduced file) and the local server
       - name: Leave out what the page does not need
         run: |
           rm -f website/assets/*/data/units-*.json

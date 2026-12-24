@@ -1,4 +1,4 @@
-"""export_unitfiles.py: where the definition (Lua file) of every unit is in the repository of the game, for the link of a unit picture to GitHub.
+"""export_unitfiles.py: where the definition (Lua file) of every unit is in the repository of the game, for the link in the unit card to GitHub.
 
     python exporter/export_unitfiles.py [--out website/assets] [--cache cache/bar.git]
 

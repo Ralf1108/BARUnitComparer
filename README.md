@@ -10,7 +10,7 @@ Look up and compare the units of [Beyond All Reason](https://www.beyondallreason
 
 ### Catalog
 
-Pick a faction (or **All factions**, the start), a tech level and a kind of unit, click the units you want, press **Compare**. The numbers on the buttons say how many units each faction and kind has. A gold circle on a unit (also on Changes) gives the number of its versions (how often a patch changed it). The search finds units of all factions; **Changed** lists just the units that some patch changed, **Vanilla** only the units of the plain game (Armada, Cortex and Legion, no Epic units). **Game version** shows the units as an older patch left them; a unit clicked then goes into the comparison in that version.
+Pick a faction (or **All factions**, the start), a tech level and a kind of unit, click the units you want, press **Compare**. The numbers on the buttons say how many units each faction and kind has. A gold circle on a unit (also on Changes) gives the number of its versions (the first one and one for every patch that changed it). The search finds units of all factions; **Changed** lists just the units that some patch changed, **Vanilla** only the units of the plain game (Armada, Cortex and Legion, no Epic units). **Game version** shows the units as an older patch left them; a unit clicked then goes into the comparison in that version.
 
 [![The catalog: the bots of all factions](docs/catalog.png)](https://ralf1108.github.io/BARUnitComparer/)
 
@@ -80,9 +80,9 @@ installed game ──► exporter ──► unit data (JSON) ──┐
 | File | What happens |
 |---|---|
 | `update game versions.bat` | finds the new game versions; each one that changed a unit value is downloaded, exported, rendered and compared with the version before. A daily check on GitHub opens an issue (an email) when there is a new one |
-| `export and render all units.bat` | makes what is missing for the installed game version: unit data and pictures |
+| `export and render all units.bat` | makes what is missing for the installed game version: unit data and pictures (a finished version: nothing) |
 
-**Tests** (run by GitHub on every push, the site is published only if they pass): `python -m unittest discover -s tests` and `node tests/website_smoke.mjs` (needs `npm install` in `render_unit/`).
+**Tests** (run by GitHub on every push that changes the site, the tools or the tests; the site is published only if they pass): `python -m unittest discover -s tests` and `node tests/website_smoke.mjs` (needs `npm install` in `render_unit/`).
 
 | Folder | Content |
 |---|---|
