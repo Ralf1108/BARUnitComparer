@@ -195,11 +195,16 @@ try {
       const options = await page.$$eval('select.c-ver', s => [...s.at(-1).options].map(o => o.value));
       check(options.length === count[unit], 'a column lists only the versions of its unit (the first one and each change)', `${options.length}: ${options.join(', ')}`);
       check(cols.at(-1) === options[0] && !/since/.test(await page.locator('select.c-ver >> nth=-1').evaluate(s => s.selectedOptions[0].textContent)), 'the newest column shows the version of the last change (its date, no "since")', cols.at(-1));
+      const allShown = await hash();
+      await page.selectOption('select.c-ver >> nth=0', cols[1]);
+      check((await hash()) === allShown && await page.inputValue('select.c-ver >> nth=0') === cols[0] && /already/.test(await page.locator('.note-pop').last().textContent()), 'a version that another column shows is not chosen a second time (a note says so)', await hash());
+      await page.click('.c-head [data-a="remove-column"] >> nth=1');
       const beforeChange = await hash();
-      await page.selectOption('select.c-ver >> nth=0', options.find(o => o !== cols[0]));   // the first column (not the Ref) to another version of its unit
+      await page.selectOption('select.c-ver >> nth=0', cols[1]);   // the first column (not the Ref) to another version of its unit
       check((await hash()) !== beforeChange, 'a column can show another game version', await hash());
       await page.click('[data-a="undo"]');
       check((await hash()) === beforeChange, 'Undo takes the version change of a column back', `${await hash()} / ${beforeChange}`);
+      await page.click('[data-a="undo"]');   // ... and the column that was taken out
       await page.click('[data-a="undo"]');
       check(await page.locator('.c-head').count() === 1, 'Undo takes the added versions back (the Ref stays, as with every Undo)', await page.locator('.c-head').count());
       await page.click('.c-head [data-a="col-versions"] >> nth=0');
@@ -256,6 +261,7 @@ try {
   }
   // Undo / Redo: a badge with the number of steps, none without a step
   await fresh.goto(base + '#/compare/armpw,corak,leggob?view=graphic');
+  await fresh.reload();   // no steps from before
   await fresh.waitForSelector('.c-head');
   const badges = () => fresh.evaluate(() => ['undo', 'redo'].map(a => document.querySelector(`[data-a="${a}"]`).dataset.n || '-').join('/'));
   const b0 = await badges();
@@ -986,9 +992,9 @@ try {
   check(await page.evaluate(() => history.length) <= steps + 1 && await hash() === before, 'closed with a button: no steps pile up in the history', `${steps} -> ${await page.evaluate(() => history.length)}`);
   // a phone, Changes: the filters are behind one button, the text shows its first line
   await page.goto(base + '#/changes');
-  await page.waitForSelector('.chg-filt-btn');
-  check(!(await page.isVisible('[data-change="chg-key"]')) && await page.isVisible('.chg-filt-btn'), 'phone, Changes: Value, Vanilla and + Scav are behind the button Filter', '');
-  await page.click('.chg-filt-btn');
+  await page.waitForSelector('.fold-btn');
+  check(!(await page.isVisible('[data-change="chg-key"]')) && await page.isVisible('.fold-btn'), 'phone, Changes: Value, Vanilla and + Scav are behind the button Filter', '');
+  await page.click('.fold-btn');
   check(await page.isVisible('[data-change="chg-key"]') && await page.isVisible('[data-a="vanilla"]'), 'phone, Changes: the button Filter shows them', '');
   await page.click('[data-a="chg-filters"]');
   // a phone, the table with a Ref: after a swipe no column rests under the strip of the reference column
@@ -1003,6 +1009,102 @@ try {
   const clipped = await page.evaluate(() => { const td = [...document.querySelectorAll('td.ref-col.wpn')][0]; return !td || td.getBoundingClientRect().height < 30; });
   check(clipped, 'phone, table: the weapons of the strip stay in one line', clipped);
   await page.setViewportSize({ width: 1600, height: 900 });
+
+  // ---- each part in a window of its own (no Undo steps, no favorites of the parts above)
+  const own = async (address, width = 1400, height = 900) => {
+    const c = await browser.newContext({ viewport: { width, height } }), p = await c.newPage();
+    p.on('pageerror', e => errors.push(e.message));
+    await p.goto(base + address);
+    await p.waitForSelector('.card, .c-head, .cmp-empty, .chg-row, .cmp-table');
+    return p;
+  };
+  const at = p => p.evaluate(() => location.hash);
+  {   // a unit whose only weapon the totals leave out; units that are gone; odd links; two Refs; steps of Undo
+    const p = await own('#/compare/armsilo');
+    const value = label => p.evaluate(l => [...document.querySelectorAll('.stat')].filter(s => s.querySelector('label').textContent.replace(/[^\w ]/g, '').trim() === l).map(s => (s.querySelector('.val') || s.querySelector('.none')).textContent)[0], label);
+    check(Number(await value('Damage per shot')) > 1000, 'a nuke launcher shows the values of its only weapon', await value('Damage per shot'));
+    const goneUnit = await p.evaluate(() => Object.keys(state.lastUnit).find(n => !state.merged[newestDir()][n]));
+    await p.goto(base + `#/compare/${goneUnit}`);
+    await p.waitForFunction(n => document.querySelector('.c-head') && state.columns[0].unit === n, goneUnit);
+    check(await p.evaluate(n => state.columns[0].version === state.lastDir[n], goneUnit), 'a unit that the newest version no longer has: shown in its last version', await at(p));
+    if (await p.locator('.cmp-grid select.c-ver.many').count()) {
+      await p.selectOption('select.c-ver', await p.$eval('select.c-ver', s => s.options[s.options.length - 1].value));
+      await p.selectOption('select.c-ver', await p.$eval('select.c-ver', s => s.options[0].value));
+      check(await p.locator('.c-head').count() === 1 && await p.evaluate(n => state.columns[0].version === state.lastDir[n], goneUnit), 'a unit that is gone: back to its last version', await p.locator('.c-head').count());
+    }
+    const before = await p.evaluate(() => undoStack.length);
+    await p.goto(base + '#/compare/armpw%2Ccorak'); await p.waitForFunction(() => document.querySelectorAll('.c-head').length === 2);
+    check(true, 'a link with %2C between the units');
+    await p.goto(base + '#/compare/constructor,armpw'); await p.waitForFunction(() => document.querySelectorAll('.c-head').length === 1);
+    check(true, 'a link with an unknown name that every object has (constructor)');
+    const steps = await p.evaluate(() => undoStack.length) - before;
+    check(steps === 2, 'a link that replaces a comparison is a step of Undo', steps);
+    await p.goto(base + '#/compare/armpw,armpw_scav,raptor_land_swarmer_basic_t1_v1,corak'); await p.waitForFunction(() => document.querySelectorAll('.c-head').length === 4);
+    await p.click('.c-head >> nth=2 >> [data-a="col-ref"]');
+    await p.click('[data-a="vanilla"]');
+    await p.click('.c-head >> nth=1 >> [data-a="col-ref"]');
+    await p.click('[data-a="vanilla"]');
+    check(await p.locator('.c-head.is-ref').count() === 1, 'one Ref only, also when one was put aside by Vanilla', await p.locator('.c-head.is-ref').count());
+    await p.focus('[data-a="view-table"]'); await p.keyboard.press('Enter');
+    check(await p.evaluate(() => document.activeElement !== document.body), 'the focus stays in the toolbar after Table', '');
+    await p.focus('[data-a="sort"][data-v="metal"]'); await p.keyboard.press('Enter');
+    check(await p.evaluate(() => state.sort && state.sort.key === 'metal' && document.activeElement.dataset.v === 'metal'), 'the keyboard sorts by a value and keeps its focus', '');
+    await p.context().close();
+  }
+  {   // the pictures of the compare never shrink to nothing; the search of the catalog looks in all factions
+    const p = await own('#/compare/armpw,corak', 1280, 800);
+    const wide = await p.$eval('.c-pic', e => e.offsetWidth);
+    check(wide >= 140, 'compare, 1280 x 800: the pictures stay at least 140 px wide', wide);
+    await p.goto(base + '#/catalog/arm/bots'); await p.waitForSelector('.card');
+    await p.fill('[data-input="catalog-search"]', 'grunt');
+    check((await p.$$eval('.card', c => c.map(x => x.dataset.v))).includes('corak') && await p.isVisible('.s-title') && !(await p.isVisible('.title h1')), 'catalog: the search finds units of the other factions', '');
+    await p.click('.filt-fac a.active');
+    check(await p.inputValue('[data-input="catalog-search"]') === '' && await p.locator('.card').count() > 10, 'catalog: the faction chosen ends the search', '');
+    await p.context().close();
+  }
+  {   // Changes: the number of a version in its list is the number of units listed
+    const p = await own('#/changes');
+    const wrong = await p.evaluate(() => state.versions.slice(1).filter(v => v.changed).map(v => {
+      const from = state.versions[indexOf(v.dir) - 1].dir;
+      return [v.dir, v.changed, rangeChanges(from, v.dir).length];
+    }).filter(([, a, b]) => a !== b));
+    check(wrong.length === 0, 'Changes: "(N changed)" is the number of units listed, in every version', wrong.slice(0, 5).join(' | '));
+    await p.context().close();
+  }
+  {   // two tabs: a favorite saved in one is not lost when the other one saves
+    const p = await own('#/compare/armpw'), q = await p.context().newPage();
+    await q.goto(base + '#/compare/corak'); await q.waitForSelector('.c-head');
+    await p.click('[data-a="fav-save"]'); await q.click('[data-a="fav-save"]');
+    const saved = await q.evaluate(() => JSON.parse(localStorage.getItem('barunit.favorites')).map(f => f.units.join()));
+    check(saved.join('|') === 'armpw|corak', 'favorites of two tabs: both are kept', saved.join('|'));
+    await p.waitForTimeout(200);
+    check(await p.evaluate(() => state.favorites.length) === 2, 'the other tab shows them as well', '');
+    for (const w of [360, 412, 768]) {
+      await p.setViewportSize({ width: w, height: 800 }); await p.waitForTimeout(150);
+      await p.click('.fav-open');
+      const box = await p.evaluate(() => { const r = document.querySelector('.fav-panel').getBoundingClientRect(); return [r.left, r.right, document.documentElement.scrollWidth]; });
+      check(box[0] >= 0 && box[1] <= w && box[2] <= w, `${w} px: the list of favorites is inside the window`, box.join(' '));
+      await p.click('.fav-open');
+    }
+    await p.context().close();
+  }
+  {   // a phone: no page of the catalog is wider than the window; a link of the header leads on at once while the unit selection or a card is open
+    const p = await own('#/catalog', 360, 740);
+    for (const h of ['#/catalog', '#/catalog/scv/bots', '#/catalog/rap/bots', '#/catalog/scv/buildings']) {
+      await p.goto(base + h); await p.waitForTimeout(300);
+      const w = await p.evaluate(() => document.documentElement.scrollWidth);
+      check(w <= 360, `360 px, ${h}: not wider than the window`, w);
+    }
+    check(!(await p.isVisible('.cat-ver')), 'phone, catalog: the version is behind the button Filter', '');
+    await p.click('.fold-btn');
+    check(await p.isVisible('.cat-ver') && await p.isVisible('[data-a="tier"]'), 'phone, catalog: the button Filter shows it', '');
+    await p.goto(base + '#/compare/armpw'); await p.waitForSelector('.fab');
+    await p.click('.fab');
+    await p.evaluate(() => document.querySelector('#nav-links a[href^="#/changes"]').click());
+    await p.waitForTimeout(500);
+    check((await at(p)).startsWith('#/changes') && await p.locator('.chg-row').count() > 0, 'phone: a link of the header works at once while the unit selection is open', await at(p));
+    await p.context().close();
+  }
   check(missing.length === 0, 'no file of the page is missing (no 404)', missing.join(' | '));
   check(errors.length === 0, 'no errors on the page', errors.join(' | '));
 } catch (e) {

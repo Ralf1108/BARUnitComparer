@@ -23,7 +23,6 @@ img { display: block; }
 /* the keyboard: what has the focus gets a gold frame (not after a click with the mouse) */
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .card:focus-visible, .row:focus-visible { outline-offset: -2px; }
-.toggle input:focus-visible + i { outline: 2px solid var(--gold); outline-offset: 2px; }
 .message { text-align: center; color: var(--muted); margin: 80px auto; max-width: 640px; }
 .message code { color: var(--text); }
 
@@ -50,9 +49,6 @@ img { display: block; }
 .title { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 8px 22px; padding: 18px 24px 6px; }
 .title b { font-size: 36px; font-weight: 700; color: var(--accent-text); }
 .title h1 { font-size: 56px; font-weight: 300; margin: 0; line-height: 1.1; }
-.switch { color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; font-weight: 300; font-size: 17px; }
-.switch a { font-weight: 700; color: var(--accent-text); letter-spacing: -.3px; }
-.switch a:hover { text-decoration: underline; }
 
 .tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; padding: 12px 24px; }
 .tabs :is(a, button) { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 5px 20px 8px; font-size: 18px; font-weight: 300; color: var(--accent-text); letter-spacing: -.3px; }
@@ -65,12 +61,6 @@ img { display: block; }
 .seg button svg { width: 22px; height: 17px; fill: currentColor; }
 .seg button.active { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 0 0 1px var(--accent-line); }
 .seg.small button { padding: 5px 12px; font-size: 13px; font-weight: 400; }
-.toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 16px; font-weight: 300; letter-spacing: -.3px; }
-.toggle input { position: absolute; opacity: 0; }
-.toggle i { width: 40px; height: 22px; border-radius: 7px; background: #333; position: relative; display: block; }
-.toggle i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 5px; background: #fff; transition: left .12s; }
-.toggle input:checked + i { background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-line); }
-.toggle input:checked + i::after { left: 21px; }
 .search { background: #0b0b0b; border: 1px solid var(--line); border-radius: 26px; padding: 8px 20px; outline: none; font-size: 14px; }
 .controls .search { width: 250px; max-width: 100%; }
 .search:focus { border-color: #555; }
@@ -81,7 +71,7 @@ img { display: block; }
 .card:hover { background: #111; }
 .card.selected { outline: 2px solid var(--accent-line); outline-offset: -2px; background: #111; }
 .card .pic { width: 156px; height: 156px; object-fit: contain; }
-.card .name { margin-top: -30px; position: relative; font-size: 17px; letter-spacing: -.3px; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+.card .name { margin-top: -30px; position: relative; font-size: 17px; letter-spacing: -.3px; text-shadow: 0 0 4px #000, 0 0 2px #000; max-width: 100%; overflow-wrap: anywhere; }   /* a code name as the name: it breaks, it never makes the page wider */
 .card .desc { color: var(--accent-text); font-size: 13px; letter-spacing: -.2px; font-weight: 300; padding: 2px 0 8px; text-shadow: 0 0 4px #000; }
 .tier { background: #2a2a2a; color: #cfcfcf; font-size: 12px; padding: 2px 6px; display: inline-block; }
 .tier.t3 { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 0 0 1px var(--accent-line); }
@@ -129,7 +119,7 @@ img { display: block; }
 .example { display: grid; grid-template-columns: repeat(4, 44px) auto; align-items: center; gap: 2px; padding: 4px 14px 4px 6px; background: var(--card); border: 1px solid var(--line); color: var(--text); font-weight: 400; }   /* room for 4 pictures: the names line up */
 .example:hover { background: var(--panel); border-color: #555; }
 .example img { width: 44px; height: 44px; object-fit: contain; } .example span { grid-column: 5; margin-left: 8px; }
-.none { color: #555; }
+.none { color: #808080; }
 .chooser { flex: none; width: clamp(340px, 28vw, 500px); margin-left: 24px; display: flex; flex-direction: column; }
 .chooser .picker { flex: 1 1 0; min-height: 120px; height: auto; margin: 12px 0 0; }
 .cmp-grid { flex: 1; display: grid; grid-template-rows: auto auto 1fr; grid-template-columns: repeat(var(--n), minmax(var(--colmin), 1fr)); --colmin: 360px; --gap: 28px; column-gap: var(--gap); min-width: calc(var(--n) * var(--colmin) + (var(--n) - 1) * var(--gap)); }   /* as wide as its columns: the sticky reference column moves along the whole grid */
@@ -238,11 +228,11 @@ img { display: block; }
   #nav-links { order: 5; flex: 1 0 100%; margin: 0 -10px; }
   #nav-links a, .fav-open { padding: 4px 10px; }
   .legal { font-size: 11px; padding: 16px 12px; }
-  .title { padding: 12px 12px 4px; gap: 4px 14px; } .title h1 { font-size: 34px; } .title b { font-size: 22px; } .switch { font-size: 14px; gap: 4px 12px; }
+  .title { padding: 12px 12px 4px; gap: 4px 14px; } .title h1 { font-size: 34px; } .title b { font-size: 22px; }
   .tabs { padding: 8px; } .tabs :is(a, button) { padding: 4px 8px 6px; font-size: 14px; } .tabs :is(a, button) svg { width: 13px; height: 13px; }
   .controls { gap: 10px 14px; padding: 8px 12px; }
   .seg button { padding: 6px 12px; font-size: 14px; } .seg button svg { width: 18px; height: 14px; }
-  .toggle { font-size: 14px; } .search { font-size: 13px; padding: 7px 16px; }
+  .search { font-size: 13px; padding: 7px 16px; }
   .grid { padding: 8px 8px 100px; } .card { width: calc(50% - 1px); min-height: 160px; } .card .pic { width: 110px; height: 110px; } .card .name { margin-top: -20px; }
   .list { padding: 8px 8px 100px; } .row { font-size: 13px; gap: 8px; padding: 4px 6px; }
   .tray { gap: 8px; padding: 6px 10px; font-size: 13px; } .tray img { width: 32px; height: 32px; } .btn { padding: 6px 12px; }
@@ -353,7 +343,6 @@ b.good { color: #5fdc7e; } b.bad { color: #ff6b62; }
 .chg-intro { margin: 4px auto 10px; } .chg-intro b.good { color: #5fdc7e; } .chg-intro b.bad { color: #ff6b62; }   /* the yellow box of the catalog (.intro) */
 @media (max-width: 700px) { .chg-row { grid-template-columns: 48px 1fr; } .chg-row .pic { width: 48px; height: 48px; } }
 
-.toggle.small { font-size: 13px; color: var(--muted); letter-spacing: 0; } .toggle.small i { width: 34px; height: 18px; } .toggle.small i::after { width: 12px; height: 12px; } .toggle.small input:checked + i { background: var(--gold); } .toggle.small input:checked + i::after { left: 19px; }
 
 /* the line for the first visit (catalog), the code name of units with the same name */
 .intro { display: flex; align-items: center; gap: 12px; width: fit-content; max-width: calc(100% - 32px); margin: 4px auto 0; padding: 8px 10px 8px 16px; background: #14110a; border: 1px solid #4a3a1a; border-radius: 8px; color: #d8d8d8; font-size: 14px; }
@@ -393,14 +382,14 @@ b.good { color: #5fdc7e; } b.bad { color: #ff6b62; }
   /* header: the links fit in one line */
   #nav-links { margin: 0 -6px; gap: 0; } #nav-links a, .fav-open { padding: 5px 9px; font-size: 13px; } .fav-word { display: none; }
   /* catalog: title and factions in one line each, the categories in one row that is scrolled sideways, three units per row */
-  .title { padding: 8px 10px 0; gap: 2px 10px; } .title h1 { font-size: 26px; } .title b { font-size: 20px; } .switch { font-size: 13px; gap: 2px 10px; width: 100%; justify-content: center; }
+  .title { padding: 8px 10px 0; gap: 2px 10px; } .title h1 { font-size: 26px; } .title b { font-size: 20px; }
   .tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 8px 8px 4px; scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; }
   .tabs :is(a, button) { flex: none; flex-direction: row; gap: 6px; padding: 6px 10px; font-size: 14px; } .tabs :is(a, button) svg { margin: 0; }
   .intro { margin: 6px 8px 0; max-width: none; width: auto; padding: 6px 6px 6px 10px; font-size: 12px; gap: 6px; }
   .controls { gap: 8px; padding: 8px; } .controls .search { order: -1; width: 100%; }
-  .seg button { padding: 6px 10px; font-size: 13px; gap: 6px; } .seg.small button { padding: 6px 10px; } .toggle { font-size: 13px; gap: 6px; } .controls .btn { padding: 5px 10px; font-size: 13px; }
+  .seg button { padding: 6px 10px; font-size: 13px; gap: 6px; } .seg.small button { padding: 6px 10px; } .controls .btn { padding: 5px 10px; font-size: 13px; }
   .grid { padding: 4px 4px 90px; gap: 2px; } .card { width: calc(33.33% - 2px); min-height: 0; padding: 4px 2px 6px; } .card .pic { width: 100%; height: auto; aspect-ratio: 1; max-width: 120px; }
-  .card .name { margin-top: -14px; font-size: 12px; line-height: 1.15; } .card .desc { display: none; } .card .tier { top: 4px; left: 4px; font-size: 11px; padding: 1px 4px; } .card .role { top: 4px; right: 4px; width: 16px; height: 16px; } .card .ver-n { top: 24px; right: 3px; width: 18px; height: 18px; font-size: 10px; } .chg { top: 22px; left: 4px; }
+  .card .name { margin-top: -14px; font-size: 12px; line-height: 1.15; } .card .desc { display: none; } .card .tier { top: 4px; left: 4px; font-size: 11px; padding: 1px 4px; } .card .role { top: 4px; right: 4px; width: 16px; height: 16px; } .card .ver-n { top: 24px; right: 3px; width: 18px; height: 18px; font-size: 10px; }
   /* compare: two columns fit on the screen; the name of a value is above its bar */
   .cmp-kicker { display: none; } .cmp-clear { padding-top: 8px; }
   .cmp-body { padding: 8px 8px 70px; }
@@ -417,7 +406,7 @@ b.good { color: #5fdc7e; } b.bad { color: #ff6b62; }
   .cmp-empty { padding: 20px 8px; } .cmp-empty h3 { font-size: 20px; }
   /* changes */
   .changes { padding: 0 8px 30px; } .changes .title h1 { font-size: 30px; } .chg-sum, .chg-note { margin: 6px 4px; font-size: 12px; } .chg-intro { margin: 4px 0 8px; }
-  .changes .controls { justify-content: flex-start; } .changes .controls label { flex: 1 1 45%; } .changes .controls select { flex: 1; min-width: 0; max-width: none; } .changes .controls label.toggle { flex: none; }
+  .changes .controls { justify-content: flex-start; } .changes .controls label { flex: 1 1 45%; } .changes .controls select { flex: 1; min-width: 0; max-width: none; } .changes .controls label
   .chg-row { padding: 5px 8px; gap: 8px; }
   .help { padding: 0 12px 40px; } .help .title h1 { font-size: 30px; }
 }
@@ -770,13 +759,26 @@ select.c-wpn.on:disabled { color: #a08a5a; border-color: #5a4a28; }
   .cmp-clear .tb-group .btn .lb, .cmp-clear .tb-group .btn .lb-s { display: block; } .cmp-clear .tb-group .btn .lb.long { display: none; }
 }
 
-/* Changes: the filters Value, Scavenger copies and Vanilla; a phone folds them behind the button Filter */
-.chg-filt { display: contents; } .chg-filt-btn { display: none; }
+/* From and To stay side by side where there is room for both (a tablet) */
+.chg-range { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; max-width: 100%; }
+@media (max-width: 900px) and (min-width: 601px) { .chg-range { flex: 1 0 100%; flex-wrap: nowrap; } .chg-range label { flex: 0 1 auto; min-width: 0; } .chg-range select { flex: 0 1 auto; min-width: 0; } }
+/* the catalog while something is searched for: it looks in all factions and kinds, so none of them is lit */
+.s-title { display: none; font-size: 26px; font-weight: 300; color: var(--text); }
+.searching .title > :not(.s-title) { display: none; } .searching .s-title { display: inline; }
+.searching .filt :is(.filt-fac, .tabs) .active, .searching .filt .filt-fac .active:hover { background: none; box-shadow: none; color: var(--accent-text); } .searching .filt .tabs .active svg { fill: currentColor; }
+/* the list of favorites on a narrow window: over the whole width, not from its button to the right (it would leave the window) */
+@media (max-width: 1000px) { .fav-wrap { position: static; } .nav { position: relative; } .fav-panel { left: 8px; right: 8px; top: calc(100% + 2px); width: auto; min-width: 0; max-width: 560px; margin: 0 0 0 auto; } }
+
+/* Changes: the filters Value, Scavenger copies and Vanilla; a phone folds them, the factions, levels and kinds behind the button Filter, in the catalog the tech
+   levels, the version, Changed and Vanilla */
+.chg-filt { display: contents; } .fold-btn { display: none; }
 @media (max-width: 600px) {
-  .chg-filt:not(.open) { display: none; }
-  .changes .controls .chg-filt-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px; border-radius: 8px; flex: 1 1 100%; justify-content: center; }
-  .chg-filt-btn svg { width: 16px; height: 16px; } .chg-filt-btn .chg-arrow { font-size: 10px; color: var(--muted); }
-  .chg-filt-btn.on { border-color: var(--gold); color: var(--gold); background: #2a210d; }
+  .chg-filt:not(.open), .changes:not(.f-open) .filt, .cat-page:not(.f-open) :is(.filt-row .seg, .cat-ver, .controls > .tg) { display: none; }
+  .cat-page .fold-btn { flex: 1; justify-content: center; }
+  .controls .fold-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px; border-radius: 8px; justify-content: center; }
+  .changes .controls .fold-btn { flex: 1 1 100%; min-height: 40px; } .changes .chg-range { flex: 1 1 100%; gap: 6px; }
+  .fold-btn svg { width: 16px; height: 16px; } .fold-btn .chg-arrow { font-size: 10px; color: var(--muted); }
+  .controls .fold-btn.on { border-color: var(--gold); color: var(--gold); background: #2a210d; }
   /* the order on a phone: Save, Export and Share first, the search under Filter (and under the filters when they are open) */
   .changes .controls .chg-tools { order: -1; } .changes .controls .search { order: 1; }
   .changes .controls .chg-tools, .changes .controls .chg-step { flex: 1 1 100%; justify-content: center; }   /* each in a line of its own, in the middle */
