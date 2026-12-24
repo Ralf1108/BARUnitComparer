@@ -1,5 +1,5 @@
 """unit_rules.py: the rules that make the values of the website from the exporter's data of a unit (docs/website.md, section "Fields of a unit in the reduced file").
-Pure functions without files: category, skipped, high_modes, firing, counted, dps, shots, hits_air, targets, air_dps, diameter, area, aim, main_weapon, weapon_list, texts, reduce_unit; natural is the sort key of game version names. Used by reduce_units.py; tested in tests/test_data.py.
+Pure functions without files: category, skipped, high_modes, firing, counted, dps, shots, hits_air, targets, air_dps, diameter, area, aim, main_weapon, weapon_list, texts, build_time, reduce_unit; natural is the sort key of game version names. Used by reduce_units.py; tested in tests/test_data.py.
 """
 import re
 
@@ -10,6 +10,8 @@ def category(game, editor):
     if game.get('isFactory'):
         return 'factories'
     if editor.get('filler'):
+        return 'defense'
+    if game.get('isImmobile') and editor.get('weapons') and editor.get('group') in ('bot', 'vehicle'):   # it stands still and shoots (leghive: its group is that of its drones)
         return 'defense'
     return CATEGORY_OF_GROUP.get(editor.get('group'), 'buildings')
 
@@ -159,7 +161,7 @@ def weapon_list(unit_name, weapons):
     for e in out.values():
         n = e.pop('n')
         shot, air, rate = e.pop('shot') * n, e.pop('air') * n, e.pop('rate')
-        e.update({'shotDamage': round(shot, 1), 'shotsPerSecond': round(rate, 2), 'dps': round(shot * rate, 1), 'airDps': round(air * rate, 1), 'aoe': raw(e['aoe'])})
+        e.update({'shotDamage': round(shot, 1), 'shotsPerSecond': round(rate, 6), 'dps': round(shot * rate, 1), 'airDps': round(air * rate, 1), 'aoe': raw(e['aoe'])})
         if n > 1:
             e['n'] = n
         result.append(e)
@@ -170,6 +172,9 @@ def texts(unit_name, editor):
     """Name and description. Some units have no translation in the game: the text is then only a key (`units.names.armprowl`). The description is the name then if it is a real
     text (armprowl: "Prowler"), otherwise the name of the unit."""
     name, description = editor.get('humanName') or '', editor.get('description') or ''
+    if name.startswith('Scavenger units.'):   # the Scavenger copy of such a unit: the game puts the word before the key
+        name, description = texts(unit_name, {**editor, 'humanName': name.removeprefix('Scavenger ')})
+        return (name if name == unit_name else f'Scavenger {name}'), description
     name_missing, description_missing = name.startswith('units.'), description.startswith('units.')
     if name_missing:
         name, description = (description, '') if description and not description_missing else (unit_name, '')
@@ -182,6 +187,11 @@ def raw(value):
     """A value as the game has it: a whole number without '.0', else at most two places (only the noise of the float is cut off: 331.25 stays)."""
     value = round(value or 0, 2)
     return int(value) if value == int(value) else value
+
+
+def build_time(value):
+    """The build time; a negative one is an overflow of the engine (armcomboss: 750000000000 does not fit into its number): unknown, 0."""
+    return max(0, raw(value))
 
 
 def blast(explosion):
@@ -199,9 +209,9 @@ def reduce_unit(unit_name, unit):
     shot, rate = shots(weapons)
     return {
         'name': name, 'description': description, 'faction': editor.get('faction'), 'category': category(game, editor),
-        'tech': editor.get('tech') or 1, 'metal': game.get('metalCost') or 0, 'energy': game.get('energyCost') or 0, 'buildTime': raw(game.get('buildTime')),
+        'tech': editor.get('tech') or 1, 'metal': game.get('metalCost') or 0, 'energy': game.get('energyCost') or 0, 'buildTime': build_time(game.get('buildTime')),
         'buildPower': game.get('buildSpeed') or 0, 'energyMake': round(energy_make, 1), 'hitpoints': raw(game.get('health')), 'radar': game.get('radarDistance') or 0,
-        'speed': round(game.get('speed') or 0, 1), 'weapons': types, 'shotDamage': round(shot, 1), 'shotsPerSecond': round(rate, 2), 'dps': round(dps(weapons), 1), 'airDps': round(air_dps(weapons), 1),
+        'speed': round(game.get('speed') or 0, 1), 'weapons': types, 'shotDamage': round(shot, 1), 'shotsPerSecond': round(rate, 6), 'dps': round(dps(weapons), 1), 'airDps': round(air_dps(weapons), 1),
         'range': game.get('maxWeaponRange') or 0, 'aoe': raw(area(weapons)), 'weaponList': weapon_list(unit_name, weapons),
         'turnRate': raw(game.get('turnRate')) if game.get('speed') else 0, 'acceleration': round(game.get('maxAcc') or 0, 4) if game.get('speed') else 0,
         **(aim(main) if (main := main_weapon(weapons)) else {'edge': 0, 'inaccuracy': 0, 'moveError': 0, 'velocity': 0}),

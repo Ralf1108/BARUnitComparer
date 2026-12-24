@@ -30,6 +30,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(ru.category({}, {'group': 'buildings', 'filler': True}), 'defense')
         self.assertEqual(ru.category({}, {'group': 'turrets'}), 'defense')
         self.assertEqual(ru.category({}, {'group': 'ships'}), 'sea')
+        self.assertEqual(ru.category({'isImmobile': True}, {'group': 'vehicle', 'weapons': [weapon()]}), 'defense')   # leghive stands still, its group is that of its drones
         self.assertEqual(ru.category({}, {'group': 'buildings'}), 'buildings')
 
     def test_dps(self):
@@ -93,6 +94,15 @@ class Rules(unittest.TestCase):
         self.assertEqual(ru.texts('armprowl', {'humanName': 'units.names.armprowl', 'description': 'Prowler'}), ('Prowler', ''))
         self.assertEqual(ru.texts('armx', {'humanName': 'units.names.armx', 'description': 'units.descriptions.armx'}), ('armx', ''))
         self.assertEqual(ru.texts('armx', {'humanName': 'Pawn', 'description': 'units.descriptions.armx'}), ('Pawn', ''))
+        self.assertEqual(ru.texts('armprowl_scav', {'humanName': 'Scavenger units.names.armprowl', 'description': 'Prowler'}), ('Scavenger Prowler', ''))
+        self.assertEqual(ru.texts('armx_scav', {'humanName': 'Scavenger units.names.armx', 'description': 'units.descriptions.armx'}), ('armx_scav', ''))
+
+    def test_build_time(self):
+        self.assertEqual([ru.build_time(v) for v in (1650.0, None, -2147483648)], [1650, 0, 0])   # an overflow of the engine is unknown
+
+    def test_rate_keeps_its_places(self):
+        nuke = ru.weapon_list('armsilo', [weapon(name='armsilo_nuke', reload=30, stockpile=True)])[0]
+        self.assertAlmostEqual(1 / nuke['shotsPerSecond'], 30, places=2)   # not 1 / 0.03 = 33.3
 
     def test_reduce_unit(self):
         unit = {'game': {'metalCost': 50, 'energyCost': 900, 'buildTime': 1500, 'health': 370, 'speed': 81.3, 'energyMake': 5, 'energyUpkeep': 1, 'windGenerator': 2, 'maxWeaponRange': 180},
@@ -192,6 +202,15 @@ class Assets(unittest.TestCase):
             for name in data.get('removed', []):
                 del state[name]
         self.assertEqual(set(state), bar_common.newest_units(ASSETS), 'newest_units: the same chain')
+
+    def test_plausible_values(self):
+        """No negative number, no key of a missing translation as a name, no rate that is 0 while the weapon fires."""
+        for folder, data in self.data.items():
+            for name, u in data['units'].items():
+                self.assertEqual([k for k, v in u.items() if isinstance(v, (int, float)) and v < 0 and k not in ('energyMake',)], [], f'{folder}: {name}')
+                self.assertNotIn('units.', u['name'], f'{folder}: {name}')
+                for w in [u, *u['weaponList']]:
+                    self.assertFalse(w['dps'] and not w['shotsPerSecond'], f'{folder}: {name}: DPS without a rate')
 
     def test_pictures(self):
         """Every unit of the base has a picture in one of the formats the page tries, every unit of a diff file with ownPicture one in its version's folder;
