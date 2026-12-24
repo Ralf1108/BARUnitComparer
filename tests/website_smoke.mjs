@@ -1156,10 +1156,16 @@ try {
     check(await p.inputValue('[data-change="chg-to"]') !== to, 'the list of favorites open: Older goes one version back', await at(p));
     await p.focus('[data-change="chg-to"]'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(400);
     check(await p.evaluate(() => document.activeElement.dataset.change) === 'chg-to', 'To keeps the focus after an arrow key', '');
-    // what only the engine changed is in no list of changes
-    const engine = await p.evaluate(() => state.versions.flatMap((v, i) => Object.keys(v.engineOnly || {}).filter(n => [i, i + 1].some(j => state.versions[j] && rangeChanges(state.versions[j - 1].dir, state.versions[j].dir).some(c => c.unit === n)))
-      .concat(Object.keys(v.engineOnly || {}).filter(n => rangeChanges(state.baseDir, newestDir()).some(c => c.unit === n && c.fields.some(f => v.engineOnly[n][f.key]))))));
-    check(engine.length === 0, 'Changes: a difference of the engine is not listed as a change', engine.join());
+    // what only a new engine changed is listed with its mark, in the version with the new engine and in no other one
+    const engine = await p.evaluate(() => state.versions.flatMap((v, i) => Object.keys(v.engineOnly || {}).map(n => {
+      const row = j => state.versions[j] && rangeChanges(state.versions[j - 1].dir, state.versions[j].dir).find(c => c.unit === n), at = row(i), wide = rangeChanges(state.baseDir, newestDir()).find(c => c.unit === n);
+      return { dir: v.dir, unit: n, listed: !!at && at.fields.some(f => f.engine === v.engine), after: !!row(i + 1), wide: !wide || wide.fields.some(f => f.engine), versions: versionsOf(n).includes(v.dir) };
+    })));
+    check(engine.every(e => e.listed && !e.after && e.wide && e.versions), 'Changes: a value changed by the engine is listed with the engine, once', JSON.stringify(engine));
+    if (engine.length) {
+      await p.goto(base + `#/changes/${engine[0].dir}?scav=1&q=${encodeURIComponent('<' + engine[0].unit)}`); await p.waitForSelector('.chg-row .eng');
+      check((await p.textContent('.chg-sum')).includes('Engine') && (await p.evaluate(() => changesExportRows().rows.some(r => r[4] === 'changed by the engine'))), 'Changes: the mark Engine in the list, the count and the export', await p.textContent('.chg-sum'));
+    }
     await p.goto('about:blank'); await p.goto(base); await p.waitForSelector('.card');
     await p.fill('[data-input="catalog-search"]', 'tank'); await p.click('.filt-row ~ * a.active, .tabs a.active'); await p.waitForTimeout(300);
     check(await p.inputValue('[data-input="catalog-search"]') === '', 'page opened without an address: the kind chosen ends the search', await at(p));

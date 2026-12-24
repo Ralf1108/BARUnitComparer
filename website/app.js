@@ -179,7 +179,7 @@ function derive(u) {
   u.secondsPerShot = u.shotsPerSecond ? 1 / u.shotsPerSecond : 0;
   for (const w of u.weaponList || []) w.secondsPerShot = w.shotsPerSecond ? 1 / w.shotsPerSecond : 0;   // each weapon too (a weapon chosen)
 }
-// a unit with the values that a new engine gives it (engineOnly of a version: {field: [before, now]}): no change of the game
+// a unit with the values that a new engine gives it (engineOnly of a version: {field: [before, now]}): the files of the game are the same
 function engineValues(u, fields) {
   const n = { ...u };
   for (const [k, [, now]] of Object.entries(fields)) if (now === null) delete n[k]; else n[k] = now;
@@ -205,7 +205,7 @@ async function loadVersions() {
       before = state.merged[v.dir] = data.units;
       return;
     }
-    if (data.engineOnly) {   // the units go on with the values of the new engine; that is not counted as a change
+    if (data.engineOnly) {   // the units go on with the values of the new engine; what the game changed is told apart from it
       before = { ...before };
       for (const [n, fields] of Object.entries(data.engineOnly)) if (before[n]) before[n] = engineValues(before[n], fields);
     }
@@ -219,6 +219,7 @@ async function loadVersions() {
     for (const n of data.removed || []) delete all[n];
     // the units that really changed: a change of the description alone ("Anti-air" -> "Anti-Air") is no new version of a unit
     const real = new Set(Object.keys(data.units).filter(n => realChange(before[n], data.units[n])));
+    for (const n of Object.keys(data.engineOnly || {})) if (all[n] && before[n]) real.add(n);   // a value changed by the new engine is a change as well (Changes marks it)
     state.diffs[v.dir] = { units: data.units, real, removed: new Set(data.removed || []) };
     v.changed = real.size + (data.removed || []).length;   // the count of the version lists (the file of the exporter also counts a new description)
     before = state.merged[v.dir] = all;
@@ -643,7 +644,7 @@ const CHANGE_KEYS = [...STATS.filter(s => !s.derived), { key: 'tech', label: 'Te
 const rawOf = (u, key) => key === 'weapons' ? (u.weapons || []).join(', ') : u[key];
 // a field of the list: a value of the unit, or (val) one of a weapon
 const fieldOf = (u, s) => s.val ? s.val(u) : rawOf(u, s.key);
-const shownOf = (u, s) => { const v = fieldOf(u, s), f = STATS.find(o => o.key === s.key); return v === undefined || v === '' ? '–' : s.key === 'weapons' ? String(v) : f && f.show ? f.show(v) : String(v); };
+const shownOf = (u, s) => { const v = fieldOf(u, s), f = STATS.find(o => o.key === s.key); return v === undefined || v === '' ? '–' : s.key === 'buildTime' && !v ? 'unknown' : s.key === 'weapons' ? String(v) : f && f.show ? f.show(v) : String(v); };
 // a value before and after; two numbers that look the same when they are rounded get more places (1.99 → 2.01 instead of 2 → 2)
 function shownPair(c, s) {
   const a = fieldOf(c.a, s), b = fieldOf(c.u, s), was = shownOf(c.a, s), now = shownOf(c.u, s);
@@ -669,16 +670,16 @@ function weaponFields(a, b) {
 function rangeChanges(from, to) {
   const A = unitsOf(from), B = unitsOf(to), out = [], engines = state.versions.slice(indexOf(from) + 1, indexOf(to) + 1).filter(v => v.engineOnly);
   for (const n of new Set([...Object.keys(A), ...Object.keys(B)])) {
-    let a = A[n];
-    const b = B[n];
-    if (a && b) for (const v of engines) if (has(v.engineOnly, n)) {   // what only a new engine changed is no change of the game (named in a note)
-      const same = Object.entries(v.engineOnly[n]).filter(([k, [was]]) => JSON.stringify(a[k] ?? null) === JSON.stringify(was));
-      if (same.length) a = engineValues(a, Object.fromEntries(same));
+    const a = A[n], b = B[n];
+    let after = a, engine = '';   // the unit before with the values that the new engines of the range give it: a field that is the same then was changed by the engine alone
+    if (a && b) for (const v of engines) if (has(v.engineOnly, n)) {
+      const same = Object.entries(v.engineOnly[n]).filter(([k, [was]]) => JSON.stringify(after[k] ?? null) === JSON.stringify(was));
+      if (same.length) { after = engineValues(after, Object.fromEntries(same)); engine = v.engine || 'another one'; }
     }
     if (!a) out.push({ unit: n, kind: 'new', u: b, fields: [] });
     else if (!b) out.push({ unit: n, kind: 'gone', u: a, fields: [] });
     else {
-      const fields = [...CHANGE_KEYS.filter(s => rawOf(a, s.key) !== rawOf(b, s.key)), ...weaponFields(a, b)];
+      const fields = [...CHANGE_KEYS.filter(s => rawOf(a, s.key) !== rawOf(b, s.key)), ...weaponFields(a, b)].map(s => engine && fieldOf(after, s) === fieldOf(b, s) ? { ...s, engine } : s);
       if (fields.length || a.pic !== b.pic || a.iconAt !== b.iconAt || otherValues(a, b)) out.push({ unit: n, kind: 'changed', u: b, a, fields, picture: a.pic !== b.pic, icon: a.iconAt !== b.iconAt || a.icon !== b.icon });
     }
   }
@@ -713,7 +714,7 @@ function changeRow(c, from, to) {
   // a number that got better for the unit is green, one that got worse red (lower is better where `lower` in STATS says so: costs, build time, inaccuracy, aim error)
   const verdict = s => { const a = fieldOf(c.a, s), b = fieldOf(c.u, s); return !s.fill || typeof a !== 'number' || typeof b !== 'number' || a === b || (s.key === 'buildTime' && (!a || !b)) ? '' : (s.lower ? b < a : b > a) ? 'good' : 'bad'; };
   const pills = c.fields.map(s => { const [was, now] = shownPair(c, s);
-    return `<span class="pill${s.val ? ' w' : ''}" title="${esc(s.label)}: ${esc(was)} → ${esc(now)}${verdict(s) ? ` (${verdict(s) === 'good' ? 'better' : 'worse'} for the unit)` : ''}">${esc(s.label)} <s>${esc(was)}</s> → <b class="${verdict(s)}">${esc(now)}</b></span>`; });
+    return `<span class="pill${s.val ? ' w' : ''}" title="${esc(s.label)}: ${esc(was)} → ${esc(now)}${s.engine ? ` - changed by the new engine of the game (${esc(s.engine)}), not in the files of the unit` : ''}${verdict(s) ? ` (${verdict(s) === 'good' ? 'better' : 'worse'} for the unit)` : ''}">${s.engine ? '<i class="eng">Engine</i>' : ''}${esc(s.label)} <s>${esc(was)}</s> → <b class="${verdict(s)}">${esc(now)}</b></span>`; });
   if (c.picture) pills.push('<span class="pill" title="The picture changed">Picture</span>');
   if (c.icon) pills.push('<span class="pill" title="Its icon in the game changed">Icon</span>');
   return `<a class="chg-row f-${esc(c.u.faction)}" data-v="${esc(c.unit)}" data-dir="${esc(c.kind === 'gone' ? from : to)}" href="#/compare/${tokens.map(esc).join(',')}?view=graphic${c.kind === 'changed' ? `&amp;ref=${esc(tokens[0])}` : ''}" title="Open in the unit compare: ${c.kind === 'changed' ? 'the version before (the Ref, with its values as they are) and the changed version with the differences to it' : 'the unit in this version'}">
@@ -755,7 +756,7 @@ function changesListHtml() {
   const { ch, faction, all, list, copies, isCopy, other, inFaction, inTier, inCategory, byName } = changesFiltered();
   const count = kind => list.filter(c => c.kind === kind).length;
   const range = state.versions.slice(indexOf(state.changesFrom) + 1, indexOf(state.changesTo) + 1), steps = range.filter(v => v.changed).length;   // (a version with only new descriptions is not counted)
-  const engine = range.flatMap(v => Object.keys(v.engineOnly || {}).map(n => `${n} (${shortVersion(v.dir)}: ${v.engine || 'other engine'})`));
+  const engine = list.filter(c => c.fields.some(s => s.engine)).length;
   // the buttons: a faction, a kind of unit, the tech levels; each with the number of units it would show (with the other filters as they are)
   const pool = all.filter(c => other(c) && !isCopy(c));
   const num = n => `<small>${n}</small>`;
@@ -776,8 +777,7 @@ function changesListHtml() {
     body = `<div class="chg-grid" style="--n:${cols.length}">${cols.map(f => `<div class="chg-head f-${f.id}">${f.name} ${num(list.filter(c => c.u.faction === f.id).length)}</div>`).join('')}
       ${sorted.map(r => cols.map(f => `<div class="chg-cell">${(r[f.id] || []).map(c => changeRow(c, state.changesFrom, state.changesTo)).join('')}</div>`).join('')).join('')}</div>`;
   }
-  return `${filters}<p class="chg-sum"><b>${count('changed')}</b> changed · <b>${count('new')}</b> new · <b>${count('gone')}</b> gone, in ${steps} version${steps === 1 ? '' : 's'} with changes${copies ? ` · <button class="chg-copies" data-a="chg-scav" title="A Scavenger copy changes with its unit. Click to list them (the same as + Scav).">${copies} Scavenger cop${copies === 1 ? 'y' : 'ies'} not listed: show ${copies === 1 ? 'it' : 'them'}</button>` : ''}</p>
-    ${engine.length ? `<p class="chg-note" title="Values that differ only because the engine of the game was changed: not a change of the game, not listed above">Engine only, not a change of the game: ${esc(engine.join(', '))}</p>` : ''}
+  return `${filters}<p class="chg-sum"><b>${count('changed')}</b> changed · <b>${count('new')}</b> new · <b>${count('gone')}</b> gone, in ${steps} version${steps === 1 ? '' : 's'} with changes${engine ? ` · <span title="The files of these units are the same, but the new engine of the game gives them another value. Such values have the mark Engine"><b>${engine}</b> by a new <i class="eng">Engine</i></span>` : ''}${copies ? ` · <button class="chg-copies" data-a="chg-scav" title="A Scavenger copy changes with its unit. Click to list them (the same as + Scav).">${copies} Scavenger cop${copies === 1 ? 'y' : 'ies'} not listed: show ${copies === 1 ? 'it' : 'them'}</button>` : ''}</p>
     ${body}`;
 }
 // a phone: the filters behind one button (style.css, .chg-filt and the buttons of the factions, tech levels and kinds)
@@ -856,6 +856,7 @@ function renderHelp() {
       ${item('From / To', 'the two game versions that are compared. At first: the newest version against the one before. A wider range shows the total of all changes in between.')}
       ${item('The columns', 'one column per faction, Armada at the left. A unit and its counterparts in the other factions stand in one row: you see at once when the same unit was changed for several factions. The rows are sorted by name.')}
       ${item('<s>old</s> → new', 'the values that changed. <b class="good">Green</b>: better for the unit, <b class="bad">red</b>: worse (lower is better for cost, build time, inaccuracy and aim error). New and removed units are marked.')}
+      ${item('<i class="eng">Engine</i>', 'in front of a value: the files of the unit are the same, but a new engine of the game gives it another value. What an engine changes in the behaviour of the units (path finding, physics) is in no value and not listed.')}
       ${item('A weapon', 'a unit with several weapons also lists what changed in each of them, with the name of the weapon in front (framed with a dashed line), for example <i>J7Laser (BeamLaser): DPS</i>, and the weapons it got or lost.')}
       ${item('Value', 'only the units in which this value changed (for example Hitpoints; DPS also finds a change of the DPS of one weapon).')}
       ${item('Vanilla', 'only the units of the plain game (the same switch as in the compare and the catalog). A grey tag <i>Option</i> marks a unit that only a game option such as Tech Split brings.')}
@@ -1585,7 +1586,8 @@ function changesExportRows() {
     if (c.kind !== 'changed') { rows.push([...head, c.kind === 'new' ? 'new unit' : 'removed']); continue; }
     for (const s of c.fields) {
       const a = fieldOf(c.a, s), b = fieldOf(c.u, s);
-      rows.push([...head, 'changed', s.label, cell(a), cell(b), typeof a === 'number' && typeof b === 'number' ? cell(b - a) : '']);
+      const known = v => s.key !== 'buildTime' || !!v;   // a build time of 0: unknown
+      rows.push([...head, s.engine ? 'changed by the engine' : 'changed', s.label, known(a) ? cell(a) : 'unknown', known(b) ? cell(b) : 'unknown', typeof a === 'number' && typeof b === 'number' && known(a) && known(b) ? cell(b - a) : '']);
     }
     if (c.picture) rows.push([...head, 'changed', 'Picture']);
     if (c.icon) rows.push([...head, 'changed', 'Icon']);

@@ -143,7 +143,7 @@ test-30642.
 | Engines used (`exporter/engines.json`; about 95 MB each in `cache/engines/`) | 2025.06.12, 2025.06.19, 2025.06.24, 2026.06.11, 2026.06.12, 2026.07.04 |
 | Versions listed | 53 (the base and 52 with a diff file) |
 | Changed units in total | 1146; 37 units gone |
-| Engine-only difference | one: test-30637, the build time of `armcomboss` (an overflow that differs between engines), named in `engineOnly`; the versions after it go on with the value of the new engine |
+| Engine-only difference | one: test-30637, the build time of `armcomboss` (an overflow that differs between engines), named in `engineOnly`; the versions after it go on with the value of the new engine; the page Changes lists it with the mark Engine |
 | Time | about 2.5 hours (30 to 40 seconds per exported version, the pictures cost almost nothing) |
 | Result | about 28 MB in about 2100 files, the history file 39 KB |
 

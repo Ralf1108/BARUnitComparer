@@ -310,10 +310,9 @@ span.c-ver { border: 0; background: none; }
 
 /* the page "Changes": what changed between two game versions */
 .changes { max-width: 1400px; margin: 0 auto; padding: 0 16px 40px; }
-.chg-sum, .chg-note { color: var(--muted); font-size: 13px; margin: 8px 24px; }
+.chg-sum { color: var(--muted); font-size: 13px; margin: 8px 24px; }
 .chg-sum b { color: var(--text); }
 .chg-copies { background: none; border: 0; padding: 0; font: inherit; color: var(--gold); text-decoration: underline; cursor: pointer; } .chg-copies:hover { color: #ffd28a; }
-.chg-note { color: var(--gold); }
 .controls label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .controls select { background: #0b0b0b; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; max-width: 240px; }
 .controls .cat-ver select { max-width: min(330px, 100%); }
@@ -405,7 +404,7 @@ b.good { color: #5fdc7e; } b.bad { color: #ff6b62; }
   .cmp-table thead th { min-width: 118px; } .cmp-table th, .cmp-table td { padding: 4px 6px; } .cmp-table .c-tools { flex-wrap: wrap; }
   .cmp-empty { padding: 20px 8px; } .cmp-empty h3 { font-size: 20px; }
   /* changes */
-  .changes { padding: 0 8px 30px; } .changes .title h1 { font-size: 30px; } .chg-sum, .chg-note { margin: 6px 4px; font-size: 12px; } .chg-intro { margin: 4px 0 8px; }
+  .changes { padding: 0 8px 30px; } .changes .title h1 { font-size: 30px; } .chg-sum { margin: 6px 4px; font-size: 12px; } .chg-intro { margin: 4px 0 8px; }
   .changes .controls { justify-content: flex-start; } .changes .controls label { flex: 1 1 45%; } .changes .controls select { flex: 1; min-width: 0; max-width: none; } .changes .controls label
   .chg-row { padding: 5px 8px; gap: 8px; }
   .help { padding: 0 12px 40px; } .help .title h1 { font-size: 30px; }
@@ -696,6 +695,7 @@ select.c-wpn.on:disabled { color: #a08a5a; border-color: #5a4a28; }
 .weapons-row .c-tg { margin-left: 0; }
 .tg-i svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .pill.w { border-style: dashed; }
+.eng { font-style: normal; font-size: 10px; text-transform: uppercase; letter-spacing: .4px; padding: 0 5px; margin-right: 5px; border-radius: 6px; background: #1d2b3d; color: #9cc4ff; }   /* a value changed by a new engine */
 @media (max-width: 600px) { select.c-wpn { font-size: 11px; } .c-wrow { padding-right: 0; }
   .cmp-grid .c-head { flex-wrap: wrap; } .cmp-grid .c-head .c-wrow { order: 3; flex: 1 0 100%; margin-top: 4px; } select.c-wpn { min-height: 30px; } }   /* a line of its own below the faction and the buttons */
 
