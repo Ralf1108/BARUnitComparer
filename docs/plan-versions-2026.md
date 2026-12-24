@@ -1,6 +1,6 @@
-# The plan: every version of the year from 2026-01-01 (decided, not built yet)
+# The plan: every version of the year from 2026-01-01 (built, run on 2026-11-13)
 
-Status: the decisions below were made together; only the two items marked **built** exist (described in [exporter.md](exporter.md)). Nothing of the plan has been run yet. The base of today is described in [versions.md](versions.md).
+Status: built and run (the result: [versions.md](versions.md), "The year run"). This page keeps the reasons for the decisions as they were made; how it works today is in [versions.md](versions.md).
 
 **Found out (tried):**
 - **Headless works (built):** `export_units.ps1 -Headless` starts `spring-headless.exe` instead of `spring.exe`: no window, no dialog box (an installed-game dialog such as "Dependent archive ... not found" cannot block it), 30 s instead of 45 s. The data are the same as from the window; only the loot boxes differ (chance, see [versions.md](versions.md)).

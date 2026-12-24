@@ -18,7 +18,7 @@
 - The package server of BAR (rapid, `https://repos-cdn.beyondallreason.dev/byar/versions.gz`) has a package for **every commit** of the Beyond All Reason repository: `byar:git:<full hash>` = "Beyond All Reason test-<number>-<short hash>". There are 12,593 of them, back to test-11420; 455 in 2026 up to November, 333 of them on the branch `stable` (see [plan-versions-2026.md](plan-versions-2026.md)).
 - The packages and their files stay on the server, so any version can be downloaded again and gives the same export: what the players had.
 - `pr-downloader` of the BAR installation (`<BAR>/bin/pr-downloader.exe`, with the settings of the launcher) downloads a version into the data folder (only the files that are missing). The export then runs with `-Game "Beyond All Reason <version>"`.
-- A package just downloaded is not in the archive cache of the installation yet: the tools find it through the rapid lists of the data folder (`bar_common.rapid_package`, `Test-RapidPackage` in `export_units.ps1`); the engine adds it when it starts.
+- A package just downloaded is not in the archive cache of the installation yet: the tools find it through the rapid lists of the data folder (`bar_common.rapid_package`, `Test-RapidPackage` in `shared/BarCommon.ps1`); the engine adds it when it starts.
 - Tried with test-31450 (2026-09-29) to test-31836: each starts with the installed engine (recoil 2026.07.04).
 
 The decisions for the whole year from 2026-01-01 (another base, the engine of each version, the prefilter, the status `checkedUpTo`) are in [plan-versions-2026.md](plan-versions-2026.md).
@@ -38,7 +38,7 @@ The decisions for the whole year from 2026-01-01 (another base, the engine of ea
    - then `export_and_render_all_units.ps1 -Game <it> -Engine <engine> -Yes`: export, diff, the pictures that changed.
 5. **A change of the engine:** if the engine differs from the one of the version before, that version is exported again with the new engine (`cache/control/`) and the diff is made against that export. Units that differ only because of the engine are named in `engineOnly` of the version.
 6. **The full export** of every version (about 24 MB) is moved to `cache/reexport/<version>/data/` when it is done (out folder `website/assets`), so that `reexport.py reduce` has every version and a new value needs no game later; `cache/` is not in git, it stays on this computer. `--drop-exports` deletes it instead, `--keep-exports` leaves it in the out folder.
-7. **At the end**, after exported versions, `counterparts.json` and `counters.json` are refreshed from beyondallreason.info (`export_counterparts.py`, `export_counters.py`; only for `website/assets`; `--no-lists` skips it, a failure is a warning). Then `unitfiles.json` (`export_unitfiles.py`: where the Lua file of every unit is) and `vanilla.json` (`export_vanilla.py`: the units of the plain game, from the build lists), both at the commit of every game version, from the clone `cache/bar.git`; offline.
+7. **At the end**, after exported versions, `counterparts.json` and `counters.json` are refreshed from beyondallreason.info (`export_counterparts.py`, `export_counters.py`; only for `website/assets`; `--no-lists` skips it, a failure is a warning). Then `unitfiles.json` (`export_unitfiles.py`: where the Lua file of every unit is) and `vanilla.json` (`export_vanilla.py`: the units of the plain game, from the build lists), both at the commit of every game version, from the clone `cache/bar.git` (brought up to date with `git fetch` first).
 
 A run that stops can be started again. A folder with another base is refused (use a new `--out`). The first run takes hours (about 230 exports).
 
@@ -108,8 +108,8 @@ written with gzip -9 (`BARUNIT_QUICK_GZIP`: Zopfli of the growing `history.json.
 
 | Step | What it does | Time |
 |---|---|---|
-| `python exporter/reexport.py export` | every game version of the year from the base, also those the website does not show yet (a new field may change in a version in which no value shown so far changed): `update_versions.py --reexport --all-versions --keep-exports`, data only (`-NoPictures`). The full export of every version is kept (15 MB each, about 3.5 GB). Stopped or failed: the same command goes on where it stopped | about 1 minute per version with a change in the files (230 in 2026: about 4 hours); the game must be installed, about 10 GB of free memory |
-| `python exporter/reexport.py reduce` | only the data again from the kept full exports, in order (`reduce_units.py --redo`, with the control export of every engine change, made first if it is missing (the game, a minute each)): for a later change of the rules that needs no value the export does not have yet (the full export has every field of `UnitDefs` and `WeaponDefs`) | minutes, no game |
+| `python exporter/reexport.py export` | every game version of the year from the base, also those the website does not show yet (a new field may change in a version in which no value shown so far changed): `update_versions.py --reexport --all-versions --keep-exports`, data only (`-NoPictures`). The full export of every version is kept (about 24 MB each, 5.4 GB). Stopped or failed: the same command goes on where it stopped | about 1 minute per version with a change in the files (230 in 2026: about 4 hours); the game must be installed, about 10 GB of free memory |
+| `python exporter/reexport.py reduce` | only the data again from the kept full exports, in order, in one pass (`make_chain`, about 2 seconds a version, with the control export of every engine change, made first if it is missing (the game, a minute each)): for a later change of the rules that needs no value the export does not have yet (the full export has every field of `UnitDefs` and `WeaponDefs`) | about 10 minutes, no game |
 | `python exporter/reexport.py squeeze` | only the Zopfli compression of every data file (after a run that stopped before it) | 1 to 2 minutes |
 | `python exporter/reexport.py pictures` | the pictures: `copy_pictures.py` copies each one needed from `website/assets` by its fingerprint (`pictures.json`); the ones not found are rendered (`export_and_render_all_units.ps1 -Out`, only the missing ones) | seconds; rendering 0.1 to 0.5 s a picture |
 | `python exporter/reexport.py compare` | what differs from `website/assets`: versions now shown or no longer shown, the number of changed units per version, and every value that both have and that differs in the same version (only the new rule may explain them) | seconds |
@@ -126,6 +126,8 @@ it happened (before: in the next version shown). 56 pictures rendered again (the
 **December 2026, second run** (into `cache/reexport2`, then renamed to `cache/reexport`, the old run deleted; the full exports now about 5.4 GB): the damage of the self-destruct and the death explosion of every unit (`selfDDamage`,
 `deathDamage`); the game exporter writes both explosions with all their fields (`editor.selfDExplosion`, `editor.deathExplosion`), so that a later field of
 them needs only `reduce`.
+**December 2026, third run** (only `reduce`): the shots per second with six places (before two: 30 seconds between two shots became 33.3), an overflow of the
+build time as unknown (armcomboss), names of Scavenger copies without a translation, the Hives of Legion as defenses.
 
 ## The year run (done 2026-11-13)
 
@@ -135,7 +137,7 @@ them needs only `reduce`.
 |---|---|
 | Versions of `stable` | 339 |
 | Skipped by Git (no change of the unit files; no download, no game start) | 112 |
-| Broken game versions (skipped, named with the reason in `exporter/broken_versions.json`) | 4: among them test-29940 `raptor_unitdefs_post.lua`, test-30553 `modoptions.lua`, test-31732 `scavengers/weapondef_post.lua`; the engine then crashes |
+| Broken game versions (skipped, named with the reason in `exporter/broken_versions.json`) | 3: test-29940 `raptor_unitdefs_post.lua`, test-30553 `modoptions.lua`, test-31732 `scavengers/weapondef_post.lua`; the engine then crashes |
 | Engines used (`exporter/engines.json`; about 24 MB each in `cache/engines/`) | 2025.06.12, 2025.06.19, 2025.06.24, 2026.06.11, 2026.06.12, 2026.07.04 |
 | Versions listed | 53 (the base and 52 with a diff file) |
 | Changed units in total | 1146; 37 units gone |
@@ -148,3 +150,8 @@ The first result had 64 versions and 1306 entries. The clean-up of the changes t
 ## A failure stops the run
 
 The game itself can be broken in a version (the definitions do not load; the log of the engine says `forced quit with exception`): `update_versions.py` prints that line and stops. If it is a mistake in the game, the version is named in `exporter/broken_versions.json` and the next run skips it (the next version is compared with the one before the broken one).
+
+Reduced data that cannot be made is a failure too (`export_and_render_all_units.ps1` ends with an error). Pictures are rendered after the data, when `checkedUpTo` has
+moved on already: if that step fails or is stopped, the next run of `update_versions.py` finds the pictures that are missing (`missing_pictures`: units of a listed
+version that should have a picture of their own and have no file), and renders them before anything new is exported; `--list` names them. The control export of an
+engine change is made of the last version before that starts (`before_in_chain`: broken versions are passed over).

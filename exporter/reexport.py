@@ -8,11 +8,10 @@ of the rules"). Five steps, each started on its own, each can be started again; 
     python exporter/reexport.py apply    [--folder cache/reexport]   the data and pictures into website/assets (after compare)
 
 export: update_versions.py --reexport --all-versions --keep-exports --out FOLDER (every version with a change in the files, the full export of each one kept,
-15 MB each, about 3.5 GB); stopped or failed, the same command goes on where it stopped.
+about 24 MB each, 5.4 GB); stopped or failed, the same command goes on where it stopped.
 The data files are written with gzip -9 during the run and compressed with Zopfli once at the end (about 1 to 2 minutes for history.json.gz); `reexport.py
 squeeze` does only that (after a stopped run).
-reduce: after a change of unit_rules.py that needs no other value from the game: every version made again from its kept full export, in order (reduce_units.py
---redo, with the control export of an engine change from <folder>-control; a missing one is made first, with the game); needs `export` done once.
+reduce: after a change of unit_rules.py that needs no other value from the game: every version made again from its kept full export, in order (in one pass, with the control export of an engine change from <folder>-control; a missing one is made first, with the game); needs `export` done once.
 The control exports of a re-export are its own (<folder>-control), never those of cache/control: an older exporter may have made them (in December 2026 that made
 about 560 units of three engine changes look changed).
 apply: copies the data files of every version (the base file, the diff files, pictures.json, icons), the pictures, versions.json and history.json.gz into
@@ -61,13 +60,13 @@ def engines(folder):
     dates = git_history.commit_dates(repo)
     chain = uv.year_versions(dates)
     table = json.loads((ROOT / 'exporter' / 'engines.json').read_text(encoding='utf-8'))
+    broken = json.loads((ROOT / 'exporter' / 'broken_versions.json').read_text(encoding='utf-8'))
     names = [v for _, v, _ in chain]
     short = {bar_common.version_name(v): (v, c) for _, v, c in chain}
     out = {}
     for p in versions(folder):
         v, c = short[p.name]
-        i = names.index(v)
-        out[p.name] = (uv.engine_for(dates[c], table), names[i - 1] if i else '')
+        out[p.name] = (uv.engine_for(dates[c], table), uv.before_in_chain(names, v, broken))
     return out
 
 
@@ -129,17 +128,30 @@ def reduce(folder):
         for f in list((p / 'data').glob('*.gz')) + [p / 'data' / 'pictures.json']:
             f.unlink(missing_ok=True)
     controls(folder)   # the control exports of the engine changes (made by `export`; missing ones are made now, with the game)
-    eng = engines(folder)
-    for i, p in enumerate(folders):
-        engine, prev = eng[p.name]
-        args = [PY, ROOT / 'exporter' / 'reduce_units.py', '--out', folder, '--redo', p.name, '--engine', engine]
-        if i and engine != eng[folders[i - 1].name][0]:   # an engine change: compared against the version before exported with the new engine
-            short = bar_common.version_name(prev)
-            args += ['--control', control_dir(folder) / short / 'data' / f'units-{short}.json']
-        print(f'[{i + 1}/{len(folders)}] {p.name}', flush=True)
-        if subprocess.run(args, env={**os.environ, 'BARUNIT_QUICK_GZIP': '1'}).returncode != 0:
-            sys.exit(f'ERROR: reduce_units.py failed for {p.name}.')
+    os.environ['BARUNIT_QUICK_GZIP'] = '1'   # squeeze takes it out again
+    make_chain(folder, folders, engines(folder))
     return squeeze(folder)
+
+
+def make_chain(folder, folders, eng):
+    """Every version of `folders` (oldest first) from its full export in one pass, about 2 seconds each: the base, then each one against the one before it (the
+    functions of reduce_units.py; one call of the script per version would read the whole chain again every time)."""
+    import reduce_units as ru
+    full = lambda p: next((p / 'data').glob('units-*.json'))
+    print(f'[1/{len(folders)}] {folders[0].name}', flush=True)
+    ru.write_base(full(folders[0]), folders[0], '', eng[folders[0].name][0])
+    chain = ru.Chain(folders[0])
+    for i, p in enumerate(folders[1:], 1):
+        engine, prev = eng[p.name]
+        control = None
+        if engine != eng[folders[i - 1].name][0]:   # an engine change: compared against the version before exported with the new engine
+            short = bar_common.version_name(prev)
+            control = control_dir(folder) / short / 'data' / f'units-{short}.json'
+        print(f'[{i + 1}/{len(folders)}] {p.name}', flush=True)
+        diff = ru.write_diff(full(p), p, chain, '', engine, control)
+        if diff:
+            chain.apply(p, diff)
+    ru.write_versions(Path(folder), folders[-1].name)
 
 
 def pictures(folder):

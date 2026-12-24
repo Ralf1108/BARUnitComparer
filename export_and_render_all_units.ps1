@@ -125,10 +125,14 @@ if ((Test-Reduced) -or (Test-Unchanged)) {
     if (Test-Reduced) { Write-Host "   $(Reduced-Name) $(if ($needExport) { 'made with the export' } else { 'is there already, skipped' })" -ForegroundColor Green }
 } else {
     $reduceLog = Join-Path $env:TEMP 'reduce_units_log.txt'
+    $global:LASTEXITCODE = 1   # stays 1 if python cannot be started at all
+    $ErrorActionPreference = 'Continue'   # a warning of Python on stderr is no failure, the exit code decides
     try { & python (Join-Path $root 'exporter\reduce_units.py') --units $unitsFile --out $Out @pyDataArgs @pyEngineArgs --redo $version *> $reduceLog } catch { }
+    $ErrorActionPreference = 'Stop'
+    if ($LASTEXITCODE -ne 0) { Fail "The reduced data could not be made (log: $reduceLog):`n$((@(Get-Content $reduceLog -Tail 5 -ErrorAction SilentlyContinue)) -join "`n")" }
     if (Test-Reduced) { Write-Host "   $(Reduced-Name) made" -ForegroundColor Green }
     elseif (Test-Unchanged) { }
-    else { Write-Host "   The reduced data could not be made, see $reduceLog. The pictures are made all the same." -ForegroundColor Yellow }
+    else { Fail "The reduced data was not written (log: $reduceLog)." }
 }
 
 if ((Test-Unchanged) -and -not (Test-Reduced)) {
@@ -141,9 +145,8 @@ if ($NoPictures) { Write-Host ''; Write-Host "The pictures are left out (-NoPict
 
 # ---------------------------------------------------------------- 3. the pictures
 $names = New-Object System.Collections.Generic.List[string]
-$pictureUnits = @()
-if (Test-Reduced) { $pictureUnits = @(& python (Join-Path $root 'exporter\reduce_units.py') --pictures (Join-Path $Out $version)) }   # the base: all units; a later version: only the ones whose picture differs
-else { foreach ($line in [IO.File]::ReadLines($units.FullName)) { if ($line -match '^"([^"]+)":\{"game"') { $pictureUnits += $Matches[1] } } }   # without the reduced data: all units (one unit per line, docs/exporter.md)
+$pictureUnits = @(& python (Join-Path $root 'exporter\reduce_units.py') --pictures (Join-Path $Out $version))   # the base: all units; a later version: only the ones whose picture differs
+if ($LASTEXITCODE -ne 0) { Fail "The list of the pictures of $version could not be made (reduce_units.py --pictures)." }
 foreach ($u in $pictureUnits) { if ($u -and (-not $wanted.Count -or $wanted -contains (Get-Faction $u))) { $names.Add($u) } }
 if ($Limit -gt 0 -and $names.Count -gt $Limit) { $names.RemoveRange($Limit, $names.Count - $Limit) }
 if ($names.Count -eq 0 -and (Test-Path $diffFile)) { Write-Host ''; Write-Host "No picture of $version changed against the version before: nothing to render." -ForegroundColor Green; exit 0 }

@@ -123,13 +123,54 @@ def ensure_engine(prd, cache, name):
     return folder
 
 
-def move_checked(out, version):
-    """checkedUpTo -> version (a version without a change: no files, only this)."""
+def move_checked(out, version, date):
+    """checkedUpTo -> version, checkedUpToDate -> date, its day (a version without a change: no files, only this)."""
     f = Path(out) / 'versions.json'
     data = json.loads(f.read_text(encoding='utf-8'))
     data.pop('unchanged', None)
-    data['checkedUpTo'] = version
-    f.write_text(json.dumps(data, indent=1) + '\n', encoding='utf-8', newline='\n')
+    data['checkedUpTo'], data['checkedUpToDate'] = version, date
+    reduce_units.write_whole(f, (json.dumps(data, indent=1) + '\n').encode('utf-8'))
+
+
+def missing_pictures(out):
+    """{version folder: [units]}: the pictures that a listed version should have and has not (a render that failed or was stopped: the data and checkedUpTo are
+    written before the pictures, so the version counts as done)."""
+    f, missing = Path(out) / 'versions.json', {}
+    for v in json.loads(f.read_text(encoding='utf-8'))['versions'] if f.exists() else []:
+        folder = Path(out) / v['dir']
+        there = {p.stem for p in (folder / 'images').glob('*.*')} if (folder / 'images').is_dir() else set()
+        gone = [u for u in reduce_units.picture_units(folder) if u not in there and not no_picture(folder, u)]
+        if gone:
+            missing[v['dir']] = gone
+    return missing
+
+
+def no_picture(folder, unit):
+    """A unit whose fingerprint is null has no picture (no model, or a format that is not supported)."""
+    f = Path(folder) / 'data' / 'pictures.json'
+    prints = json.loads(f.read_text(encoding='utf-8')) if f.exists() else {}
+    return unit in prints and prints[unit] is None
+
+
+def finish_pictures(out, data, picture_format):
+    """Renders the pictures that an earlier run left out (missing_pictures), before anything new is exported."""
+    for short, units in missing_pictures(out).items():
+        print(f'{short}: {len(units)} pictures are missing ({" ".join(units[:8])}{" ..." if len(units) > 8 else ""}): rendered now', flush=True)
+        target = Path(out) / short / 'data' / f'units-{short}.json'
+        kept = ROOT / 'cache' / 'reexport' / short / 'data' / target.name
+        copied = not target.exists() and kept.exists()
+        if copied:   # the full export is needed for the pictures (without it the script would start the game)
+            shutil.copy2(kept, target)
+        code = run_script([ROOT / 'export_and_render_all_units.ps1', '-Game', 'Beyond All Reason ' + short, '-Yes', '-Faction', 'all', '-Format', picture_format, '-Out', out, '-Data', data])
+        if copied:
+            target.unlink(missing_ok=True)
+        if code != 0 or short in missing_pictures(out):
+            sys.exit(f'ERROR: the missing pictures of {short} could not be rendered ({", ".join(units[:8])}). Start again to go on.')
+
+
+def before_in_chain(names, version, broken):
+    """The version just before `version` whose game starts (broken_versions.json is left out): the one that a control export can be made of."""
+    return next((v for v in reversed(names[:names.index(version)]) if v not in broken), '')
 
 
 def run_script(args):
@@ -237,11 +278,16 @@ def main():
           f'to do: {len(steps)} ({len(hits)} to export, {len(steps) - len(hits)} without a change in the files)')
     if a.max:
         steps = steps[:a.max]
-    if a.list or not steps:
+    left = {} if a.reexport else missing_pictures(out)
+    if a.list or not (steps or left):
         for n, v, c, kind in steps:
             print(f'  {v}  {dates[c]}  {kind}')
+        for short, units in left.items():
+            print(f'  {short}: {len(units)} pictures are missing, the next run renders them')
         return
     data = bar_common.find_data_dir(a.data)
+    if left:
+        finish_pictures(out, data, a.format)
     prd = pr_downloader(data, a.prd)
     table, changed = make_engine_table.refresh(cache / 'chobby.git')   # a new standard engine of the launcher is picked up
     if changed:
@@ -251,11 +297,11 @@ def main():
     for i, (n, version, commit, kind) in enumerate(steps, 1):
         print(f'[{i}/{len(steps)}] {version} ({dates[commit]}, {kind})', flush=True)
         if kind == 'none':
-            move_checked(out, version)
+            move_checked(out, version, dates[commit])
             continue
         if version in broken:   # a version in which the game itself does not start: nothing to export; the next version is compared with the one before it
             print(f'  {version} is known as broken, skipped: {broken[version]}')
-            move_checked(out, version)
+            move_checked(out, version, dates[commit])
             continue
         game = 'Beyond All Reason ' + version
         engine = ensure_engine(prd, cache, engine_for(dates[commit], table))
@@ -265,7 +311,7 @@ def main():
             args.append('-NoPictures')
         before = listed_engine(out)
         if kind != 'base' and before and before != engine.name:   # a change of the engine: the version before, exported again with the new engine
-            prev = names[names.index(version) - 1]
+            prev = before_in_chain(names, version, broken)
             short = bar_common.version_name(prev)
             control = control_dir / short / 'data' / f'units-{short}.json'
             if not control.exists():
@@ -292,7 +338,7 @@ def main():
             drop_unused(out, version)
     if not a.no_lists and any(s[3] != 'none' for s in steps):   # a version was exported: the newest units may have new counterparts and counters
         refresh_lists(out)
-    if any(s[3] != 'none' for s in steps) and not a.reexport:   # a new version: where the Lua file of every unit is, and the units of the plain game, at its commit (offline, from the clone)
+    if any(s[3] != 'none' for s in steps) and not a.reexport:   # a new version: where the Lua file of every unit is, and the units of the plain game, at its commit (from the clone, which is brought up to date first)
         for script in ('export_unitfiles.py', 'export_vanilla.py'):
             if subprocess.run([sys.executable, str(ROOT / 'exporter' / script), '--out', str(out), '--cache', str(repo)]).returncode != 0:
                 print(f'WARNING: {script} failed; run it again later.')

@@ -12,7 +12,7 @@ The data comes from the **running normal game** (not from the Level Editor): it 
 | `lua/led_export.lua` | the export code the widget calls: `exportUnits()`, `exportCounterparts()` |
 | `lua/unit_catalog.lua`, `lua/bar_rules.lua` | the unit catalog (faction, type, tech level, water, filler: `buildUnitCache`), the main weapon figures (`shotInfo`) and their rules |
 
-The three Lua files are **copies** of `LevelEditor/scripts/led_export.lua`, `shared/editor_common.lua` and `shared/bar_rules.lua` of the BARLevelEditor repository (state 2026-11-05, commit `86df38f`); `unit_catalog.lua` is the part of `editor_common.lua` the export needs (`FACTIONS`, `GROUPS`, `factionOf`, `shotInfo`, `buildUnitCache` and their helpers, copied unchanged; the Level Editor takes the same file over and loads it from `editor_common.lua`). One change was made: `exportUnits()` / `exportCounterparts()` also return whether they succeeded, and a failed write is an error (a new copy has to keep this). The Level Editor's own export buttons are **not** a source: the editor game changes data (the `builds` lists of 66 builders and the model fields of 16 units differ).
+The three Lua files are **copies** of `LevelEditor/scripts/led_export.lua`, `shared/editor_common.lua` and `shared/bar_rules.lua` of the BARLevelEditor repository (state 2026-11-05, commit `86df38f`); `unit_catalog.lua` is the part of `editor_common.lua` the export needs (`FACTIONS`, `GROUPS`, `factionOf`, `shotInfo`, `buildUnitCache` and their helpers, copied unchanged; the Level Editor takes the same file over and loads it from `editor_common.lua`). Two changes were made, which a new copy has to keep: `exportUnits()` / `exportCounterparts()` also return whether they succeeded, and a failed write is an error; and `led_export.lua` also writes the explosions of a unit (`deathExplosion`, `selfDExplosion`; 2026-12-08). The Level Editor's own export buttons are **not** a source: the editor game changes data (the `builds` lists of 66 builders and the model fields of 16 units differ).
 
 ## `units-<game version>.json`
 
@@ -43,6 +43,7 @@ One unit per line, sorted by unit name, keys sorted (two exports of the same gam
 | `buildpic` | file name of the in-game picture, e.g. `ARMLLT.DDS` (`unitpics/<lower case>`, 256 x 256, DDS) |
 | `shotDamage`, `shotsPerSecond`, `antiAir` | the main weapon (`Shared.shotInfo`) |
 | `weapons` | one entry per weapon: all fields of the weapon definition plus `damages` (damage per armor class name: `default`, `vtol`, ...) and `onlyTargets` (the categories of the units that the weapon's mount may aim at, `UnitDefs[].weapons[i].onlyTargets`, e.g. `vtol`, `notsub`, `surface`; the page works out from them whether the weapon hits aircraft) |
+| `deathExplosion`, `selfDExplosion` | the explosion of the unit when it is destroyed and when it blows itself up: weapon definitions with their `damages`, as in `weapons` (since December 2026) |
 | `builds` | unit names this unit can build |
 
 Damage per second of a weapon: `damages.default * projectiles * salvoSize / reload` (anti-air weapons: class `vtol`). The website works out its values from this file in `exporter/unit_rules.py` (the totals, every weapon on its own, what it hits): [website.md](website.md), section "Fields of a unit".
@@ -77,7 +78,7 @@ What the script sets (relevant if the game is started another way):
 - **`LuaUI/Config/BYAR.lua`** (`order = { ["Website Unit Export"] = 12345 }`, `allowUserWidgets = true`): the widget handler of older game versions (test-29183: `luaui/barwidgets.lua`, line 541) does not start a *new* user widget by itself, the game would run and the export wait for the timeout; a newer game turns it on itself;
 - a random host port (20000 to 39999) in the game script, so that two exports at the same time do not meet;
 - game option **`forceallunits=1`** (without it the Scavenger and Raptor units do not exist: 656 instead of 1663 units); `experimentallegionfaction=1` turns Legion on;
-- engine config **`UserWidgetMemoryLimits = 0`** (BAR otherwise stops the widget with `error memory limit exceeded`; the export builds about 15 MB of text; set it only for this game instance).
+- engine config **`UserWidgetMemoryLimits = 0`** (BAR otherwise stops the widget with `error memory limit exceeded`; the export builds about 24 MB of text; set it only for this game instance).
 
 ## Why the game is started: reading the unit files without the game
 

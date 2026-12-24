@@ -50,7 +50,7 @@ An aborted run can be started again. How it works: [docs/versions.md](docs/versi
 Reads the data of **all units from the running game** and writes it as JSON. Details and all parameters: [exporter/README.md](exporter/README.md).
 
 - Starts the installed game once, in a small window in the background, and ends it by itself; the installation is only read, nothing in it is changed.
-- Writes `units-<game version>.json`: every field the game has for a unit and its weapons (about 15 MB, 1663 units), plus faction, type, tech level, names, the list of what a unit can build and damage figures.
+- Writes `units-<game version>.json`: every field the game has for a unit and its weapons (about 24 MB, 1660 units), plus faction, type, tech level, names, the list of what a unit can build and damage figures.
 - Writes `counterparts.json`: which units of the different factions belong together (a proposal, to be corrected by hand; later exports only add new units).
 - Works with any BAR installation and any game version that is installed; the version is part of the file name, so exports of several versions lie side by side.
 - Writes a reduced version of the unit data for the website (`reduce_units.py`).

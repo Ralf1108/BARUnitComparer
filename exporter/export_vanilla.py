@@ -10,7 +10,7 @@ The source is the clone of the game repository (git_history.py, cache/bar.git) a
 (units/**/*.lua), as they are written, without the changes of the mod options. Checked against a full export of the game (the `builds` of every unit): the same
 units (test-30229).
 
-The file: {"roots": ["armcom", "corcom"], "versions": [["<first version>", {"add": [all units]}], ["<a later version>", {"add": [...], "remove": [...]}], ...]}
+The file: {"roots": ["armcom", "corcom", "legcom"], "versions": [["<first version>", {"add": [all units]}], ["<a later version>", {"add": [...], "remove": [...]}], ...]}
 (a later version only when the list changed; only units that the website has).
 """
 import argparse, collections, json, re, subprocess, sys

@@ -3,7 +3,7 @@ checkedUpTo (update_versions.py), the engine table (make_engine_table.py). A sma
 
     python -m unittest discover -s tests -v
 """
-import json, subprocess, sys, tempfile, unittest
+import gzip, json, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -87,10 +87,29 @@ class Engines(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             (out / 'versions.json').write_text(json.dumps({'versions': [{'version': 'test-10-a', 'base': True}], 'checkedUpTo': 'test-10-a', 'unchanged': ['x']}), encoding='utf-8')
-            update_versions.move_checked(out, 'test-25-b')
+            update_versions.move_checked(out, 'test-25-b', '2026-02-03')
             data = json.loads((out / 'versions.json').read_text(encoding='utf-8'))
-            self.assertEqual((data['checkedUpTo'], 'unchanged' in data), ('test-25-b', False))
+            self.assertEqual((data['checkedUpTo'], data['checkedUpToDate'], 'unchanged' in data), ('test-25-b', '2026-02-03', False))
             self.assertEqual(update_versions.newest_done(out), 25)
+
+    def test_missing_pictures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            data = out / 'test-10-a' / 'data'
+            data.mkdir(parents=True)
+            (out / 'test-10-a' / 'images').mkdir()
+            (out / 'versions.json').write_text(json.dumps({'versions': [{'version': 'test-10-a', 'dir': 'test-10-a', 'base': True}], 'checkedUpTo': 'test-10-a'}), encoding='utf-8')
+            (data / 'units-test-10-a.reduced.json.gz').write_bytes(gzip.compress(json.dumps({'units': {'a': {}, 'b': {}, 'c': {}}}).encode()))
+            (data / 'pictures.json').write_text(json.dumps({'a': '1', 'b': '2', 'c': None}), encoding='utf-8')
+            (out / 'test-10-a' / 'images' / 'a.avif').write_bytes(b'x')
+            self.assertEqual(update_versions.missing_pictures(out), {'test-10-a': ['b']})   # c: a unit without a picture
+            (out / 'test-10-a' / 'images' / 'b.avif').write_bytes(b'x')
+            self.assertEqual(update_versions.missing_pictures(out), {})
+
+    def test_before_in_chain(self):
+        self.assertEqual(update_versions.before_in_chain(['v1', 'v2', 'v3'], 'v3', {'v2': 'does not start'}), 'v1')
+        self.assertEqual(update_versions.before_in_chain(['v1', 'v2', 'v3'], 'v3', {}), 'v2')
+        self.assertEqual(update_versions.before_in_chain(['v1'], 'v1', {}), '')
 
     def test_engine_table_of_the_committed_file(self):
         t = json.loads((ROOT / 'exporter' / 'engines.json').read_text(encoding='utf-8'))

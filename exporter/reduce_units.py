@@ -323,7 +323,7 @@ def write_versions(out, checked):
     write_whole(out / HISTORY, compress(json.dumps({'format': 1, 'diffs': {v['dir']: diffs[v['dir']] for v in versions if v['dir'] in diffs}}, ensure_ascii=False, separators=(',', ':')).encode('utf-8')))
     checked_date = (known.get(checked) or commit_date(checked)) if checked else ''
     text = json.dumps({'versions': versions, 'history': HISTORY, 'checkedUpTo': checked, 'checkedUpToDate': checked_date}, indent=1) + '\n'
-    old.write_text(text, encoding='utf-8', newline='\n')
+    write_whole(old, text.encode('utf-8'))
 
 
 def check_before(chain, folder, existing):
