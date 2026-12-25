@@ -359,6 +359,11 @@ try {
     });
     check(cmp.some(([, u]) => u.length > 1) && cmp.every(([h, u]) => h && h === (u.length === 1 ? u[0][1] : `#/compare/${u.map(x => x[0]).join(',')}?view=graphic`)), 'Changes: Compare at the left of every row, with its units (a single one before and after)', JSON.stringify(cmp.slice(0, 5)));
     const opened = await page.evaluate(([h]) => { const p = document.createElement('a'); p.href = h; return p.hash; }, cmp.find(([, u]) => u.length > 1)), back = await page.evaluate(() => location.hash);
+    const low = page.locator('.chg-cmp:not(.one) a').last(); await low.scrollIntoViewIfNeeded();
+    const left = await page.evaluate(() => scrollY); await low.click(); await page.waitForSelector('.c-head');
+    const at0 = await page.evaluate(() => scrollY); await page.goBack(); await page.waitForSelector('.chg-row');
+    const again = await page.waitForFunction(y => Math.abs(scrollY - y) < 5, left, { timeout: 3000 }).then(() => true, () => false);
+    check(left > 100 && at0 === 0 && again, 'Changes: Compare starts at the top of the page, Back returns to the place in the list', [left, at0, await page.evaluate(() => scrollY)].join());
     await page.click('.chg-cmp:not(.one) a'); await page.waitForSelector('.c-head');
     check(await page.evaluate(() => state.columns.map(c => `${c.unit}@${c.version || newestDir()}`).join()) === opened.slice(10).split('?')[0], 'Changes: Compare opens the units of the row', await page.evaluate(() => location.hash));
     await page.evaluate(h => { location.hash = h; }, back); await page.waitForSelector('.chg-row');

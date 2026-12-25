@@ -301,6 +301,8 @@ async function start() {
 // some programs send a link with %2C, %40 and %7E for the , @ and ~ in it
 const decoded = s => { try { return decodeURIComponent(s); } catch { return s; } };
 function route() {
+  const before = state.page, top = byLink;
+  byLink = false;
   state.menu = state.detail = null;
   layerUp = false;   // a new page: the step of something that was open stays in the history (Back shows the page as it was)
   const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
@@ -349,6 +351,7 @@ function route() {
     if (CATEGORIES.some(c => c.id === b)) state.category = b;
   }
   render();
+  if (top && state.page !== before) window.scrollTo(0, 0);
   countVisit(state.page);
 }
 
@@ -442,7 +445,13 @@ if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'Mac
 let layerUp = false, closing = false, layerHref = '', quietHash = '', linkClick = false, linkTo = '';
 const layerOpen = () => !!(state.menu || state.detail || state.ask || state.favOpen || (state.sheet && state.page === 'compare'));
 // another address from a button: a step of its own, also while something is open over the page (popstate would take it for Back)
-function goTo(hash) { layerUp = false; location.hash = hash; }
+function goTo(hash) { layerUp = false; byLink = hash !== location.hash; location.hash = hash; }
+// a link or a button leads to another page (not Back or Forward: the browser goes back to the place it was left): that page starts at the top
+let byLink = false;
+document.addEventListener('click', e => {
+  const link = e.target.closest && e.target.closest('a[href^="#/"]');
+  if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) byLink = link.getAttribute('href') !== location.hash;
+}, true);
 function syncLayer() {
   if (layerOpen() && !layerUp) { history.pushState({ layer: true }, '', location.href); layerUp = true; layerHref = location.href; }
   else if (!layerOpen() && layerUp) { layerUp = false; if (linkClick) return; closing = true; history.back(); }   // a link was clicked: it makes a step of its own
