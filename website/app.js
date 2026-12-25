@@ -708,20 +708,28 @@ function changesFavLabel(link) {
     p.get('vanilla') === '1' && 'Vanilla', p.get('scav') === '1' && '+ Scav'].filter(Boolean);
   return `<span>Changes</span> <small>${esc(day(p.get('from') || ''))} → ${esc(day(path))}</small>${extras.length ? ` <em class="fav-extra">${esc(extras.join(' · '))}</em>` : ''}`;
 }
-function changeRow(c, from, to) {
-  // a changed unit: both versions, the one before is the Ref (differences as they are, not in percent), so the compare shows what changed
+// the compare of a changed unit: both versions, the one before is the Ref (differences as they are, not in percent), so it shows what changed; a new or gone unit: its only version
+function changeLink(c, from, to) {
   const tokens = c.kind === 'new' ? [`${c.unit}@${to}`] : c.kind === 'gone' ? [`${c.unit}@${from}`] : [`${c.unit}@${from}`, `${c.unit}@${to}`];
+  return `#/compare/${tokens.map(esc).join(',')}?view=graphic${c.kind === 'changed' ? `&amp;ref=${esc(tokens[0])}` : ''}`;
+}
+function changeRow(c, from, to) {
   // a number that got better for the unit is green, one that got worse red (lower is better where `lower` in STATS says so: costs, build time, inaccuracy, aim error)
   const verdict = s => { const a = fieldOf(c.a, s), b = fieldOf(c.u, s); return !s.fill || typeof a !== 'number' || typeof b !== 'number' || a === b || (s.key === 'buildTime' && (!a || !b)) ? '' : (s.lower ? b < a : b > a) ? 'good' : 'bad'; };
   const pills = c.fields.map(s => { const [was, now] = shownPair(c, s);
     return `<span class="pill${s.val ? ' w' : ''}" title="${esc(s.label)}: ${esc(was)} → ${esc(now)}${s.engine ? ` - changed by the new engine of the game (${esc(s.engine)}), not in the files of the unit` : ''}${verdict(s) ? ` (${verdict(s) === 'good' ? 'better' : 'worse'} for the unit)` : ''}">${s.engine ? '<i class="eng">Engine</i>' : ''}${esc(s.label)} <s>${esc(was)}</s> → <b class="${verdict(s)}">${esc(now)}</b></span>`; });
   if (c.picture) pills.push('<span class="pill" title="The picture changed">Picture</span>');
   if (c.icon) pills.push('<span class="pill" title="Its icon in the game changed">Icon</span>');
-  return `<a class="chg-row f-${esc(c.u.faction)}" data-v="${esc(c.unit)}" data-dir="${esc(c.kind === 'gone' ? from : to)}" href="#/compare/${tokens.map(esc).join(',')}?view=graphic${c.kind === 'changed' ? `&amp;ref=${esc(tokens[0])}` : ''}" title="Open in the unit compare: ${c.kind === 'changed' ? 'the version before (the Ref, with its values as they are) and the changed version with the differences to it' : 'the unit in this version'}">
+  return `<a class="chg-row f-${esc(c.u.faction)}" data-v="${esc(c.unit)}" data-dir="${esc(c.kind === 'gone' ? from : to)}" href="${changeLink(c, from, to)}" title="Open in the unit compare: ${c.kind === 'changed' ? 'the version before (the Ref, with its values as they are) and the changed version with the differences to it' : 'the unit in this version'}">
     <span class="chg-pic">${pictureTag(c.unit, 'pic', c.u)}${iconTag(c.u)}${versionsTag(c.unit)}</span><span class="chg-main"><span class="chg-name"><b>${esc(c.u.name)}</b><small>${esc(c.unit)}</small>${optionTag(c.unit, c.u, c.kind === 'gone' ? from : to)}${c.kind === 'changed' ? '' : `<span class="chg-kind k-${c.kind}">${c.kind === 'new' ? 'new unit' : 'removed'}</span>`}</span><span class="pills">${pills.join('') || (c.kind === 'changed' ? '<span class="pill muted">a value that is not listed here</span>' : '')}</span></span></a>`;
 }
 // the units of one row: a unit and its counterparts in the other factions (a Scavenger copy belongs to the row of its unit)
 const changeGroup = c => { const n = c.unit.replace(/_scav$/, ''), id = state.counterpartOf[n]; return id === undefined ? n : `#${id}`; };
+// the button at the left of a row: its units side by side in the compare, in the version To (a removed unit in From); a single unit as a click on it: before and after
+function rowCompare(units, from, to) {
+  if (units.length === 1) return `<span class="chg-cmp one"><a href="${changeLink(units[0], from, to)}" title="Compare ${esc(units[0].u.name)}${units[0].kind === 'changed' ? ' before and after the change' : ': open it in the compare'}">${ICONS.graphic}<span>Compare</span></a></span>`;
+  return `<span class="chg-cmp"><a href="#/compare/${units.map(c => `${esc(c.unit)}@${esc(c.kind === 'gone' ? from : to)}`).join(',')}?view=graphic" title="Compare the ${units.length} units of this row side by side, in the version ${esc(versionLabel(versionOf(to)))}: ${esc(units.map(c => c.u.name).join(', '))}">${ICONS.graphic}<span>Compare<i> these ${units.length} units</i></span></a></span>`;
+}
 function refreshChanges() {
   document.getElementById('chg-body').innerHTML = changesListHtml();
   keepAddress();
@@ -774,8 +782,9 @@ function changesListHtml() {
     for (const c of list) { const g = changeGroup(c); if (!rows.has(g)) rows.set(g, {}); (rows.get(g)[c.u.faction] ||= []).push(c); }
     const lead = r => { const i = cols.findIndex(f => r[f.id]); return [i, r[cols[i].id][0]]; };
     const sorted = [...rows.values()].sort((x, y) => { const [i, a] = lead(x), [j, b] = lead(y); return i - j || byName(a, b); });
-    body = `<div class="chg-grid" style="--n:${cols.length}">${cols.map(f => `<div class="chg-head f-${f.id}">${f.name} ${num(list.filter(c => c.u.faction === f.id).length)}</div>`).join('')}
-      ${sorted.map(r => cols.map(f => `<div class="chg-cell">${(r[f.id] || []).map(c => changeRow(c, state.changesFrom, state.changesTo)).join('')}</div>`).join('')).join('')}</div>`;
+    const unitsIn = r => cols.flatMap(f => r[f.id] || []);
+    body = `<div class="chg-grid" style="--n:${cols.length}"><div class="chg-cmp-head"></div>${cols.map(f => `<div class="chg-head f-${f.id}">${f.name} ${num(list.filter(c => c.u.faction === f.id).length)}</div>`).join('')}
+      ${sorted.map(r => rowCompare(unitsIn(r), state.changesFrom, state.changesTo) + cols.map(f => `<div class="chg-cell">${(r[f.id] || []).map(c => changeRow(c, state.changesFrom, state.changesTo)).join('')}</div>`).join('')).join('')}</div>`;
   }
   return `${filters}<p class="chg-sum"><b>${count('changed')}</b> changed · <b>${count('new')}</b> new · <b>${count('gone')}</b> gone, in ${steps} version${steps === 1 ? '' : 's'} with changes${engine ? ` · <span title="The files of these units are the same, but the new engine of the game gives them another value. Such values have the mark Engine"><b>${engine}</b> by a new <i class="eng">Engine</i></span>` : ''}${copies ? ` · <button class="chg-copies" data-a="chg-scav" title="A Scavenger copy changes with its unit. Click to list them (the same as + Scav).">${copies} Scavenger cop${copies === 1 ? 'y' : 'ies'} not listed: show ${copies === 1 ? 'it' : 'them'}</button>` : ''}</p>
     ${body}`;
@@ -790,7 +799,7 @@ function renderChanges() {
   const c = state.changes;
   const select = (kind, label, options) => `<label>${label} <select data-change="${kind}">${options}</select></label>`;
   app.innerHTML = `<div class="changes${c.filters ? ' f-open' : ''}"><div class="title"><h1>Changes</h1></div>
-    ${load('chgIntro', 'yes') === 'yes' ? `<p class="intro chg-intro"><span>What changed in the game between two versions. Choose <b>From</b> and <b>To</b>: the list shows every unit whose values differ, one column per faction, a unit and its counterparts in the other factions in one row, as <s>old</s> → <b>new</b> (<b class="good">green</b>: better for the unit, <b class="bad">red</b>: worse). A click on a unit opens both versions side by side.</span><button data-a="chg-intro-close" title="Hide this text" aria-label="Hide this text">&#10005;</button></p>` : ''}
+    ${load('chgIntro', 'yes') === 'yes' ? `<p class="intro chg-intro"><span>What changed in the game between two versions. Choose <b>From</b> and <b>To</b>: the list shows every unit whose values differ, one column per faction, a unit and its counterparts in the other factions in one row, as <s>old</s> → <b>new</b> (<b class="good">green</b>: better for the unit, <b class="bad">red</b>: worse). A click on a unit opens both versions side by side, <b>Compare</b> the units of a row.</span><button data-a="chg-intro-close" title="Hide this text" aria-label="Hide this text">&#10005;</button></p>` : ''}
     <div class="controls">${(() => {   // one step older or newer: From and To both move by one version (quick to click through the patches)
       const i = shownIndex(state.changesFrom), j = shownIndex(state.changesTo), last = state.shown.length - 1;
       return `<span class="tb-group chg-step"><button class="btn" data-a="chg-step" data-v="-1" title="One version older: From and To one step back" aria-label="One version older" ${i > 0 ? '' : 'disabled'}>&#9664;<span class="lb">Older</span></button><button class="btn" data-a="chg-step" data-v="1" title="One version newer: From and To one step on" aria-label="One version newer" ${j < last ? '' : 'disabled'}><span class="lb">Newer</span>&#9654;</button><button class="btn chg-latest" data-a="chg-latest" title="Latest: the newest change, the newest version against the one before (the filters stay)" aria-label="Latest change" ${j === last && i === last - 1 ? 'disabled' : ''}>${ICONS.latest}<span class="lb">Latest</span></button></span>`;
@@ -855,6 +864,7 @@ function renderHelp() {
       ${item(`${ICONS.latest} Latest`, 'back to the newest change: the newest version against the one before (the filters stay). Grey while it is shown.')}
       ${item('From / To', 'the two game versions that are compared. At first: the newest version against the one before. A wider range shows the total of all changes in between.')}
       ${item('The columns', 'one column per faction, Armada at the left. A unit and its counterparts in the other factions stand in one row: you see at once when the same unit was changed for several factions. The rows are sorted by name.')}
+      ${item(`${ICONS.graphic} Compare`, 'at the left of a row: opens the units of the row side by side in the compare, in the version To, to compare their other values too; a single unit before and after the change. On a phone it stands above two or more units.')}
       ${item('<s>old</s> → new', 'the values that changed. <b class="good">Green</b>: better for the unit, <b class="bad">red</b>: worse (lower is better for cost, build time, inaccuracy and aim error). New and removed units are marked.')}
       ${item('<i class="eng">Engine</i>', 'in front of a value: the files of the unit are the same, but a new engine of the game gives it another value. What an engine changes in the behaviour of the units (path finding, physics) is in no value and not listed.')}
       ${item('A weapon', 'a unit with several weapons also lists what changed in each of them, with the name of the weapon in front (framed with a dashed line), for example <i>J7Laser (BeamLaser): DPS</i>, and the weapons it got or lost.')}

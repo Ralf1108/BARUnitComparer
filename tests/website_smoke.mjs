@@ -352,6 +352,16 @@ try {
     });
     check(grid && grid.n === grid.heads.length && grid.n > 1 && grid.heads[0] === 'arm' && grid.own, 'Changes: one column per faction, Armada at the left, every unit in the column of its faction', JSON.stringify(grid));
     check(grid && grid.sorted && grid.ordered && grid.pairs > 0, 'Changes: the rows by the name of the Armada unit, counterparts side by side in one row', JSON.stringify(grid));
+    // Compare at the left of a row with several units: these units, side by side
+    const cmp = await page.evaluate(() => {
+      const kids = [...document.querySelector('.chg-grid').children], n = document.querySelectorAll('.chg-head').length;
+      return kids.map((k, i) => k.matches('.chg-cmp') && [k.querySelector('a')?.getAttribute('href') || '', kids.slice(i + 1, i + 1 + n).flatMap(c => [...c.querySelectorAll('.chg-row')].map(r => [`${r.dataset.v}@${r.dataset.dir}`, r.getAttribute('href')]))]).filter(Boolean);
+    });
+    check(cmp.some(([, u]) => u.length > 1) && cmp.every(([h, u]) => h && h === (u.length === 1 ? u[0][1] : `#/compare/${u.map(x => x[0]).join(',')}?view=graphic`)), 'Changes: Compare at the left of every row, with its units (a single one before and after)', JSON.stringify(cmp.slice(0, 5)));
+    const opened = await page.evaluate(([h]) => { const p = document.createElement('a'); p.href = h; return p.hash; }, cmp.find(([, u]) => u.length > 1)), back = await page.evaluate(() => location.hash);
+    await page.click('.chg-cmp:not(.one) a'); await page.waitForSelector('.c-head');
+    check(await page.evaluate(() => state.columns.map(c => `${c.unit}@${c.version || newestDir()}`).join()) === opened.slice(10).split('?')[0], 'Changes: Compare opens the units of the row', await page.evaluate(() => location.hash));
+    await page.evaluate(h => { location.hash = h; }, back); await page.waitForSelector('.chg-row');
     const bots = await page.locator('[data-a="chg-category"][data-v="bots"]').count();
     if (bots) {
       await page.click('[data-a="chg-category"][data-v="bots"]');

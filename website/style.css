@@ -573,9 +573,16 @@ body.modal { overflow: hidden; }
 
 /* ------------------------------------------------ Changes: the buttons above the list, and one column per faction (a unit and its counterparts in one row) */
 .changes { max-width: 1800px; }
-.chg-grid { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px 10px; padding: 8px 0; }
+.chg-grid { display: grid; grid-template-columns: 32px repeat(var(--n), minmax(0, 1fr)); gap: 6px 10px; padding: 8px 0; }
 .chg-head { position: sticky; top: 0; z-index: 3; padding: 6px 12px; background: var(--bg); border-bottom: 2px solid var(--accent-line); color: var(--accent-text); font-size: 18px; font-weight: 300; }
 .chg-head small { color: var(--muted); font-size: 12px; }
+/* the button Compare at the left of a row: a narrow column, the word upright (read from below), the icon above it */
+.chg-cmp-head { position: sticky; top: 0; z-index: 3; background: var(--bg); }
+.chg-cmp { display: flex; }
+.chg-cmp a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 5px 0; font-size: 12px; color: var(--gold); background: var(--card); border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+.chg-cmp a:hover, .chg-cmp a:focus-visible { background: var(--panel); border-color: var(--gold); outline: none; }
+.chg-cmp svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .chg-cmp i { display: none; font-style: normal; }
+.chg-cmp a > span { writing-mode: vertical-rl; transform: rotate(180deg); }
 .chg-cell { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .chg-cell .chg-row { flex: 1; align-items: start; }
 .chg-cell:empty { border: 1px dashed #1c1c1c; }
@@ -583,7 +590,8 @@ body.modal { overflow: hidden; }
 @media (max-width: 1500px) { .chg-grid .chg-row { grid-template-columns: 44px 1fr; gap: 8px; padding: 6px 8px; } .chg-grid .chg-row .pic { width: 44px; height: 44px; } .chg-grid .chg-name small { display: none; } }
 /* a narrow window: one column; the units of a row follow each other (their colour says the faction) */
 @media (max-width: 900px) {
-  .chg-grid { grid-template-columns: 1fr; } .chg-head, .chg-cell:empty { display: none; }
+  .chg-grid { grid-template-columns: 1fr; } .chg-head, .chg-cmp-head, .chg-cell:empty, .chg-cmp.one { display: none; }
+  .chg-cmp { margin-top: 10px; } .chg-cmp a { flex-direction: row; gap: 8px; min-height: 40px; font-size: 13px; } .chg-cmp i { display: inline; } .chg-cmp a > span { writing-mode: horizontal-tb; transform: none; }
   .chg-grid .chg-name small { display: inline; }
 }
 
