@@ -34,7 +34,7 @@ img { display: block; }
 .gh { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 /* how current the data is (checkedHtml): the newest game version looked at; smaller windows without the words, a phone also without the year */
 #checked { color: var(--muted); font-size: 13px; white-space: nowrap; cursor: help; }
-#checked .ck-mark { color: var(--gold); }
+#checked .ck-mark { color: #3fbf5f; }
 @media (max-width: 1100px) { #checked .ck-label { display: none; } }
 @media (max-width: 600px) { #checked { font-size: 11px; } #checked .ck-year { display: none; } }
 .gh:hover { color: var(--text); }
