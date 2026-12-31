@@ -510,8 +510,8 @@ function checkedHtml() {
   if (!ck || !ck.version) return '';
   const newest = state.versions[state.versions.length - 1], m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(ck.date);
   const when = m ? `<span class="ck-day">${Number(m[3])} ${MONTHS[m[2] - 1].slice(0, 3)}</span><span class="ck-year"> ${m[1]}</span>` : esc(versionName(ck));
-  const tip = `Game versions checked up to ${versionName(ck)}${ck.date ? ` (${niceDate(ck.date)})` : ''}. The newest version with changed unit values: ${versionLabel(newest)}`
-    + (newest.version === ck.version ? '.' : '. The versions after it changed no unit value.');
+  const tip = `All game versions up to ${versionName(ck)}${ck.date ? ` (${niceDate(ck.date)})` : ''} are checked. Versions missing from the lists changed no unit value. `
+    + `The newest version with changed values: ${versionLabel(newest)}.`;
   return `<span title="${esc(tip)}"><span class="ck-mark" aria-hidden="true">&#10003;</span> <span class="ck-label">Checked up to </span>${when}</span>`;
 }
 
