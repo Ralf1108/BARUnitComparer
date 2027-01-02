@@ -14,7 +14,7 @@ the documents you work on before changing code.
 - **GitHub (Actions runs, Pages, issues) is not queried on our own**, also not after a push: only when the owner asks. The live site can be looked at without the API.
 - Never delete the owner's results (`out/` folders, `website/assets/`); try things in a folder of their own (`cache/`, a scratch folder).
 - A layout change is checked at phone widths (360, 390, 412 px), tablet widths and a desktop width before it is called done, with screenshots looked at.
-- After a change that is seen on the README pictures: `node docs/screenshots.mjs` (the server must run).
+- After a change of the layout or look that is seen on the README pictures: `node docs/screenshots.mjs` (the server must run). Not for a game version update (date, new values).
 - Before every commit: the tests below pass.
 
 ## Commands

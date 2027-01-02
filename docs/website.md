@@ -194,7 +194,7 @@ As on the pictures: Armada blue (90, 140, 235), Cortex red (235, 85, 75), Legion
 website\serve.bat                    or: python website/serve.py [--port 8000] [--no-browser]
 ```
 
-**Screenshots** (the pictures of the READMEs and the link preview: `docs/compare.png`, `catalog.png`, `changes.png`, `phone.png`, `unitcard.png`, `website/preview.png`): with the server running, `node docs/screenshots.mjs`. Each line it prints should say `[ true, true ]` (the font loaded, the page not wider than the window). Taken again after every change that is seen on them.
+**Screenshots** (the pictures of the READMEs and the link preview: `docs/compare.png`, `catalog.png`, `changes.png`, `phone.png`, `unitcard.png`, `website/preview.png`): with the server running, `node docs/screenshots.mjs`. Each line it prints should say `[ true, true ]` (the font loaded, the page not wider than the window). Taken again after every change of the layout or look that is seen on them, not for a new game version (date, values).
 
 **Checking a layout** before it is done: the widths 360, 390 and 412 px (phones), 610 to 900 px (tablets), 1000 to 1400 px; nothing wider than the window, the toolbar in one line, nothing covered (the smoke test checks the widths of the catalog, the compare and the list of favorites).
 
