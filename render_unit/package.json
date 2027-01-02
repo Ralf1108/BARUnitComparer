@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Pictures of Beyond All Reason units rendered from the game's model files (see docs/renderer.md)",
   "dependencies": {
-    "playwright-core": "1.49.1",
-    "three": "0.170.0"
+    "playwright-core": "1.66.1",
+    "three": "0.188.0"
   }
 }
