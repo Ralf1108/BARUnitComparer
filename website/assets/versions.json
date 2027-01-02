@@ -512,9 +512,17 @@
    "date": "2026-12-16",
    "changed": 4,
    "engine": "2026.07.04"
+  },
+  {
+   "version": "test-32423-dcbd7d3",
+   "dir": "test-32423-dcbd7d3",
+   "file": "units-test-32423-dcbd7d3.diff.json.gz",
+   "date": "2027-01-02",
+   "changed": 20,
+   "engine": "2026.07.04"
   }
  ],
  "history": "history.json.gz",
- "checkedUpTo": "test-32409-40ec00b",
- "checkedUpToDate": "2026-12-30"
+ "checkedUpTo": "test-32433-78610e9",
+ "checkedUpToDate": "2027-01-02"
 }
